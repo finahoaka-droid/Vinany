@@ -1,0 +1,17 @@
+# Maven
+target/
+
+# Node
+node_modules/
+dist/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Environment / secrets
+.env
+.env.*
+
+# Application configuration containing local credentials
+FaceBookRegression/src/main/resources/application.ymlgenesis-context.json
