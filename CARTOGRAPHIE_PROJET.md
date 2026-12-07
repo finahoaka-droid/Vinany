@@ -1,4 +1,4 @@
-# FaceBookRegression — Cartographie Back / Front
+# Vinany — Cartographie Back / Front
 
 Ce document te dit **où se trouve chaque fonctionnalité** dans le backend (Spring Boot) et dans le frontend (Vue 3).
 
@@ -10,9 +10,9 @@ Ce document te dit **où se trouve chaque fonctionnalité** dans le backend (Spr
 
 ```
 Navigateur (Vue 3, port 5173)
-        │  axios  →  VITE_APP_API_URL = http://localhost:9000/face-book-regression
+        │  axios  →  VITE_APP_API_URL = http://localhost:9000/vinany
         ▼
-Backend Spring Boot (port 9000, context-path /face-book-regression)
+Backend Spring Boot (port 9000, context-path /vinany)
         │  JPA / Hibernate
         ▼
 PostgreSQL, base « facebook »  (3 tables)
@@ -20,11 +20,11 @@ PostgreSQL, base « facebook »  (3 tables)
 
 | Élément | Backend | Frontend |
 |---|---|---|
-| Dossier | `FaceBookRegression/` | `FaceBookRegressionWebapp/` |
+| Dossier | `Vinany/` | `VinanyWebapp/` |
 | Techno | Spring Boot 3.3.6, Java 21, Maven | Vue 3, TypeScript, Vite |
 | Libs clés | JPA, Lombok, springdoc (Swagger), Hibernate Validator | Pinia, vue-router, vue-i18n, axios, Tailwind 4 + DaisyUI |
 | Port | 9000 | 5173 |
-| Swagger | `http://localhost:9000/face-book-regression/swagger-ui/index.html` | — |
+| Swagger | `http://localhost:9000/vinany/swagger-ui/index.html` | — |
 
 ### Les 3 entités
 
@@ -32,7 +32,7 @@ PostgreSQL, base « facebook »  (3 tables)
 |---|---|---|
 | `DonneesFacebookBrute` | `donnees_facebook_brutes` | Posts Facebook, données brutes (texte, booléens, catégories comme `typePost`, `jourSemaine`) |
 | `DonneesFacebookEncoded` | `donnees_facebook_encoded` | Mêmes données **encodées** pour la régression : tout est `Double`, `typePost` devient 5 colonnes (`typePostPhoto`, `typePostAlbum`, …), `jourSemaine` devient 6 colonnes (`jourLundi` … `jourSamedi`) |
-| `ModelesRegressionFacebook` | `modeles_regression_facebook` | Modèles de régression entraînés : nom, type, variable cible, `mse`, `r2`, date, et le modèle sérialisé (`modeleBinaire`, `byte[]`) |
+| `ModelesClassificationFacebook` | `modeles_classification_facebook` | Modèles de classification entraînés : nom, variable cible, `accuracy`, date, et le modèle sérialisé (`modeleBinaire`, `byte[]`) |
 
 > **Important :** le code actuel est uniquement du **CRUD** (créer / lire / modifier / supprimer / rechercher / exporter). Il n'y a **aucun code d'entraînement ni de prédiction**. Les modèles sont juste stockés en base. L'encodage brut → encoded et l'entraînement se font donc ailleurs (ou restent à écrire, voir section 8).
 
@@ -40,23 +40,23 @@ PostgreSQL, base « facebook »  (3 tables)
 
 ## 2. Structure du backend
 
-Package racine : `FaceBookRegression/src/main/java/org/example/facebookregression/`
+Package racine : `Vinany/src/main/java/org/example/Vinany/`
 
 ```
-facebookregression/
-├── FaceBookRegressionApplication.java   ← point d'entrée + config Swagger + @EnableScheduling
+Vinany/
+├── VinanyApplication.java   ← point d'entrée + config Swagger + @EnableScheduling
 ├── config/
 │   └── WebConfig.java                   ← CORS ouvert à tous + redirection "/" vers Swagger + pagination en DTO
 ├── controllers/                         ← COUCHE HTTP : routes REST
 │   ├── DonneesFacebookBruteController.java
 │   ├── DonneesFacebookEncodedController.java
-│   ├── ModelesRegressionFacebookController.java
+│   ├── ModelesClassificationFacebookController.java
 │   └── ColumnVisibilityController.java  ← config des colonnes visibles (pas lié à une entité)
 ├── services/
 │   ├── interfaces/                      ← contrats (DonneesFacebookBruteService, …)
 │   ├── DefaultDonneesFacebookBruteService.java   ← logique métier + gestion d'erreurs
 │   ├── DefaultDonneesFacebookEncodedService.java
-│   ├── DefaultModelesRegressionFacebookService.java
+│   ├── DefaultModelesClassificationFacebookService.java
 │   └── DefaultColumnVisibilityService.java       ← lit/écrit config/column-visibility.json
 ├── repositories/                        ← accès BDD (Spring Data JPA, 1 par entité)
 ├── models/                              ← entités JPA (@Entity) = mapping des tables
@@ -74,7 +74,7 @@ Autres fichiers importants :
 | `src/main/resources/application.yml` | Connexion BDD, port 9000, context-path, chemin du fichier de config des colonnes |
 | `config/column-visibility.json` | Colonnes affichées par entité et par type de vue (`list` / `detail`) |
 | `pom.xml` | Dépendances Maven |
-| `src/test/…` | Un seul test vide généré (`FaceBookRegressionApplicationTests`) |
+| `src/test/…` | Un seul test vide généré (`VinanyApplicationTests`) |
 
 ### Le chemin d'une requête (backend)
 
@@ -92,7 +92,7 @@ Pour une **recherche**, le service appelle `XxxSpecification.filter(objetSearch)
 
 ## 3. Structure du frontend
 
-Racine : `FaceBookRegressionWebapp/src/`
+Racine : `VinanyWebapp/src/`
 
 ```
 src/
@@ -145,7 +145,7 @@ View (page)
 
 ## 4. Mapping fonctionnalité → Backend → Frontend
 
-Legende : `{E}` = l'entité (`DonneesFacebookBrute`, `DonneesFacebookEncoded` ou `ModelesRegressionFacebook`).
+Legende : `{E}` = l'entité (`DonneesFacebookBrute`, `DonneesFacebookEncoded` ou `ModelesClassificationFacebook`).
 
 ### 4.1 Lister avec pagination + tri
 
@@ -259,7 +259,7 @@ Legende : `{E}` = l'entité (`DonneesFacebookBrute`, `DonneesFacebookEncoded` ou
 
 ## 5. Table des routes complète
 
-### Backend (préfixe `/face-book-regression`)
+### Backend (préfixe `/vinany`)
 
 | Méthode | URL | Entité |
 |---|---|---|
@@ -271,7 +271,7 @@ Legende : `{E}` = l'entité (`DonneesFacebookBrute`, `DonneesFacebookEncoded` ou
 | DELETE | `/donneesfacebookbrutes/{id}` | Brute |
 | POST | `/donneesfacebookbrutes/export/csv` | Brute |
 | … idem avec `/donneesfacebookencodeds` | Encoded |
-| … idem avec `/modelesregressionfacebooks` | Modèles |
+| … idem avec `/modelesclassificationfacebooks` | Modèles |
 | GET / PUT | `/api/config/columns/{entity}/{componentType}` | Config colonnes |
 
 ### Frontend
@@ -285,7 +285,7 @@ Legende : `{E}` = l'entité (`DonneesFacebookBrute`, `DonneesFacebookEncoded` ou
 | `/donneesFacebookBrutes/:id` | `…DetailsView` | `…detailsview` |
 | `/donneesFacebookBrutes/create` | `…CreateView` | `…createview` |
 | `/donneesFacebookBrutes/update/:id` | `…UpdateView` | `…updateview` |
-| … idem `/donneesFacebookEncodeds…` et `/modelesRegressionFacebooks…` | | |
+| … idem `/donneesFacebookEncodeds…` et `/modelesClassificationFacebooks…` | | |
 | tout le reste | `NotFoundView` | `not-found` |
 
 ---
@@ -311,11 +311,11 @@ Legende : `{E}` = l'entité (`DonneesFacebookBrute`, `DonneesFacebookEncoded` ou
 
 ### Changer l'URL du backend
 
-`FaceBookRegressionWebapp/.env` → `VITE_APP_API_URL`.
+`VinanyWebapp/.env` → `VITE_APP_API_URL`.
 
 ### Changer la connexion base de données
 
-`FaceBookRegression/src/main/resources/application.yml` (section `spring.datasource`).
+`Vinany/src/main/resources/application.yml` (section `spring.datasource`).
 
 ---
 
@@ -331,8 +331,8 @@ Legende : `{E}` = l'entité (`DonneesFacebookBrute`, `DonneesFacebookEncoded` ou
 
 ### Bug probable : la config des colonnes ne s'applique pas au départ
 
-Le frontend appelle `/api/config/columns/donneesFacebookBrute/list`, et le service backend met le nom en **minuscules** (`donneesfacebookbrute`). Mais `config/column-visibility.json` contient les clés `donnees_facebook_brutes`, `donnees_facebook_encoded` et `modeles_regression_facebook` (noms de tables avec underscores). Elles ne correspondent pas, donc le backend renvoie une liste vide et le front retombe sur `['id']` : **la liste n'affiche que la colonne `id` tant que tu n'as pas configuré les colonnes via le popup**. Une fois sauvegardé depuis l'interface, le fichier reçoit les bonnes clés (`donneesfacebookbrute`, …) et ça fonctionne.
-Correction possible : renommer les clés du JSON en minuscules sans underscore (`donneesfacebookbrute`, `donneesfacebookencoded`, `modelesregressionfacebook`).
+Le frontend appelle `/api/config/columns/donneesFacebookBrute/list`, et le service backend met le nom en **minuscules** (`donneesfacebookbrute`). `config/column-visibility.json` contient les clés configurées pour `donnees_facebook_brutes`, `donnees_facebook_encoded` et `modeles_classification_facebook` / `modelesclassificationfacebook`.
+Correction apportée : les clés sans underscore (`modelesclassificationfacebook`) sont également présentes pour garantir la compatibilité directe.
 
 ### Autres points
 
@@ -367,11 +367,11 @@ Les composants « select avec recherche » (`GenesisSelectSearch`…) servent au
 
 ```bash
 # Backend (nécessite Java 21 et PostgreSQL avec la base « facebook »)
-cd FaceBookRegression
-./mvnw spring-boot:run          # → http://localhost:9000/face-book-regression  (redirige vers Swagger)
+cd Vinany
+./mvnw spring-boot:run          # → http://localhost:9000/vinany  (redirige vers Swagger)
 
 # Frontend (nécessite Node ^20.19 ou >=22.12)
-cd FaceBookRegressionWebapp
+cd VinanyWebapp
 npm install
 npm run serve                   # → http://localhost:5173   (npm run dev lance aussi prettier avant)
 ```

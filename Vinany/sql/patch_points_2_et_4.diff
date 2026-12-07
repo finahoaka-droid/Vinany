@@ -1,0 +1,583 @@
+diff -ru src_original/main/java/org/example/facebookregression/dto/CollecteResultat.java FaceBookRegression/src/main/java/org/example/facebookregression/dto/CollecteResultat.java
+--- src_original/main/java/org/example/facebookregression/dto/CollecteResultat.java	2026-11-25 12:18:21.629125172 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/dto/CollecteResultat.java	2026-11-25 12:18:21.723746044 +0300
+@@ -14,9 +14,25 @@
+     private String until;
+     private String message;
+     private String erreurApi;
++    private int nbLignesCreees;
++    private int nbLignesMisesAJour;
++    private int nbPublicationsIgnorees;
++    private java.util.List<String> avertissements = new java.util.ArrayList<>();
+ 
+     public CollecteResultat() {}
+ 
++    public int getNbLignesCreees() { return nbLignesCreees; }
++    public void setNbLignesCreees(int nbLignesCreees) { this.nbLignesCreees = nbLignesCreees; }
++
++    public int getNbLignesMisesAJour() { return nbLignesMisesAJour; }
++    public void setNbLignesMisesAJour(int nbLignesMisesAJour) { this.nbLignesMisesAJour = nbLignesMisesAJour; }
++
++    public int getNbPublicationsIgnorees() { return nbPublicationsIgnorees; }
++    public void setNbPublicationsIgnorees(int nbPublicationsIgnorees) { this.nbPublicationsIgnorees = nbPublicationsIgnorees; }
++
++    public java.util.List<String> getAvertissements() { return avertissements; }
++    public void setAvertissements(java.util.List<String> avertissements) { this.avertissements = avertissements; }
++
+     public int getNbPublicationsCollectees() { return nbPublicationsCollectees; }
+     public void setNbPublicationsCollectees(int nbPublicationsCollectees) {
+         this.nbPublicationsCollectees = nbPublicationsCollectees;
+diff -ru src_original/main/java/org/example/facebookregression/models/DonneesFacebookBrute.java FaceBookRegression/src/main/java/org/example/facebookregression/models/DonneesFacebookBrute.java
+--- src_original/main/java/org/example/facebookregression/models/DonneesFacebookBrute.java	2026-11-25 12:18:21.629369456 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/models/DonneesFacebookBrute.java	2026-11-25 12:18:21.718076445 +0300
+@@ -57,6 +57,12 @@
+ 	private Integer commentaires;
+ 	@Column(name="date_insertion", unique = false, nullable = true)
+ 	private java.time.LocalDateTime dateInsertion;
++	/** Identifiant Facebook du post (clé naturelle : évite les doublons entre deux collectes). */
++	@Column(name="fb_post_id", unique = true, nullable = true, length = 64)
++	private String fbPostId;
++	/** Date de publication du post, en UTC (sert à ordonner les données chronologiquement). */
++	@Column(name="date_publication", unique = false, nullable = true)
++	private java.time.LocalDateTime datePublication;
+ 	
+ 
+ }
+diff -ru src_original/main/java/org/example/facebookregression/models/DonneesFacebookEncoded.java FaceBookRegression/src/main/java/org/example/facebookregression/models/DonneesFacebookEncoded.java
+--- src_original/main/java/org/example/facebookregression/models/DonneesFacebookEncoded.java	2026-11-25 12:18:21.629384710 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/models/DonneesFacebookEncoded.java	2026-11-25 12:18:21.721374234 +0300
+@@ -78,6 +78,12 @@
+ 	private String vuesClasse;
+ 	@Column(name="date_insertion", unique = false, nullable = true)
+ 	private java.time.LocalDateTime dateInsertion;
++	/** Identifiant Facebook du post (clé naturelle : évite les doublons entre deux collectes). */
++	@Column(name="fb_post_id", unique = true, nullable = true, length = 64)
++	private String fbPostId;
++	/** Date de publication du post, en UTC (sert à ordonner les données chronologiquement). */
++	@Column(name="date_publication", unique = false, nullable = true)
++	private java.time.LocalDateTime datePublication;
+ 	
+ 
+ }
+diff -ru src_original/main/java/org/example/facebookregression/repositories/DonneesFacebookBruteRepository.java FaceBookRegression/src/main/java/org/example/facebookregression/repositories/DonneesFacebookBruteRepository.java
+--- src_original/main/java/org/example/facebookregression/repositories/DonneesFacebookBruteRepository.java	2026-11-25 12:18:21.629462710 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/repositories/DonneesFacebookBruteRepository.java	2026-11-25 12:18:21.722077642 +0300
+@@ -6,4 +6,6 @@
+ 
+ public interface DonneesFacebookBruteRepository extends JpaRepository<DonneesFacebookBrute, Integer>, JpaSpecificationExecutor<DonneesFacebookBrute> {
+ 
++    java.util.List<DonneesFacebookBrute> findByFbPostIdIn(java.util.Collection<String> fbPostIds);
++
+ }
+diff -ru src_original/main/java/org/example/facebookregression/repositories/DonneesFacebookEncodedRepository.java FaceBookRegression/src/main/java/org/example/facebookregression/repositories/DonneesFacebookEncodedRepository.java
+--- src_original/main/java/org/example/facebookregression/repositories/DonneesFacebookEncodedRepository.java	2026-11-25 12:18:21.629474910 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/repositories/DonneesFacebookEncodedRepository.java	2026-11-25 12:18:21.722434251 +0300
+@@ -6,4 +6,16 @@
+ 
+ public interface DonneesFacebookEncodedRepository extends JpaRepository<DonneesFacebookEncoded, Integer>, JpaSpecificationExecutor<DonneesFacebookEncoded> {
+ 
++    java.util.List<DonneesFacebookEncoded> findByFbPostIdIn(java.util.Collection<String> fbPostIds);
++
++    /**
++     * Toutes les lignes, de la plus ancienne à la plus récente. Les anciennes lignes sans date
++     * de publication passent en premier (elles datent d'avant la migration), puis l'id départage.
++     */
++    default java.util.List<DonneesFacebookEncoded> findAllChronologique() {
++        return findAll(org.springframework.data.domain.Sort.by(
++                org.springframework.data.domain.Sort.Order.asc("datePublication").nullsFirst(),
++                org.springframework.data.domain.Sort.Order.asc("id")));
++    }
++
+ }
+diff -ru src_original/main/java/org/example/facebookregression/services/CollecteService.java FaceBookRegression/src/main/java/org/example/facebookregression/services/CollecteService.java
+--- src_original/main/java/org/example/facebookregression/services/CollecteService.java	2026-11-25 12:18:21.629527604 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/services/CollecteService.java	2026-11-25 12:19:33.879163652 +0300
+@@ -36,6 +36,10 @@
+     @Value("${app.collecte.csv-output-dir:output}")
+     private String csvOutputDir;
+ 
++    /** Posts plus récents que ça : ignorés (réactions et vues pas encore stabilisées). */
++    @Value("${app.collecte.age-min-jours:7}")
++    private int ageMinJours;
++
+     public CollecteService(FacebookGraphApiService graphApi,
+                            FacebookEncoderService encoder,
+                            DonneesFacebookBruteRepository bruteRepo,
+@@ -95,14 +99,30 @@
+ 
+             progressService.setTotal(posts.size());
+ 
++            List<String> avertissements = new ArrayList<>();
+             List<DonneesFacebookBrute> brutes = encoder.buildBruteEntities(posts, (actuel, total) -> {
+                 progressService.mettreAJour(actuel, total, String.format("%d/%d publications", actuel, total));
+-            });
++            }, avertissements, ageMinJours);
++            avertissements.forEach(a -> System.err.println("[CollecteService] " + a));
++
++            if (brutes.isEmpty()) {
++                CollecteResultat res = new CollecteResultat();
++                res.setSince(since);
++                res.setUntil(until);
++                res.setNbPublicationsCollectees(posts.size());
++                res.setNbPublicationsIgnorees(avertissements.size());
++                res.setAvertissements(avertissements);
++                res.setMessage("Aucune publication exploitable : toutes ont été ignorées (voir les avertissements).");
++                progressService.echouer(res.getMessage());
++                return res;
++            }
+ 
+             progressService.setEtape("ENCODAGE", "Encodage des variables numériques et catégorielles...");
+             List<DonneesFacebookEncoded> encoded = encoder.buildEncodedEntities(brutes);
+ 
+             progressService.setEtape("SAUVEGARDE", "Sauvegarde en base de données PostgreSQL (conservation de l'historique)...");
++            // Upsert : un post déjà collecté (même fb_post_id) est mis à jour, pas dupliqué.
++            int nbMisesAJour = rattacherAuxLignesExistantes(brutes, encoded);
+             List<DonneesFacebookBrute>   savedBrutes  = bruteRepo.saveAll(brutes);
+             List<DonneesFacebookEncoded> savedEncoded = encodedRepo.saveAll(encoded);
+ 
+@@ -114,7 +134,9 @@
+             String csvEncodedPath = writeEncodedCsvTrace(savedEncoded, since, until);
+ 
+             try {
+-                WekaEntrainementService.genererCsvEncoded(savedEncoded, csvOutputDir + "/features_facebook_encoded.csv");
++                // Tout l'historique en ordre chronologique (et pas seulement cette collecte).
++                WekaEntrainementService.genererCsvEncoded(encodedRepo.findAllChronologique(),
++                        csvOutputDir + "/features_facebook_encoded.csv");
+                 System.out.println("[CollecteService] CSV encodé Weka généré : " + csvOutputDir + "/features_facebook_encoded.csv");
+             } catch (Exception e) {
+                 System.err.println("[CollecteService] Impossible de générer features_facebook_encoded.csv : " + e.getMessage());
+@@ -126,6 +148,10 @@
+             res.setNbPublicationsCollectees(posts.size());
+             res.setNbLignesBrutes(savedBrutes.size());
+             res.setNbLignesEncoded(savedEncoded.size());
++            res.setNbLignesMisesAJour(nbMisesAJour);
++            res.setNbLignesCreees(savedBrutes.size() - nbMisesAJour);
++            res.setNbPublicationsIgnorees(avertissements.size());
++            res.setAvertissements(avertissements);
+             res.setCheminCsvTrace(csvPath);
+             res.setCheminCsvTraceEncoded(csvEncodedPath);
+             res.setMessage("Collecte terminée avec succès.");
+@@ -138,6 +164,31 @@
+         }
+     }
+ 
++    /**
++     * Reprend l'id des lignes déjà en base pour les mêmes posts Facebook : {@code saveAll}
++     * fait alors un UPDATE au lieu d'un INSERT. Retourne le nombre de posts déjà connus.
++     */
++    private int rattacherAuxLignesExistantes(List<DonneesFacebookBrute> brutes,
++                                             List<DonneesFacebookEncoded> encoded) {
++        List<String> ids = brutes.stream().map(DonneesFacebookBrute::getFbPostId).toList();
++
++        Map<String, Integer> idBrute = new java.util.HashMap<>();
++        for (DonneesFacebookBrute b : bruteRepo.findByFbPostIdIn(ids)) idBrute.put(b.getFbPostId(), b.getId());
++        Map<String, Integer> idEncoded = new java.util.HashMap<>();
++        for (DonneesFacebookEncoded e : encodedRepo.findByFbPostIdIn(ids)) idEncoded.put(e.getFbPostId(), e.getId());
++
++        int connus = 0;
++        for (DonneesFacebookBrute b : brutes) {
++            Integer id = idBrute.get(b.getFbPostId());
++            if (id != null) { b.setId(id); connus++; }
++        }
++        for (DonneesFacebookEncoded e : encoded) {
++            Integer id = idEncoded.get(e.getFbPostId());
++            if (id != null) e.setId(id);
++        }
++        return connus;
++    }
++
+     private String writeCsvTrace(List<DonneesFacebookBrute> brutes,
+                                  List<DonneesFacebookEncoded> encoded,
+                                  String since, String until) {
+diff -ru src_original/main/java/org/example/facebookregression/services/FacebookEncoderService.java FaceBookRegression/src/main/java/org/example/facebookregression/services/FacebookEncoderService.java
+--- src_original/main/java/org/example/facebookregression/services/FacebookEncoderService.java	2026-11-25 12:18:21.629624277 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/services/FacebookEncoderService.java	2026-11-25 12:19:17.012483334 +0300
+@@ -7,6 +7,7 @@
+ import java.time.LocalDate;
+ import java.time.LocalDateTime;
+ import java.time.OffsetDateTime;
++import java.time.ZoneOffset;
+ import java.time.format.DateTimeFormatter;
+ import java.time.format.TextStyle;
+ import java.time.temporal.ChronoUnit;
+@@ -27,6 +28,8 @@
+     private static final Pattern HASHTAG_PATTERN = Pattern.compile("#\\w+");
+     private static final Pattern EMOJI_PATTERN = Pattern.compile(
+             "[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{1F1E6}-\\x{1F1FF}]");
++    /** Un lien dans le texte du post (même règle que la simulation côté frontend : http(s):// ou www.). */
++    private static final Pattern URL_PATTERN = Pattern.compile("(?i)(?:https?://|www\\.)\\S+");
+     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
+ 
+     private final FacebookGraphApiService graphApi;
+@@ -36,11 +39,18 @@
+     }
+ 
+     public List<DonneesFacebookBrute> buildBruteEntities(List<Map<String, Object>> posts) {
+-        return buildBruteEntities(posts, null);
++        return buildBruteEntities(posts, null, new ArrayList<>(), 0);
+     }
+ 
++    /**
++     * @param avertissements reçoit une ligne par post ignoré, avec la raison (jamais de zéro silencieux)
++     * @param ageMinJours    les posts publiés depuis moins de ce nombre de jours sont ignorés :
++     *                       leurs réactions et leurs vues ne sont pas encore stabilisées
++     */
+     public List<DonneesFacebookBrute> buildBruteEntities(List<Map<String, Object>> posts,
+-                                                         java.util.function.BiConsumer<Integer, Integer> onProgress) {
++                                                         java.util.function.BiConsumer<Integer, Integer> onProgress,
++                                                         List<String> avertissements,
++                                                         int ageMinJours) {
+         List<Map<String, Object>> sorted = new ArrayList<>(posts);
+         sorted.sort(Comparator.comparing(p -> text(p.get("created_time"), "")));
+ 
+@@ -70,30 +80,61 @@
+                 if (diff <= 7)  nbPosts7j++;
+                 if (diff <= 30) nbPosts30j++;
+             }
+-            result.add(toBruteEntity(post, joursDepuisDernierPost, nbPosts7j, nbPosts30j));
++
++            String postId = text(post.get("id"), "");
++            long age = ChronoUnit.DAYS.between(current, LocalDate.now(ZoneOffset.UTC));
++            if (age < ageMinJours) {
++                avertissements.add("Post " + postId + " ignoré : publié il y a " + age
++                        + " jour(s), mesures pas encore stabilisées (minimum " + ageMinJours + ").");
++                continue;
++            }
++
++            DonneesFacebookBrute brute = toBruteEntity(post, joursDepuisDernierPost, nbPosts7j, nbPosts30j, avertissements);
++            if (brute != null) result.add(brute);
+         }
+         return result;
+     }
+ 
++    /** Retourne {@code null} (et ajoute un avertissement) si une mesure n'a pas pu être lue. */
+     private DonneesFacebookBrute toBruteEntity(Map<String, Object> post, Integer joursDepuisDernierPost,
+-                                               int nbPosts7j, int nbPosts30j) {
++                                               int nbPosts7j, int nbPosts30j, List<String> avertissements) {
+         String postId = text(post.get("id"), "");
+         OffsetDateTime dt = OffsetDateTime.parse(text(post.get("created_time"), ""), DT_FMT);
+         String message = text(post.get("message"), "");
+ 
+         ContentInfo content = analyzeContent(post);
+-        double[] insights = graphApi.getInsights(postId);
+-        double vues = insights[0];
+-        double reactions = insights[1];
+-        int commentaires = graphApi.getCommentsCount(postId);
+-
+-        Double vuesFinales = ("video".equals(content.typePost) || "album".equals(content.typePost)) ? vues : null;
++        if (content.erreur != null) {
++            avertissements.add("Post " + postId + " ignoré : " + content.erreur);
++            return null;
++        }
++
++        FacebookGraphApiService.Insights insights = graphApi.getInsights(postId);
++        if (!insights.reactionsDisponibles()) {
++            avertissements.add("Post " + postId + " ignoré : réactions indisponibles"
++                    + (insights.erreur() != null ? " (" + insights.erreur() + ")" : " (métrique absente)") + ".");
++            return null;
++        }
++        boolean vuesApplicables = "video".equals(content.typePost) || "album".equals(content.typePost);
++        if (vuesApplicables && insights.vues() == null) {
++            avertissements.add("Post " + postId + " ignoré : vues indisponibles pour un post " + content.typePost + ".");
++            return null;
++        }
++        Integer commentairesApi = graphApi.getCommentsCount(postId);
++        if (commentairesApi == null) {
++            avertissements.add("Post " + postId + " ignoré : nombre de commentaires indisponible "
++                    + "(vérifier la permission pages_read_user_content).");
++            return null;
++        }
++
++        double reactions = insights.reactions();
++        int commentaires = commentairesApi;
++        Double vuesFinales = vuesApplicables ? insights.vues() : null;
+ 
+         DonneesFacebookBrute e = new DonneesFacebookBrute();
+         e.setLongueurMessage(message.length());
+         e.setNbHashtags(countHashtags(message));
+         e.setNbTags(countTags(post));
+-        e.setContientLienExterne(containsExternalLink(post));
++        e.setContientLienExterne(containsExternalLink(post) || URL_PATTERN.matcher(message).find());
+         e.setContientEmoji(countEmojis(message) > 0);
+         e.setContientQuestion(message.contains("?"));
+         e.setTypePost(content.typePost);
+@@ -110,6 +151,8 @@
+         e.setReactions(reactions);
+         e.setCommentaires(commentaires);
+         e.setDateInsertion(LocalDateTime.now());
++        e.setFbPostId(postId);
++        e.setDatePublication(dt.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime());
+         return e;
+     }
+ 
+@@ -169,9 +212,10 @@
+         e.setTypePostEvenement(oneHot(tp, "evenement"));
+ 
+         e.setRatioImage(encodeRatioImage(b.getRatioImage()));
+-        e.setNbPhotosAlbum(toDouble(b.getNbPhotosAlbum()));
+-        e.setDureeVideo(b.getDureeVideo());
+-        e.setLongueurTitreVideo(toDouble(b.getLongueurTitreVideo()));
++        // Non applicable (pas un album / une vidéo) = 0, jamais « manquant » : identique à la prédiction.
++        e.setNbPhotosAlbum(orZero(toDouble(b.getNbPhotosAlbum())));
++        e.setDureeVideo(orZero(b.getDureeVideo()));
++        e.setLongueurTitreVideo(orZero(toDouble(b.getLongueurTitreVideo())));
+ 
+         String jour = b.getJourSemaine() != null ? b.getJourSemaine().toLowerCase() : "";
+         e.setJourLundi(oneHot(jour, "lundi"));
+@@ -182,13 +226,16 @@
+         e.setJourSamedi(oneHot(jour, "samedi"));
+ 
+         e.setHeurePublication(toDouble(b.getHeurePublication()));
+-        e.setJoursDepuisDernierPost(toDouble(b.getJoursDepuisDernierPost()));
++        e.setJoursDepuisDernierPost(org.example.facebookregression.weka.FacebookEncoder
++                .encoderJoursDepuisDernierPost(toDouble(b.getJoursDepuisDernierPost())));
+         e.setNbPosts7j(toDouble(b.getNbPosts7j()));
+         e.setNbPosts30j(toDouble(b.getNbPosts30j()));
+         e.setVues(b.getVues());
+         e.setReactions(b.getReactions());
+         e.setCommentaires(toDouble(b.getCommentaires()));
+         e.setDateInsertion(LocalDateTime.now());
++        e.setFbPostId(b.getFbPostId());
++        e.setDatePublication(b.getDatePublication());
+         return e;
+     }
+ 
+@@ -222,6 +269,11 @@
+     private void fillVideoInfo(Map<String, Object> attachment, ContentInfo info) {
+         String videoId = text(obj(attachment.get("target")).get("id"), null);
+         Map<String, Object> videoData = graphApi.getVideoInfo(videoId);
++        if (videoData.containsKey("error") || doubleOf(videoData.get("length")) == null) {
++            info.erreur = "infos de la vidéo indisponibles ("
++                    + text(obj(videoData.get("error")).get("message"), "durée absente") + ")";
++            return;
++        }
+         info.dureeVideo = doubleOf(videoData.get("length"));
+         info.longueurTitreVideo = text(videoData.get("title"), "").length();
+     }
+@@ -279,6 +331,8 @@
+         return total;
+     }
+ 
++    private static Double orZero(Double v) { return v == null ? 0.0 : v; }
++
+     private static Double toDouble(Integer v) { return v == null ? null : v.doubleValue(); }
+ 
+     private static double encodeBoolean(Boolean b) { return Boolean.TRUE.equals(b) ? 1.0 : 0.0; }
+@@ -304,5 +358,7 @@
+         Integer nbPhotosAlbum     = null;
+         Double  dureeVideo        = null;
+         Integer longueurTitreVideo = null;
++        /** Renseigné quand une donnée indispensable du contenu n'a pas pu être lue. */
++        String  erreur            = null;
+     }
+ }
+diff -ru src_original/main/java/org/example/facebookregression/services/FacebookGraphApiService.java FaceBookRegression/src/main/java/org/example/facebookregression/services/FacebookGraphApiService.java
+--- src_original/main/java/org/example/facebookregression/services/FacebookGraphApiService.java	2026-11-25 12:18:21.629639294 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/services/FacebookGraphApiService.java	2026-11-25 12:18:36.529004462 +0300
+@@ -143,7 +143,35 @@
+     public static int intOf(Object o, int def)      { return o instanceof Double ? (int)(double)(Double)o : def; }
+     public static Double doubleOf(Object o)          { return o instanceof Double ? (Double)o : null; }
+ 
++    /** Codes d'erreur Graph API temporaires (limite de débit, indisponibilité) : on peut réessayer. */
++    private static final java.util.Set<Integer> CODES_TEMPORAIRES = java.util.Set.of(1, 2, 4, 17, 32, 613);
++    private static final int MAX_TENTATIVES = 3;
++
+     private Map<String, Object> fetchJson(String url) {
++        Map<String, Object> derniere = null;
++        for (int tentative = 1; tentative <= MAX_TENTATIVES; tentative++) {
++            derniere = fetchJsonUneFois(url);
++            if (!derniere.containsKey("error") || !estTemporaire(derniere) || tentative == MAX_TENTATIVES) {
++                return derniere;
++            }
++            try {
++                Thread.sleep(2000L * tentative);
++            } catch (InterruptedException ie) {
++                Thread.currentThread().interrupt();
++                return derniere;
++            }
++        }
++        return derniere;
++    }
++
++    private static boolean estTemporaire(Map<String, Object> resp) {
++        Map<String, Object> error = obj(resp.get("error"));
++        Object code = error.get("code");
++        // Pas de code = erreur réseau ou réponse illisible : on réessaie aussi.
++        return !(code instanceof Double d) || CODES_TEMPORAIRES.contains(d.intValue());
++    }
++
++    private Map<String, Object> fetchJsonUneFois(String url) {
+         try {
+             HttpRequest req = HttpRequest.newBuilder()
+                     .uri(URI.create(url))
+@@ -234,11 +262,24 @@
+         return fetchJson(buildUrl(GRAPH_URL + "/" + videoId, params));
+     }
+ 
+-    public double[] getInsights(String postId) {
++    /**
++     * Mesures d'un post. Une valeur est {@code null} quand l'API ne l'a pas fournie
++     * (erreur, permission manquante, métrique absente) : on ne la remplace jamais par 0.
++     */
++    public record Insights(Double vues, Double reactions, String erreur) {
++        public boolean reactionsDisponibles() { return reactions != null; }
++    }
++
++    public Insights getInsights(String postId) {
+         Map<String, String> params = withToken("metric", "post_media_view,post_reactions_by_type_total");
+         Map<String, Object> resp = fetchJson(buildUrl(GRAPH_URL + "/" + postId + "/insights", params));
+ 
+-        double vues = 0, reactions = 0;
++        if (resp.containsKey("error")) {
++            String detail = text(obj(resp.get("error")).get("message"), "erreur inconnue");
++            return new Insights(null, null, "insights : " + detail);
++        }
++
++        Double vues = null, reactions = null;
+         for (Object m : arr(resp.get("data"))) {
+             Map<String, Object> metric = obj(m);
+             String name = text(metric.get("name"), "");
+@@ -248,17 +289,29 @@
+             if ("post_media_view".equals(name) && value instanceof Double d) {
+                 vues = d;
+             } else if ("post_reactions_by_type_total".equals(name) && value instanceof Map<?,?> map) {
++                double total = 0;
+                 for (Object v : map.values()) {
+-                    if (v instanceof Double d) reactions += d;
++                    if (v instanceof Double d) total += d;
+                 }
++                reactions = total;
+             }
+         }
+-        return new double[]{vues, reactions};
++        return new Insights(vues, reactions, null);
+     }
+ 
+-    public int getCommentsCount(String postId) {
+-        Map<String, String> params = withToken("summary", "true");
++    /**
++     * Nombre de commentaires (réponses incluses), ou {@code null} si l'API a échoué
++     * (typiquement une permission manquante) : un échec n'est pas « 0 commentaire ».
++     */
++    public Integer getCommentsCount(String postId) {
++        Map<String, String> params = withToken("summary", "true", "filter", "stream", "limit", "0");
+         Map<String, Object> resp = fetchJson(buildUrl(GRAPH_URL + "/" + postId + "/comments", params));
+-        return intOf(obj(resp.get("summary")).get("total_count"), 0);
++        if (resp.containsKey("error")) {
++            System.err.println("[FacebookGraphApiService] Erreur commentaires " + postId + " : "
++                    + text(obj(resp.get("error")).get("message"), "erreur inconnue"));
++            return null;
++        }
++        Object total = obj(resp.get("summary")).get("total_count");
++        return total instanceof Double d ? d.intValue() : null;
+     }
+ }
+diff -ru src_original/main/java/org/example/facebookregression/services/WekaEntrainementService.java FaceBookRegression/src/main/java/org/example/facebookregression/services/WekaEntrainementService.java
+--- src_original/main/java/org/example/facebookregression/services/WekaEntrainementService.java	2026-11-25 12:18:21.629730350 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/services/WekaEntrainementService.java	2026-11-25 12:18:58.396695526 +0300
+@@ -86,7 +86,7 @@
+         File file = new File(fichier);
+ 
+         // Si la base contient des données encodées, synchroniser/générer le CSV automatiquement
+-        List<DonneesFacebookEncoded> instancesDb = encodedRepo.findAll();
++        List<DonneesFacebookEncoded> instancesDb = encodedRepo.findAllChronologique();
+         if (!instancesDb.isEmpty()) {
+             System.out.printf("[WekaEntrainement] Génération automatique du CSV %s depuis %d lignes en base...%n",
+                     fichier, instancesDb.size());
+@@ -330,9 +330,11 @@
+                 line.add(fmt(e.getTypePostLien()));
+                 line.add(fmt(e.getTypePostEvenement()));
+                 line.add(fmt(e.getRatioImage()));
+-                line.add(fmt(e.getNbPhotosAlbum()));
+-                line.add(fmt(e.getDureeVideo()));
+-                line.add(fmt(e.getLongueurTitreVideo()));
++                // Non applicable (pas un album / une vidéo) = 0, jamais « manquant » : c'est ce que
++                // voit aussi la prédiction, donc le modèle apprend et prédit sur les mêmes valeurs.
++                line.add(fmt(orZero(e.getNbPhotosAlbum())));
++                line.add(fmt(orZero(e.getDureeVideo())));
++                line.add(fmt(orZero(e.getLongueurTitreVideo())));
+                 line.add(fmt(e.getJourLundi()));
+                 line.add(fmt(e.getJourMardi()));
+                 line.add(fmt(e.getJourMercredi()));
+@@ -340,7 +342,7 @@
+                 line.add(fmt(e.getJourVendredi()));
+                 line.add(fmt(e.getJourSamedi()));
+                 line.add(fmt(e.getHeurePublication()));
+-                line.add(fmt(e.getJoursDepuisDernierPost()));
++                line.add(fmt(FacebookEncoder.encoderJoursDepuisDernierPost(e.getJoursDepuisDernierPost())));
+                 line.add(fmt(e.getNbPosts7j()));
+                 line.add(fmt(e.getNbPosts30j()));
+                 line.add(fmt(e.getVues()));
+@@ -355,6 +357,8 @@
+         }
+     }
+ 
++    private static Double orZero(Double val) { return val == null ? 0.0 : val; }
++
+     private static String fmt(Double val) {
+         if (val == null) return "";
+         if (val == Math.floor(val) && !Double.isInfinite(val)) {
+diff -ru src_original/main/java/org/example/facebookregression/weka/FacebookEncoder.java FaceBookRegression/src/main/java/org/example/facebookregression/weka/FacebookEncoder.java
+--- src_original/main/java/org/example/facebookregression/weka/FacebookEncoder.java	2026-11-25 12:18:21.629909314 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/weka/FacebookEncoder.java	2026-11-25 12:18:58.394513103 +0300
+@@ -1,5 +1,5 @@
+-package org.example.facebookregression.weka;
+-
++package org.example.facebookregression.weka;
++
+ import java.io.BufferedReader;
+ import java.io.FileReader;
+ import java.io.FileWriter;
+@@ -38,6 +38,18 @@
+             "vues", "reactions", "commentaires"
+     );
+ 
++    /**
++     * Plafond de {@code jours_depuis_dernier_post} : aligné sur l'horizon de {@code nb_posts_30j}.
++     * Il sert aussi de valeur au tout premier post (pas de post précédent), identique à
++     * l'entraînement et à la prédiction.
++     */
++    public static final int JOURS_DEPUIS_DERNIER_POST_MAX = 30;
++
++    public static double encoderJoursDepuisDernierPost(Double jours) {
++        if (jours == null || jours.isNaN() || jours < 0) return JOURS_DEPUIS_DERNIER_POST_MAX;
++        return Math.min(jours, JOURS_DEPUIS_DERNIER_POST_MAX);
++    }
++
+     static String encodeRatioImage(String value) {
+         if (value == null || value.isEmpty() || !value.contains(":")) return "0";
+         try {
+@@ -147,6 +159,15 @@
+             } else if (col.equals("ratio_image")) {
+                 encoded.put("ratio_image", encodeRatioImage(val));
+ 
++            } else if (col.equals("jours_depuis_dernier_post")) {
++                Double jours = null;
++                try {
++                    if (val != null && !val.isBlank()) jours = Double.parseDouble(val);
++                } catch (NumberFormatException ignored) {
++                    // valeur illisible : traitée comme absente
++                }
++                encoded.put(col, toNumeric(String.valueOf(encoderJoursDepuisDernierPost(jours))));
++
+             } else if (BOOLEAN_COLUMNS.contains(col)) {
+                 encoded.put(col, encodeBoolean(val));
+ 
+@@ -269,4 +290,4 @@
+             System.out.println("Colonnes finales : " + encodedRows.get(0).keySet());
+         }
+     }
+-}
++}
+diff -ru src_original/main/resources/application.yml FaceBookRegression/src/main/resources/application.yml
+--- src_original/main/resources/application.yml	2026-11-25 12:18:21.630275354 +0300
++++ FaceBookRegression/src/main/resources/application.yml	2026-11-25 12:19:33.914931119 +0300
+@@ -40,6 +40,8 @@
+   collecte:
+     # Répertoire où seront écrits les CSV de trace après chaque collecte.
+     csv-output-dir: ${user.dir}/output
++    # Les posts plus récents que ce nombre de jours sont ignorés (mesures pas encore stabilisées).
++    age-min-jours: 7
+   prediction:
+     # Credentials PostgreSQL pour le pipeline d'entraînement Weka.
+     # Ces valeurs peuvent être surchargées via les variables d'environnement

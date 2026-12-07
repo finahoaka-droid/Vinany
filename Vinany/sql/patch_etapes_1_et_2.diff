@@ -1,0 +1,332 @@
+diff -ru src_avant_etapes_1_2/main/java/org/example/facebookregression/services/SimulationService.java FaceBookRegression/src/main/java/org/example/facebookregression/services/SimulationService.java
+--- src_avant_etapes_1_2/main/java/org/example/facebookregression/services/SimulationService.java	2026-11-25 12:54:00.257561017 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/services/SimulationService.java	2026-11-25 12:54:00.311701587 +0300
+@@ -120,8 +120,13 @@
+                 inst.setMissing(i);
+             } else {
+                 String nomAttr = entete.attribute(i).name();
+-                String val = encode.get(nomAttr);
+-                inst.setValue(i, val == null || val.isEmpty() ? 0 : Double.parseDouble(val));
++                Double contexte = ModelQuality.valeurContexte(entete, nomAttr);
++                if (contexte != null) {
++                    inst.setValue(i, contexte);
++                } else {
++                    String val = encode.get(nomAttr);
++                    inst.setValue(i, val == null || val.isEmpty() ? 0 : Double.parseDouble(val));
++                }
+             }
+         }
+ 
+diff -ru src_avant_etapes_1_2/main/java/org/example/facebookregression/services/WekaEntrainementService.java FaceBookRegression/src/main/java/org/example/facebookregression/services/WekaEntrainementService.java
+--- src_avant_etapes_1_2/main/java/org/example/facebookregression/services/WekaEntrainementService.java	2026-11-25 12:54:00.257578495 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/services/WekaEntrainementService.java	2026-11-25 12:54:00.312560600 +0300
+@@ -303,11 +303,14 @@
+                     "ratio_image", "nb_photos_album", "duree_video", "longueur_titre_video",
+                     "jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi",
+                     "heure_publication", "jours_depuis_dernier_post", "nb_posts_7j", "nb_posts_30j",
++                    "rang_post",
+                     "vues", "reactions", "commentaires",
+                     "reactions_classe", "commentaires_classe", "vues_classe"
+             ));
+ 
++            int rang = 0;
+             for (DonneesFacebookEncoded e : instances) {
++                rang++;
+                 double r = e.getReactions() != null ? e.getReactions() : 0.0;
+                 double c = e.getCommentaires() != null ? e.getCommentaires() : 0.0;
+ 
+@@ -345,6 +348,8 @@
+                 line.add(fmt(FacebookEncoder.encoderJoursDepuisDernierPost(e.getJoursDepuisDernierPost())));
+                 line.add(fmt(e.getNbPosts7j()));
+                 line.add(fmt(e.getNbPosts30j()));
++                // Position chronologique (les lignes arrivent triées du plus ancien au plus récent).
++                line.add(String.valueOf(rang));
+                 line.add(fmt(e.getVues()));
+                 line.add(fmt(e.getReactions()));
+                 line.add(fmt(e.getCommentaires()));
+diff -ru src_avant_etapes_1_2/main/java/org/example/facebookregression/weka/FacebookInverseOptimizer.java FaceBookRegression/src/main/java/org/example/facebookregression/weka/FacebookInverseOptimizer.java
+--- src_avant_etapes_1_2/main/java/org/example/facebookregression/weka/FacebookInverseOptimizer.java	2026-11-25 12:54:00.257779641 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/weka/FacebookInverseOptimizer.java	2026-11-25 12:54:00.311002386 +0300
+@@ -57,8 +57,14 @@
+             if (i == header.classIndex()) {
+                 instance.setMissing(i);
+             } else {
+-                String value = encoded.get(header.attribute(i).name());
+-                instance.setValue(i, value == null || value.isEmpty() ? 0 : Double.parseDouble(value));
++                String nom = header.attribute(i).name();
++                Double contexte = ModelQuality.valeurContexte(header, nom);
++                if (contexte != null) {
++                    instance.setValue(i, contexte);
++                } else {
++                    String value = encoded.get(nom);
++                    instance.setValue(i, value == null || value.isEmpty() ? 0 : Double.parseDouble(value));
++                }
+             }
+         }
+         return instance;
+diff -ru src_avant_etapes_1_2/main/java/org/example/facebookregression/weka/ModelQuality.java FaceBookRegression/src/main/java/org/example/facebookregression/weka/ModelQuality.java
+--- src_avant_etapes_1_2/main/java/org/example/facebookregression/weka/ModelQuality.java	2026-11-25 12:54:00.257817700 +0300
++++ FaceBookRegression/src/main/java/org/example/facebookregression/weka/ModelQuality.java	2026-11-25 12:54:00.310358583 +0300
+@@ -28,14 +28,19 @@
+  * Évaluation honnête et choix du modèle.
+  *
+  * <ul>
+- *   <li>validation croisée stratifiée répétée (et non un seul découpage 80/20 de ~20 posts) ;</li>
+- *   <li>comparaison systématique avec le modèle « classe majoritaire » ;</li>
+- *   <li>seuils des classes (33 % / 66 %) recalculés dans chaque pli sur l'apprentissage seul,
++ *   <li><b>validation dans le temps</b> (celle qui donne le verdict) : le modèle apprend sur les
++ *       posts les plus anciens et prédit le bloc suivant, puis on recommence en avançant ; c'est
++ *       la situation réelle d'usage (prédire un post futur) ;</li>
++ *   <li>une validation croisée aléatoire est conservée à titre indicatif : elle est optimiste dès
++ *       que les performances de la page changent avec le temps ;</li>
++ *   <li>référence à battre : la meilleure de « la classe majoritaire de l'apprentissage » et
++ *       « la classe majoritaire des posts les plus récents de l'apprentissage » ;</li>
++ *   <li>seuils des classes (33 % / 66 %) recalculés à chaque étape sur l'apprentissage seul,
+  *       pour qu'aucune information du test ne serve à définir les classes ;</li>
+- *   <li>test temporel (apprendre sur le passé, tester sur les posts les plus récents)
+- *       pour détecter une dérive ;</li>
+  *   <li>verdict explicite : FIABLE, NON_FIABLE ou INSUFFISANT.</li>
+  * </ul>
++ *
++ * Les lignes doivent arriver en ordre chronologique (le CSV d'entraînement est trié ainsi).
+  */
+ public class ModelQuality {
+ 
+@@ -44,9 +49,20 @@
+     static final long SEED = 42;
+     /** En dessous, aucune estimation n'est assez stable pour parler de fiabilité. */
+     static final int MIN_INSTANCES = 60;
+-    /** Gain minimal, après marge d'erreur, sur la classe majoritaire. */
++    /** Gain minimal, après marge d'erreur, sur la meilleure référence. */
+     static final double MIN_LIFT = 0.03;
+ 
++    /** Part des posts (les plus anciens) toujours utilisée pour apprendre avant le premier test. */
++    static final double PART_APPRENTISSAGE_INITIALE = 0.5;
++    /** Nombre de blocs de test successifs dans la validation dans le temps. */
++    static final int BLOCS = 5;
++    /** Taille de la fenêtre « posts récents » de la référence de persistance. */
++    static final int FENETRE_RECENTE = 15;
++
++    /** Variable de contexte temporel : position chronologique du post (1 = le plus ancien). */
++    public static final String ATTR_RANG = "rang_post";
++    private static final String PREFIXE_RANG = "rang_suivant=";
++
+     static final String COL_NUM = "__num";
+     public static final String FIABLE = "FIABLE";
+     public static final String NON_FIABLE = "NON_FIABLE";
+@@ -92,8 +108,17 @@
+         public double erreurStandard;    // binomiale, sqrt(p(1-p)/n)
+         public double brier;             // plus bas = mieux
+         public double brierBaseline;
++        /** Dernier bloc de test (le plus récent). */
+         public double temporel = Double.NaN;
+         public double temporelBaseline = Double.NaN;
++        /** Validation croisée aléatoire : indicative, optimiste quand la page évolue. */
++        public double accuracyAleatoire = Double.NaN;
++        public double baselineMajoritaire = Double.NaN;
++        public double baselineRecente = Double.NaN;
++        public int nbTests;
++        public int nbBlocs;
++        /** Rang à donner à un nouveau post à la prédiction (dernier rang connu + 1). */
++        public double rangSuivant = Double.NaN;
+ 
+         public boolean fiable() {
+             return FIABLE.equals(verdict);
+@@ -104,14 +129,18 @@
+                 return String.format("%s : %s (%d posts, minimum %d)", cible, verdict, n, MIN_INSTANCES);
+             }
+             StringBuilder s = new StringBuilder(String.format(
+-                    "%s : %s - %s, exactitude %.1f%% ± %.1f (hasard %.1f%%, %d posts), Brier %.3f (hasard %.3f)",
++                    "%s : %s - %s, exactitude dans le temps %.1f%% ± %.1f (référence %.1f%%, %d tests sur %d blocs, %d posts), "
++                            + "Brier %.3f (référence %.3f)",
+                     cible, verdict, modele, accuracy * 100, erreurStandard * 100,
+-                    baseline * 100, n, brier, brierBaseline));
++                    baseline * 100, nbTests, nbBlocs, n, brier, brierBaseline));
+             if (!Double.isNaN(temporel)) {
+-                s.append(String.format(", test temporel %.0f%% (hasard %.0f%%)",
++                s.append(String.format(", dernier bloc %.0f%% (référence %.0f%%)",
+                         temporel * 100, temporelBaseline * 100));
+-                if (temporel < temporelBaseline || temporelBaseline < 0.15) {
+-                    s.append(" [!] dérive possible (la répartition des classes a changé entre l'ancien et le récent)");
++            }
++            if (!Double.isNaN(accuracyAleatoire)) {
++                s.append(String.format(", validation aléatoire (optimiste) %.1f%%", accuracyAleatoire * 100));
++                if (accuracyAleatoire - accuracy > 0.10) {
++                    s.append(" [!] gros écart avec la validation dans le temps : le modèle dépend de l'époque des posts");
+                 }
+             }
+             return s.toString();
+@@ -219,9 +248,19 @@
+     private static class Mesure {
+         int correct;
+         int correctBase;
++        int correctRecent;
+         double brier;
+         double brierBase;
+         int total;
++
++        void ajouter(Mesure o) {
++            correct += o.correct;
++            correctBase += o.correctBase;
++            correctRecent += o.correctRecent;
++            brier += o.brier;
++            brierBase += o.brierBase;
++            total += o.total;
++        }
+     }
+ 
+     private static void mesurer(Candidat candidat, Instances train, Instances test, Mesure m) throws Exception {
+@@ -234,6 +273,15 @@
+             if (effectifs[k] > effectifs[majoritaire]) majoritaire = k;
+             priors[k] = effectifs[k] / train.numInstances();
+         }
++        // Référence de persistance : classe majoritaire parmi les posts les plus récents de l'apprentissage
++        // (l'apprentissage est en ordre chronologique dans la validation dans le temps).
++        double[] recents = new double[nc];
++        for (int i = Math.max(0, train.numInstances() - FENETRE_RECENTE); i < train.numInstances(); i++) {
++            recents[(int) train.instance(i).classValue()]++;
++        }
++        int majoritaireRecent = 0;
++        for (int k = 1; k < nc; k++) if (recents[k] > recents[majoritaireRecent]) majoritaireRecent = k;
++
+         boolean degenere = Arrays.stream(effectifs).filter(e -> e > 0).count() < 2;
+         Classifier modele = null;
+         if (!degenere) {
+@@ -248,6 +296,7 @@
+             for (int k = 1; k < dist.length; k++) if (dist[k] > dist[pred]) pred = k;
+             if (pred == reel) m.correct++;
+             if (majoritaire == reel) m.correctBase++;
++            if (majoritaireRecent == reel) m.correctRecent++;
+             for (int k = 0; k < nc; k++) {
+                 double y = k == reel ? 1 : 0;
+                 m.brier += (dist[k] - y) * (dist[k] - y);
+@@ -290,7 +339,58 @@
+     }
+ 
+     /**
+-     * Compare les candidats en validation croisée, garde le meilleur et rend le verdict.
++     * Validation dans le temps : on apprend sur les {@value #PART_APPRENTISSAGE_INITIALE} premiers
++     * (les plus anciens), on teste sur le bloc suivant, puis on élargit l'apprentissage et on
++     * teste le bloc d'après, etc. Les résultats de tous les blocs sont cumulés.
++     */
++    static Rapport validationTemporelle(Instances prepare, String cible, Candidat candidat) throws Exception {
++        Instances d = new Instances(prepare);
++        d.setClass(d.attribute(cible));
++        int n = d.numInstances();
++        int debut = (int) Math.round(n * PART_APPRENTISSAGE_INITIALE);
++        int restant = n - debut;
++        int blocs = Math.min(BLOCS, restant);
++
++        Mesure total = new Mesure();
++        List<Double> accuracyBlocs = new ArrayList<>();
++        double dernierAcc = Double.NaN, dernierBase = Double.NaN;
++        for (int b = 0; b < blocs; b++) {
++            int de = debut + (int) Math.round((double) b * restant / blocs);
++            int a = debut + (int) Math.round((double) (b + 1) * restant / blocs);
++            if (a <= de) continue;
++            Instances[] parts = reetiqueter(new Instances(d, 0, de), new Instances(d, de, a - de), cible);
++            Mesure mb = new Mesure();
++            mesurer(candidat, parts[0], parts[1], mb);
++            total.ajouter(mb);
++            accuracyBlocs.add((double) mb.correct / mb.total);
++            dernierAcc = (double) mb.correct / mb.total;
++            dernierBase = (double) Math.max(mb.correctBase, mb.correctRecent) / mb.total;
++        }
++
++        Rapport r = new Rapport();
++        r.cible = cible;
++        r.modele = candidat.nom;
++        r.n = n;
++        r.nbTests = total.total;
++        r.nbBlocs = accuracyBlocs.size();
++        r.accuracy = (double) total.correct / total.total;
++        double moyenne = accuracyBlocs.stream().mapToDouble(Double::doubleValue).average().orElse(0);
++        r.ecartType = Math.sqrt(accuracyBlocs.stream()
++                .mapToDouble(x -> (x - moyenne) * (x - moyenne)).sum() / accuracyBlocs.size());
++        r.erreurStandard = Math.sqrt(r.accuracy * (1 - r.accuracy) / total.total);
++        r.baselineMajoritaire = (double) total.correctBase / total.total;
++        r.baselineRecente = (double) total.correctRecent / total.total;
++        // Référence prudente : la meilleure des deux règles naïves.
++        r.baseline = Math.max(r.baselineMajoritaire, r.baselineRecente);
++        r.brier = total.brier / total.total;
++        r.brierBaseline = total.brierBase / total.total;
++        r.temporel = dernierAcc;
++        r.temporelBaseline = dernierBase;
++        return r;
++    }
++
++    /**
++     * Compare les candidats en validation dans le temps, garde le meilleur et rend le verdict.
+      * Le choix entre deux candidats rend l'estimation très légèrement optimiste : la marge
+      * d'erreur et le gain minimal du verdict absorbent ce biais.
+      */
+@@ -308,7 +408,7 @@
+         Rapport meilleur = null;
+         Candidat choisi = null;
+         for (Candidat c : CANDIDATS) {
+-            Rapport r = validationCroisee(prepare, cible, c);
++            Rapport r = validationTemporelle(prepare, cible, c);
+             boolean mieux = meilleur == null || r.accuracy > meilleur.accuracy + 1e-9
+                     || (Math.abs(r.accuracy - meilleur.accuracy) <= 1e-9 && r.brier < meilleur.brier);
+             if (mieux) {
+@@ -317,16 +417,14 @@
+             }
+         }
+ 
+-        if (prepare.numInstances() >= MIN_INSTANCES) {
+-            int nTrain = (int) Math.round(prepare.numInstances() * 0.8);
+-            Instances d = new Instances(prepare);
+-            d.setClass(d.attribute(cible));
+-            Instances[] parts = reetiqueter(new Instances(d, 0, nTrain),
+-                    new Instances(d, nTrain, d.numInstances() - nTrain), cible);
+-            Mesure m = new Mesure();
+-            mesurer(choisi, parts[0], parts[1], m);
+-            meilleur.temporel = (double) m.correct / m.total;
+-            meilleur.temporelBaseline = (double) m.correctBase / m.total;
++        // Chiffre indicatif (optimiste) pour comparer avec la validation dans le temps.
++        meilleur.accuracyAleatoire = validationCroisee(prepare, cible, choisi).accuracy;
++
++        Attribute rang = prepare.attribute(ATTR_RANG);
++        if (rang != null) {
++            double max = 0;
++            for (Instance inst : prepare) max = Math.max(max, inst.value(rang));
++            meilleur.rangSuivant = max + 1;
+         }
+ 
+         if (meilleur.n < MIN_INSTANCES) {
+@@ -355,12 +453,34 @@
+         ByteArrayOutputStream octets = new ByteArrayOutputStream();
+         try (ObjectOutputStream sortie = new ObjectOutputStream(octets)) {
+             sortie.writeObject(modele);
+-            sortie.writeObject(new Instances(entete, 0));
++            Instances enteteSerie = new Instances(entete, 0);
++            // Le rang à donner à un nouveau post voyage dans l'entête : tous les consommateurs du
++            // modèle (simulation, recommandations) reçoivent cet entête.
++            if (!Double.isNaN(rapport.rangSuivant)) {
++                enteteSerie.setRelationName(PREFIXE_RANG + rapport.rangSuivant);
++            }
++            sortie.writeObject(enteteSerie);
+             sortie.writeObject(rapport);
+         }
+         return octets.toByteArray();
+     }
+ 
++    /**
++     * Valeur à utiliser à la prédiction pour une variable de contexte qui ne vient pas du post
++     * saisi (aujourd'hui : {@value #ATTR_RANG}). {@code null} si l'attribut n'est pas concerné.
++     */
++    public static Double valeurContexte(Instances entete, String nomAttribut) {
++        if (!ATTR_RANG.equals(nomAttribut)) return null;
++        String nom = entete.relationName();
++        int i = nom == null ? -1 : nom.indexOf(PREFIXE_RANG);
++        if (i < 0) return null;
++        try {
++            return Double.parseDouble(nom.substring(i + PREFIXE_RANG.length()));
++        } catch (NumberFormatException e) {
++            return null;
++        }
++    }
++
+     /** Relit un lot ; un ancien enregistrement (modèle seul) rend entête et rapport nuls. */
+     public static Lot deserialiser(byte[] donnees) throws IOException, ClassNotFoundException {
+         Lot lot = new Lot();
