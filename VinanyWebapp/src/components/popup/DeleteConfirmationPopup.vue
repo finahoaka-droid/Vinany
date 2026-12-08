@@ -9,7 +9,7 @@
       <!-- Messages -->
       <div class="space-y-1">
         <p class="text-base font-medium">{{ message }}</p>
-        <p class="text text-gray-500">{{ subMessage }}</p>
+        <p class="text text-navy-60">{{ subMessage }}</p>
       </div>
 
       <!-- Buttons -->

@@ -2,7 +2,7 @@
   <div class="space-y-16 md:space-y-24">
     <!-- =============================== HÉRO =============================== -->
     <section
-      class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-14 lg:rounded-[32px] lg:px-14 lg:py-20"
+      class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-16 lg:rounded-2xl lg:px-16 lg:py-20"
     >
       <!-- Grand mot en filigrane -->
       <span
@@ -13,33 +13,26 @@
 
       <div class="grid items-center gap-12 lg:grid-cols-12">
         <div class="min-w-0 lg:col-span-7">
-          <span
-            class="glass-dark inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold"
-          >
+          <span class="glass-dark pretitle inline-flex items-center gap-2 rounded-full px-3 py-2">
             <span class="h-2 w-2 rounded-full bg-green"></span>
             {{ $t('home.simple_welcome') }} · {{ $t('projectName') }}
           </span>
 
-          <h1
-            class="mt-6 text-4xl font-bold leading-[1.05] tracking-tight xs:text-5xl lg:text-6xl xl:text-7xl"
-          >
+          <h1 class="mt-6 text-h1">
             Vos publications<br />
             <span class="text-gradient-green">entrent en jeu.</span>
           </h1>
 
-          <p class="mt-6 max-w-xl text-base text-white/75 sm:text-lg">
+          <p class="mt-6 max-w-xl text-body-lg text-white/75">
             De la collecte Facebook à la prédiction d'impact, Vinany accompagne chaque décision de
             publication avec des modèles entraînés sur vos propres données.
           </p>
 
           <div class="mt-8 flex flex-col gap-3 xs:flex-row">
-            <router-link to="/collecte" class="btn btn-accent btn-lg h-12 px-6 text-base">
-              Lancer une collecte <span class="arrow-chip">↗</span>
+            <router-link to="/collecte" class="btn btn-primary btn-lg">
+              Lancer une collecte <font-awesome-icon icon="arrow-up-right" />
             </router-link>
-            <router-link
-              to="/simulation"
-              class="btn btn-outline btn-lg h-12 border-white/40 px-6 text-base text-white hover:border-white hover:bg-white/10"
-            >
+            <router-link to="/simulation" class="btn btn-outline btn-lg">
               Simuler un post <font-awesome-icon icon="fas fa-play" class="text-xs" />
             </router-link>
           </div>
@@ -61,8 +54,8 @@
                 <font-awesome-icon :icon="step.icon" />
               </span>
               <div class="min-w-0">
-                <p class="text-xs font-semibold text-white/50">{{ step.num }}</p>
-                <p class="truncate font-semibold">{{ step.short }}</p>
+                <p class="pretitle text-white/50">{{ step.num }}</p>
+                <p class="truncate text-h5">{{ step.short }}</p>
               </div>
             </li>
           </ol>
@@ -74,13 +67,13 @@
     <section>
       <div class="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p class="eyebrow text-primary">{{ $t('home.titles.views') }}</p>
-          <h2 class="mt-2 text-3xl font-bold leading-tight md:text-4xl">
+          <p class="pretitle text-primary">{{ $t('home.titles.views') }}</p>
+          <h2 class="mt-2 text-h2">
             Un pipeline complet,<br class="hidden sm:block" />
             de la donnée à la décision.
           </h2>
         </div>
-        <p class="max-w-md text-base-content/70">
+        <p class="max-w-md text-body text-navy-60">
           Quatre étapes enchaînées : chaque module alimente le suivant pour des recommandations
           toujours plus justes.
         </p>
@@ -103,8 +96,8 @@
     <!-- ============================ DONNÉES ============================ -->
     <section>
       <div class="mb-8">
-        <p class="eyebrow text-primary">{{ $t('home.titles.entities') }}</p>
-        <h2 class="mt-2 text-3xl font-bold leading-tight md:text-4xl">Vos données, en un clic.</h2>
+        <p class="pretitle text-primary">{{ $t('home.titles.entities') }}</p>
+        <h2 class="mt-2 text-h2">Vos données, en un clic.</h2>
       </div>
 
       <div class="grid gap-4 md:grid-cols-3">
@@ -119,8 +112,8 @@
                 <font-awesome-icon :icon="e.icon" />
               </span>
               <div>
-                <h3 class="font-bold leading-tight">{{ e.title }}</h3>
-                <p class="text-xs text-base-content/60">{{ e.subtitle }}</p>
+                <h3 class="text-h5">{{ e.title }}</h3>
+                <p class="text-small text-navy-60">{{ e.subtitle }}</p>
               </div>
             </div>
             <div class="mt-auto flex flex-wrap gap-2">
@@ -138,9 +131,9 @@
     <section
       class="flex flex-col items-start justify-between gap-6 rounded-3xl bg-navy px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10 sm:py-10"
     >
-      <h2 class="text-2xl font-bold sm:text-3xl">Passez à l'analyse data.</h2>
-      <router-link to="/recommandation" class="btn btn-accent h-12 px-6">
-        Voir les recommandations <span class="arrow-chip">↗</span>
+      <h2 class="text-h2">Passez à l'analyse data.</h2>
+      <router-link to="/recommandation" class="btn btn-primary btn-lg">
+        Voir les recommandations <font-awesome-icon icon="arrow-up-right" />
       </router-link>
     </section>
   </div>
@@ -209,7 +202,7 @@ const modules = [
     num: '04',
     to: '/recommandation',
     icon: 'fas fa-lightbulb',
-    chip: 'bg-violet-25 text-navy',
+    chip: 'bg-violet-20 text-navy',
     short: t('navbar.short.recommandation'),
     title: 'Recommandations',
     text: 'Profils optimaux et pistes pour améliorer un brouillon',

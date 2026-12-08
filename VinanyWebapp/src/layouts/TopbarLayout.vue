@@ -11,7 +11,7 @@
 
       <!-- Feuille de contenu (bords arrondis comme e-Fanamby) -->
       <div
-        class="relative mt-2 min-h-[calc(100dvh-4.5rem)] rounded-t-3xl bg-base-200 px-4 py-6 sm:px-6 md:mt-4 md:rounded-t-[32px] md:py-10 lg:px-10"
+        class="relative mt-2 min-h-[calc(100dvh-4.5rem)] rounded-t-3xl bg-base-200 px-4 py-6 sm:px-6 md:mt-4 md:rounded-t-2xl md:py-10 lg:px-10"
       >
         <div class="mx-auto w-full max-w-7xl">
           <router-view />

@@ -1,46 +1,182 @@
 /* =========================================================================
-   VINANY — Design System (inspiré e-Fanamby)
+   VINANY — Design System (appliqué à la lettre)
    Tailwind CSS v4 + daisyUI v5
    -------------------------------------------------------------------------
-   Couleurs  : Navy #06062D · Violet #411AFF · Vert #2FDE97 · Menthe #EBFFF7
-               Alerte #FF1D1D · Warning #FFC21D
-   Police    : Mozilla Text (400 → 700)
-   Signature : coins coupés (boutons en bas-droite, cartes en haut-droite)
+   Source : planche « Design Systems » (Typography · Colors · Space · Radius
+            · Icons · Buttons). Chaque valeur ci-dessous vient de la planche.
+
+   COULEURS  : la palette Tailwind par défaut est désactivée. Il n'existe
+               que les 6 couleurs de la planche et leurs 4 teintes
+               (couleur mélangée au blanc à 80 / 60 / 40 / 20 %), plus
+               les 4 dégradés.
+   TYPO      : Mozilla Text — Header 1 → 5, Body Large, Main Text,
+               Small Text, Pre Title, Button Text, Link.
+   ESPACES   : 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 · 80 · 96 · 128 · 256 px
+   RAYONS    : 4 · 10 · 16 · 20 · 24 px
+   ICÔNES    : Phosphor (phosphoricons.com), Regular et Bold
+   BOUTONS   : Small / Medium / Large, avec ou sans icône,
+               Solid / Outline × Default / Hover / Pressed / Disabled,
+               coins coupés en haut à droite et en bas à gauche
    ========================================================================= */
 @import 'tailwindcss';
-@import './themes-legacy.css';
 
-@plugin "daisyui";
+@plugin "daisyui" {
+  themes: false;
+}
 
 /* -------------------------------------------------------------------------
-   1. TOKENS (utilisables en classes Tailwind : bg-navy, text-violet, …)
+   1. TOKENS
    ------------------------------------------------------------------------- */
 @theme {
-  --font-sans: 'Mozilla Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* ---------- Couleurs (palette verrouillée) ---------- */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
 
   --color-navy: #06062d;
-  --color-navy-800: #0e0e3d;
-  --color-navy-700: #1b1b55;
-  --color-violet: #411aff;
-  --color-violet-400: #7b6cff;
-  --color-violet-25: #d9d1ff;
-  --color-green: #2fde97;
-  --color-green-200: #adf2d6;
-  --color-mint: #ebfff7;
-  /* Fond des cartes fonctionnalités : menthe + 8 % de violet */
-  --color-ice: #ddedf8;
-  --color-alert: #ff1d1d;
-  --color-warn: #ffc21d;
+  --color-navy-80: #383857;
+  --color-navy-60: #6a6a81;
+  --color-navy-40: #9b9bab;
+  --color-navy-20: #cdcdd5;
 
-  /* Échelle d'espacement du design system : 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 · 128 · 256 */
-  --radius-card: 1.25rem;
-  --radius-btn: 0.625rem;
+  --color-violet: #411aff;
+  --color-violet-80: #6748ff;
+  --color-violet-60: #8d76ff;
+  --color-violet-40: #b3a3ff;
+  --color-violet-20: #d9d1ff;
+
+  --color-green: #2fde97;
+  --color-green-80: #59e5ac;
+  --color-green-60: #82ebc0;
+  --color-green-40: #acf2d5;
+  --color-green-20: #d5f8ea;
+
+  --color-mint: #ebfff7;
+
+  --color-alert: #ff1d1d;
+  --color-alert-80: #ff4a4a;
+  --color-alert-60: #ff7777;
+  --color-alert-40: #ffa5a5;
+  --color-alert-20: #ffd2d2;
+
+  --color-warn: #ffc21d;
+  --color-warn-80: #ffce4a;
+  --color-warn-60: #ffda77;
+  --color-warn-40: #ffe7a5;
+  --color-warn-20: #fff3d2;
+
+  /* Fond des cartes « fonctionnalités » : menthe + 8 % de violet */
+  --color-ice: #ddedf8;
+
+  /* ---------- Typographie ---------- */
+  --font-sans: 'Mozilla Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Header 1 — Bold 64px (réduit sur mobile, 64px dès 1024px) */
+  --text-h1: clamp(2.5rem, 1.25rem + 4vw, 4rem);
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 700;
+  /* Header 2 — Bold 32px */
+  --text-h2: clamp(1.75rem, 1.5rem + 1vw, 2rem);
+  --text-h2--line-height: 1.2;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 700;
+  /* Header 3 — Bold 24px */
+  --text-h3: 1.5rem;
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 700;
+  /* Header 4 — SemiBold 18px */
+  --text-h4: 1.125rem;
+  --text-h4--line-height: 1.35;
+  --text-h4--font-weight: 600;
+  /* Header 5 — SemiBold 16px */
+  --text-h5: 1rem;
+  --text-h5--line-height: 1.4;
+  --text-h5--font-weight: 600;
+  /* Body Large — Medium 18px */
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.55;
+  --text-body-lg--font-weight: 500;
+  /* Main Text — Regular 16px */
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-body--font-weight: 400;
+  /* Small Text — Regular 12px */
+  --text-small: 0.75rem;
+  --text-small--line-height: 1.4;
+  --text-small--font-weight: 400;
+  /* Pre Title — Bold 10px, en capitales (voir utilitaire .pretitle) */
+  --text-pretitle: 0.625rem;
+  --text-pretitle--line-height: 1.2;
+  --text-pretitle--letter-spacing: 0.08em;
+  --text-pretitle--font-weight: 700;
+  /* Button Text — Bold 14px */
+  --text-button: 0.875rem;
+  --text-button--line-height: 1;
+  --text-button--font-weight: 700;
+  /* Link — Bold 12px, en capitales (voir utilitaire .link-ds) */
+  --text-link: 0.75rem;
+  --text-link--line-height: 1.2;
+  --text-link--letter-spacing: 0.06em;
+  --text-link--font-weight: 700;
+
+  /* Échelle Tailwind ramenée sur les tailles de la planche :
+     xs=12 (Small) · sm=14 (Button) · base=16 (Main) · lg/xl=18 (Body Large, H4)
+     2xl=24 (H3) · 3xl/4xl=32 (H2) · 5xl→9xl=64 (H1) */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.125rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: clamp(1.75rem, 1.5rem + 1vw, 2rem);
+  --text-3xl--line-height: 1.2;
+  --text-4xl: clamp(1.75rem, 1.5rem + 1vw, 2rem);
+  --text-4xl--line-height: 1.2;
+  --text-5xl: clamp(2.5rem, 1.25rem + 4vw, 4rem);
+  --text-5xl--line-height: 1.1;
+  --text-6xl: clamp(2.5rem, 1.25rem + 4vw, 4rem);
+  --text-6xl--line-height: 1.1;
+  --text-7xl: clamp(2.5rem, 1.25rem + 4vw, 4rem);
+  --text-7xl--line-height: 1.1;
+  --text-8xl: clamp(2.5rem, 1.25rem + 4vw, 4rem);
+  --text-8xl--line-height: 1.1;
+  --text-9xl: clamp(2.5rem, 1.25rem + 4vw, 4rem);
+  --text-9xl--line-height: 1.1;
+
+  /* Graisses de la planche : Regular 400 · Medium 500 · SemiBold 600 · Bold 700 */
+  --font-weight-thin: 400;
+  --font-weight-extralight: 400;
+  --font-weight-light: 400;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+
+  /* ---------- Rayons : 4 · 10 · 16 · 20 · 24 ---------- */
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 24px;
+  --radius-4xl: 24px;
+
+  /* ---------- Espaces : unité de 4px (4, 8, 12, 16, 20, 24, 32…) ---------- */
+  --spacing: 4px;
 
   --breakpoint-xs: 30rem;
 }
 
 /* -------------------------------------------------------------------------
-   2. THÈMES daisyUI
+   2. THÈMES daisyUI (uniquement des valeurs de la planche)
    ------------------------------------------------------------------------- */
 @plugin "daisyui/theme" {
   name: 'vinany-light';
@@ -48,34 +184,34 @@
   prefersdark: false;
   color-scheme: light;
 
-  --color-base-100: #ffffff;
-  --color-base-200: #ebfff7;
-  --color-base-300: #d2efe2;
-  --color-base-content: #06062d;
+  --color-base-100: #ffffff; /* blanc   */
+  --color-base-200: #ebfff7; /* menthe  */
+  --color-base-300: #cdcdd5; /* navy 20 */
+  --color-base-content: #06062d; /* navy */
 
-  --color-primary: #411aff;
+  --color-primary: #411aff; /* violet */
   --color-primary-content: #ffffff;
-  --color-secondary: #06062d;
+  --color-secondary: #06062d; /* navy */
   --color-secondary-content: #ebfff7;
-  --color-accent: #2fde97;
+  --color-accent: #2fde97; /* vert */
   --color-accent-content: #06062d;
   --color-neutral: #06062d;
   --color-neutral-content: #ebfff7;
 
   --color-info: #411aff;
   --color-info-content: #ffffff;
-  --color-success: #1fc985;
+  --color-success: #2fde97;
   --color-success-content: #06062d;
   --color-warning: #ffc21d;
   --color-warning-content: #06062d;
   --color-error: #ff1d1d;
   --color-error-content: #ffffff;
 
-  --radius-selector: 0.5rem;
-  --radius-field: 0.625rem;
-  --radius-box: 1.25rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
+  --radius-selector: 4px;
+  --radius-field: 10px;
+  --radius-box: 16px;
+  --size-selector: 4px;
+  --size-field: 4px;
   --border: 1px;
   --depth: 0;
   --noise: 0;
@@ -87,41 +223,41 @@
   prefersdark: true;
   color-scheme: dark;
 
-  --color-base-100: #0e0e3d;
-  --color-base-200: #06062d;
-  --color-base-300: #24246a;
-  --color-base-content: #ebfff7;
+  --color-base-100: #383857; /* navy 80 */
+  --color-base-200: #06062d; /* navy    */
+  --color-base-300: #6a6a81; /* navy 60 */
+  --color-base-content: #ebfff7; /* menthe */
 
-  --color-primary: #6b52ff;
+  --color-primary: #411aff;
   --color-primary-content: #ffffff;
-  --color-secondary: #d9d1ff;
+  --color-secondary: #d9d1ff; /* violet 20 */
   --color-secondary-content: #06062d;
   --color-accent: #2fde97;
   --color-accent-content: #06062d;
   --color-neutral: #ebfff7;
   --color-neutral-content: #06062d;
 
-  --color-info: #7b6cff;
-  --color-info-content: #ffffff;
+  --color-info: #8d76ff; /* violet 60 */
+  --color-info-content: #06062d;
   --color-success: #2fde97;
   --color-success-content: #06062d;
   --color-warning: #ffc21d;
   --color-warning-content: #06062d;
-  --color-error: #ff4d4d;
+  --color-error: #ff4a4a; /* alerte 80 */
   --color-error-content: #ffffff;
 
-  --radius-selector: 0.5rem;
-  --radius-field: 0.625rem;
-  --radius-box: 1.25rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
+  --radius-selector: 4px;
+  --radius-field: 10px;
+  --radius-box: 16px;
+  --size-selector: 4px;
+  --size-field: 4px;
   --border: 1px;
   --depth: 0;
   --noise: 0;
 }
 
 /* -------------------------------------------------------------------------
-   3. BASE
+   3. BASE — la typographie de la planche s'applique aux balises
    ------------------------------------------------------------------------- */
 @layer base {
   html {
@@ -129,124 +265,89 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
+  /* Main Text : Regular 16px */
   body {
-    @apply bg-base-200 font-sans text-base-content;
+    @apply bg-base-200 font-sans text-body text-base-content;
   }
-  h1,
-  h2,
-  h3,
+  h1 {
+    @apply text-h1;
+  }
+  h2 {
+    @apply text-h2;
+  }
+  h3 {
+    @apply text-h3;
+  }
   h4 {
-    letter-spacing: -0.02em;
+    @apply text-h4;
+  }
+  h5,
+  h6 {
+    @apply text-h5;
+  }
+  small {
+    @apply text-small;
   }
   ::selection {
     background: var(--color-violet);
-    color: #fff;
+    color: var(--color-white);
   }
-  /* Scrollbar discrète */
+  /* Ombres teintées navy (jamais de noir) */
+  *,
+  ::before,
+  ::after {
+    --tw-shadow-color: rgb(6 6 45 / 0.12);
+  }
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--color-base-content) 20%, transparent) transparent;
+    scrollbar-color: var(--color-navy-20) transparent;
   }
 }
 
 /* -------------------------------------------------------------------------
-   4. UTILITAIRES SIGNATURE
+   4. UTILITAIRES DU DESIGN SYSTEM
    ------------------------------------------------------------------------- */
 
-/* Coin coupé bas-droite (boutons). Taille réglable : [--cut:14px] */
-@utility cut-br {
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - var(--cut, 10px)),
-    calc(100% - var(--cut, 10px)) 100%,
-    0 100%
-  );
+/* Pre Title — Bold 10px, en capitales */
+@utility pretitle {
+  font-size: var(--text-pretitle);
+  line-height: var(--text-pretitle--line-height);
+  letter-spacing: var(--text-pretitle--letter-spacing);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+/* Link — Bold 12px, en capitales */
+@utility link-ds {
+  font-size: var(--text-link);
+  line-height: var(--text-link--line-height);
+  letter-spacing: var(--text-link--letter-spacing);
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
-/* Coin coupé haut-droite (tuiles, médias) */
+/* Coins coupés ------------------------------------------------------------ */
+/* Haut-droit (cartes couleur de la planche) */
 @utility cut-tr {
   clip-path: polygon(
     0 0,
-    calc(100% - var(--cut, 22px)) 0,
-    100% var(--cut, 22px),
+    calc(100% - var(--cut, 20px)) 0,
+    100% var(--cut, 20px),
     100% 100%,
     0 100%
   );
 }
-
-/* Coins coupés haut-droite + bas-gauche (cartes “mise en avant”) */
+/* Haut-droit + bas-gauche (boutons et cartes dégradé de la planche) */
 @utility cut-tr-bl {
   clip-path: polygon(
     0 0,
-    calc(100% - var(--cut, 22px)) 0,
-    100% var(--cut, 22px),
+    calc(100% - var(--cut, 20px)) 0,
+    100% var(--cut, 20px),
     100% 100%,
-    var(--cut, 22px) 100%,
-    0 calc(100% - var(--cut, 22px))
+    var(--cut, 20px) 100%,
+    0 calc(100% - var(--cut, 20px))
   );
 }
-
-/* Fond héro : navy + halo violet (e-Fanamby) */
-@utility bg-hero {
-  background:
-    radial-gradient(70% 95% at 80% 92%, #411aff 0%, rgb(65 26 255 / 0.55) 38%, transparent 72%),
-    #06062d;
-}
-
-/* Fond “écran” : halo violet centré (maquette Vinany) */
-@utility bg-glow {
-  background: radial-gradient(60% 70% at 50% 45%, #411aff 0%, #2410a8 45%, #06062d 100%);
-}
-
-/* Dégradés du design system */
-@utility bg-gradient-mint {
-  background: linear-gradient(135deg, #2fde97 0%, #ebfff7 100%);
-}
-@utility bg-gradient-aurora {
-  background: linear-gradient(135deg, #5233f2 0%, #9d92f7 52%, #d3f6e6 100%);
-}
-@utility bg-gradient-forest {
-  background: linear-gradient(135deg, #2fde97 0%, #0a5a45 55%, #06062d 100%);
-}
-@utility bg-gradient-night {
-  background: linear-gradient(135deg, #411aff 0%, #1d0f8f 55%, #06062d 100%);
-}
-
-@utility text-gradient-green {
-  background: linear-gradient(90deg, #2fde97, #adf2d6);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Verre dépoli sur fond sombre */
-@utility glass-dark {
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-/* Petit crochet “Γ” décoratif en haut à gauche */
-@utility bracket {
-  position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0.875rem;
-    left: 0.875rem;
-    width: 0.875rem;
-    height: 0.875rem;
-    border-top: 4px solid currentColor;
-    border-left: 4px solid currentColor;
-    border-top-left-radius: 4px;
-    opacity: 0.9;
-    pointer-events: none;
-  }
-}
-
-/* Carte e-Fanamby : coins arrondis + pans coupés arrondis (haut-droit, bas-gauche) */
+/* Carte fonctionnalité : coins arrondis 20px + pans coupés arrondis */
 @utility cut-card {
   clip-path: polygon(
     0px 20px,
@@ -262,7 +363,7 @@
     calc(100% - 47.15px) 2.29px,
     calc(100% - 44.29px) 4.07px,
     calc(100% - 41.64px) 6.36px,
-    calc(100% - 6.36px) 41.64px,
+    calc(100% - 6.36px) calc(41.64px),
     calc(100% - 4.07px) 44.29px,
     calc(100% - 2.29px) 47.15px,
     calc(100% - 1.02px) 50.22px,
@@ -290,162 +391,490 @@
   );
 }
 
-/* Petit carré blanc avec flèche, à placer dans un bouton (style e-Fanamby) */
-@utility arrow-chip {
-  display: inline-grid;
-  place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.25rem;
-  background: #fff;
-  color: #06062d;
-  font-size: 0.75rem;
-  line-height: 1;
-  font-weight: 700;
+/* Fonds ------------------------------------------------------------------- */
+/* Navy + halo violet */
+@utility bg-hero {
+  background:
+    radial-gradient(70% 95% at 80% 92%, #411aff 0%, rgb(65 26 255 / 0.55) 38%, transparent 72%),
+    #06062d;
 }
-
-/* Sur-titre (pré-titre) : petit, gras, majuscules */
-@utility eyebrow {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+/* Les 4 dégradés de la planche */
+@utility bg-gradient-mint {
+  background: linear-gradient(135deg, #2fde97 0%, #ebfff7 100%);
+}
+@utility bg-gradient-aurora {
+  background: linear-gradient(135deg, #411aff 0%, #ebfff7 100%);
+}
+@utility bg-gradient-forest {
+  background: linear-gradient(135deg, #2fde97 0%, #06062d 100%);
+}
+@utility bg-gradient-night {
+  background: linear-gradient(135deg, #411aff 0%, #06062d 100%);
+}
+@utility text-gradient-green {
+  background: linear-gradient(90deg, #2fde97, #ebfff7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Verre sur fond sombre (menthe transparente) */
+@utility glass-dark {
+  background: rgb(235 255 247 / 0.06);
+  border: 1px solid rgb(235 255 247 / 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+/* Crochet « Γ » */
+@utility bracket {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    width: 12px;
+    height: 12px;
+    border-top: 4px solid currentColor;
+    border-left: 4px solid currentColor;
+    border-top-left-radius: 4px;
+    pointer-events: none;
+  }
 }
 
 /* -------------------------------------------------------------------------
-   5. SURCHARGES DES COMPOSANTS daisyUI
+   5. COMPOSANTS daisyUI → design system
    ------------------------------------------------------------------------- */
-@layer components {
-  /* ---- Boutons : coin coupé bas-droite --------------------------------- */
-  .btn {
-    --cut: 10px;
-    font-weight: 700;
-    letter-spacing: 0;
-    border-radius: var(--radius-btn);
-    transition:
-      background-color 150ms,
-      color 150ms,
-      border-color 150ms,
-      transform 150ms;
-  }
-  .btn:active:not(:disabled) {
-    transform: translateY(1px);
-  }
-  .btn-sm {
-    --cut: 8px;
-  }
-  .btn-lg {
-    --cut: 13px;
-  }
-  .btn:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .btn-xs, .join-item) {
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% calc(100% - var(--cut)),
-      calc(100% - var(--cut)) 100%,
-      0 100%
-    );
-  }
-  .btn:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .btn-xs, .join-item) {
-    position: relative;
-    border-bottom-right-radius: 0;
-  }
-  /* Trait diagonal : garde la bordure visible sur le coin coupé (boutons outline) */
-  .btn-outline:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .btn-xs, .join-item)::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    top: calc(100% - var(--cut));
-    width: calc(var(--cut) * 1.4142);
-    border-top: calc(var(--border, 1px) * 2) solid;
-    border-top-color: inherit;
-    transform-origin: right top;
-    transform: rotate(-45deg);
-    pointer-events: none;
-  }
+/* Hors @layer : daisyUI publie ses composants sans couche, donc ces règles
+   doivent l'être aussi pour l'emporter (la spécificité décide). */
+/* ======================= BOUTONS ======================================
+   Tailles   : Small 32px · Medium 40px · Large 48px
+   Forme     : coins coupés haut-droit et bas-gauche
+   Solid     : violet → survol violet 60 → appui violet 80 → désactivé violet 20
+   Outline   : contour violet 40, texte violet → survol violet 60 →
+               appui fond violet 20 → désactivé violet 20
+   ====================================================================== */
+.btn {
+  --cut: 8px;
+  height: 40px;
+  min-height: 40px;
+  padding-inline: 20px;
+  gap: 8px;
+  border-radius: 0;
+  font-size: var(--text-button);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  box-shadow: none;
+  transition:
+    background-color 150ms,
+    color 150ms,
+    border-color 150ms;
+}
+.btn-sm {
+  --cut: 6px;
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 12px;
+  gap: 4px;
+  font-size: 0.75rem;
+}
+.btn-lg {
+  --cut: 10px;
+  height: 48px;
+  min-height: 48px;
+  padding-inline: 24px;
+  gap: 8px;
+  font-size: 1rem;
+}
+/* Pas de taille XS dans la planche : ramenée sur Small */
+.btn-xs {
+  --cut: 6px;
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 12px;
+  gap: 4px;
+  font-size: 0.75rem;
+}
+.btn:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .join-item) {
+  position: relative;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+}
+.btn-square,
+.btn-circle {
+  padding-inline: 0;
+  width: 40px;
+}
+.btn-square.btn-sm,
+.btn-circle.btn-sm {
+  width: 32px;
+}
+.btn-square {
+  border-radius: var(--radius-sm);
+}
 
-  /* ---- Cartes : coin coupé haut-droite (sans clip-path, pour ne jamais
-         couper les dropdowns contenus dans la carte) ------------------- */
-  .card:not(.image-full, .no-notch) {
-    --notch: 22px;
-    --notch-bg: var(--color-base-200);
-    --notch-line: var(--color-base-300);
-    position: relative;
-    border-radius: var(--radius-card);
-    border-top-right-radius: 0;
-    box-shadow: none;
-  }
-  .card:not(.image-full, .no-notch)::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    right: -1px;
-    width: var(--notch);
-    height: var(--notch);
-    background: linear-gradient(
-      to bottom left,
-      var(--notch-bg) calc(50% - 0.5px),
-      var(--notch-line) calc(50% - 0.5px) calc(50% + 0.5px),
-      transparent calc(50% + 0.5px)
-    );
-    pointer-events: none;
-    z-index: 1;
-  }
-  .card .card,
-  .bg-base-100 .card {
-    --notch-bg: var(--color-base-100);
-  }
-  .on-navy .card {
-    --notch-bg: var(--color-navy);
-  }
+/* --- Solid (primary, et toutes les couleurs pleines sauf erreur) --- */
+.btn.btn-primary:not(.btn-outline),
+.btn.btn-secondary:not(.btn-outline),
+.btn.btn-accent:not(.btn-outline),
+.btn.btn-neutral:not(.btn-outline),
+.btn.btn-info:not(.btn-outline),
+.btn.btn-success:not(.btn-outline),
+.btn.btn-active:not(.btn-outline, .btn-ghost) {
+  --btn-bg: var(--color-violet);
+  --btn-fg: var(--color-white);
+  --btn-border: var(--color-violet);
+  background-color: var(--btn-bg);
+  color: var(--btn-fg);
+  border-color: var(--btn-border);
+}
+.btn.btn-primary:hover:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-secondary:hover:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-accent:hover:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-neutral:hover:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-info:hover:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-success:hover:not(:disabled, .btn-disabled, .btn-outline) {
+  --btn-bg: var(--color-violet-60);
+  --btn-border: var(--color-violet-60);
+}
+.btn.btn-primary:active:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-secondary:active:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-accent:active:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-neutral:active:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-info:active:not(:disabled, .btn-disabled, .btn-outline),
+.btn.btn-success:active:not(:disabled, .btn-disabled, .btn-outline) {
+  --btn-bg: var(--color-violet-80);
+  --btn-border: var(--color-violet-80);
+}
+.btn:is(.btn-primary, .btn-secondary, .btn-accent, .btn-neutral, .btn-info, .btn-success):not(
+    .btn-outline
+  ):disabled,
+.btn.btn-disabled:is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success
+  ):not(.btn-outline) {
+  --btn-bg: var(--color-violet-20);
+  --btn-fg: var(--color-white);
+  --btn-border: var(--color-violet-20);
+  background-color: var(--color-violet-20);
+  color: var(--color-white);
+  border-color: var(--color-violet-20);
+  opacity: 1;
+}
 
-  /* ---- Champs de formulaire ------------------------------------------- */
-  .input,
-  .select,
-  .textarea {
-    border-radius: var(--radius-btn);
-    border-color: var(--color-base-300);
-    background-color: var(--color-base-100);
-  }
-  .input:focus,
-  .input:focus-within,
-  .select:focus,
-  .select:focus-within,
-  .textarea:focus {
-    outline: 2px solid color-mix(in oklab, var(--color-primary) 35%, transparent);
-    outline-offset: 0;
-    border-color: var(--color-primary);
-  }
+/* --- Outline --- */
+.btn.btn-outline,
+.btn:not(
+  .btn-primary,
+  .btn-secondary,
+  .btn-accent,
+  .btn-neutral,
+  .btn-info,
+  .btn-success,
+  .btn-error,
+  .btn-warning,
+  .btn-ghost,
+  .btn-link,
+  .btn-active
+) {
+  --btn-bg: var(--color-white);
+  --btn-fg: var(--color-violet);
+  --btn-border: var(--color-violet-40);
+  background-color: var(--btn-bg);
+  color: var(--btn-fg);
+  border-color: var(--btn-border);
+}
+.btn.btn-outline:hover:not(:disabled, .btn-disabled),
+.btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-error,
+    .btn-warning,
+    .btn-ghost,
+    .btn-link,
+    .btn-active
+  ):hover:not(:disabled, .btn-disabled) {
+  --btn-bg: var(--color-white);
+  --btn-fg: var(--color-violet-60);
+  --btn-border: var(--color-violet-20);
+}
+.btn.btn-outline:active:not(:disabled, .btn-disabled),
+.btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-error,
+    .btn-warning,
+    .btn-ghost,
+    .btn-link,
+    .btn-active
+  ):active:not(:disabled, .btn-disabled) {
+  --btn-bg: var(--color-violet-20);
+  --btn-fg: var(--color-violet);
+  --btn-border: var(--color-violet-40);
+}
+.btn.btn-outline:disabled,
+.btn.btn-outline.btn-disabled,
+.btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-error,
+    .btn-warning,
+    .btn-ghost,
+    .btn-link,
+    .btn-active
+  ):disabled {
+  --btn-bg: var(--color-white);
+  --btn-fg: var(--color-violet-20);
+  --btn-border: var(--color-violet-20);
+  background-color: var(--color-white);
+  color: var(--color-violet-20);
+  border-color: var(--color-violet-20);
+  opacity: 1;
+}
+/* Traits diagonaux : le contour suit les deux coins coupés */
+.btn-outline:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .join-item)::before,
+.btn-outline:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .join-item)::after,
+.btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-error,
+    .btn-warning,
+    .btn-ghost,
+    .btn-link,
+    .btn-active,
+    .btn-circle,
+    .btn-square,
+    .join-item,
+    .btn-outline
+  )::before,
+.btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-error,
+    .btn-warning,
+    .btn-ghost,
+    .btn-link,
+    .btn-active,
+    .btn-circle,
+    .btn-square,
+    .join-item,
+    .btn-outline
+  )::after {
+  content: '';
+  position: absolute;
+  width: calc(var(--cut) * 1.4142);
+  border-top: 2px solid;
+  border-top-color: var(--btn-border);
+  pointer-events: none;
+}
+.btn-outline:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .join-item)::after,
+.btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-error,
+    .btn-warning,
+    .btn-ghost,
+    .btn-link,
+    .btn-active,
+    .btn-circle,
+    .btn-square,
+    .join-item,
+    .btn-outline
+  )::after {
+  top: 0;
+  right: 0;
+  transform-origin: right top;
+  transform: translateX(calc(var(--cut) * -1)) rotate(45deg) translateY(-1px);
+}
+.btn-outline:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .join-item)::before,
+.btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-error,
+    .btn-warning,
+    .btn-ghost,
+    .btn-link,
+    .btn-active,
+    .btn-circle,
+    .btn-square,
+    .join-item,
+    .btn-outline
+  )::before {
+  bottom: 0;
+  left: 0;
+  transform-origin: left bottom;
+  transform: translateX(var(--cut)) rotate(45deg) translateY(1px);
+}
 
-  /* ---- Tableaux : ligne d'entête menthe ------------------------------- */
-  .table thead tr {
-    background: var(--color-green-200);
-    color: var(--color-navy);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
+/* --- Erreur (alerte) : même forme, couleur alerte --- */
+.btn.btn-error:not(.btn-outline) {
+  --btn-bg: var(--color-alert);
+  --btn-fg: var(--color-white);
+  --btn-border: var(--color-alert);
+}
+.btn.btn-error:not(.btn-outline):hover:not(:disabled) {
+  --btn-bg: var(--color-alert-60);
+  --btn-border: var(--color-alert-60);
+}
+.btn.btn-error:not(.btn-outline):active:not(:disabled) {
+  --btn-bg: var(--color-alert-80);
+  --btn-border: var(--color-alert-80);
+}
 
-  /* ---- Divers ---------------------------------------------------------- */
-  .badge {
-    border-radius: 0.375rem;
-    font-weight: 700;
-  }
-  .stat {
-    border-radius: 1rem;
-  }
-  .alert {
-    border-radius: 1rem;
-  }
-  .dropdown-content.menu,
-  .menu.dropdown-content {
-    border-radius: 1rem;
-    border: 1px solid var(--color-base-300);
-  }
-  .modal-box {
-    border-radius: 1.5rem;
-  }
-  .progress {
-    border-radius: 999px;
-  }
+/* --- Ghost (icônes, navigation) --- */
+.btn-ghost:hover:not(:disabled) {
+  --btn-bg: color-mix(in oklab, var(--color-violet) 8%, transparent);
+  --btn-border: transparent;
+}
+
+/* ======================= CARTES ======================================
+   Coin coupé haut-droit (cartes couleur de la planche), rayon 16px.
+   Dessiné sans clip-path pour ne jamais couper les menus déroulants.
+   ====================================================================== */
+.card:not(.image-full, .no-notch) {
+  --notch: 20px;
+  --notch-bg: var(--color-base-200);
+  --notch-line: var(--color-base-300);
+  position: relative;
+  border-radius: var(--radius-lg);
+  border-top-right-radius: 0;
+  box-shadow: none;
+}
+.card:not(.image-full, .no-notch)::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: var(--notch);
+  height: var(--notch);
+  background: linear-gradient(
+    to bottom left,
+    var(--notch-bg) calc(50% - 0.5px),
+    var(--notch-line) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+.card .card,
+.bg-base-100 .card {
+  --notch-bg: var(--color-base-100);
+}
+.on-navy .card {
+  --notch-bg: var(--color-navy);
+}
+.card-title {
+  @apply text-h4;
+}
+
+/* ======================= CHAMPS ===================================== */
+.input,
+.select,
+.textarea {
+  border-radius: var(--radius-md);
+  border-color: var(--color-base-300);
+  background-color: var(--color-base-100);
+  font-size: var(--text-body);
+}
+.input:focus,
+.input:focus-within,
+.select:focus,
+.select:focus-within,
+.textarea:focus {
+  outline: 2px solid var(--color-violet-40);
+  outline-offset: 0;
+  border-color: var(--color-violet);
+}
+.label,
+.fieldset-legend {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+/* ======================= TABLEAUX =================================== */
+.table {
+  font-size: var(--text-small);
+}
+.table thead tr {
+  background: var(--color-green-40);
+  color: var(--color-navy);
+  font-size: var(--text-pretitle);
+  letter-spacing: var(--text-pretitle--letter-spacing);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.table tbody tr:hover {
+  background: color-mix(in oklab, var(--color-violet) 5%, transparent);
+}
+
+/* ======================= DIVERS ===================================== */
+.badge {
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.alert {
+  border-radius: var(--radius-lg);
+  font-size: var(--text-body);
+}
+.stat {
+  border-radius: var(--radius-lg);
+}
+.stat-title {
+  @apply pretitle;
+}
+.stat-desc {
+  font-size: var(--text-small);
+}
+.dropdown-content.menu,
+.menu.dropdown-content {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-base-300);
+}
+.modal-box {
+  border-radius: var(--radius-2xl);
+}
+.progress {
+  border-radius: 999px;
+}
+.tooltip {
+  --tt-bg: var(--color-navy);
 }

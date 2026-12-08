@@ -5,7 +5,7 @@
     >
       <!-- Marque -->
       <router-link to="/home" class="flex items-center" @click="closeAll">
-        <AppLogo size="26" with-text text-class="text-lg" />
+        <AppLogo size="24" />
       </router-link>
 
       <!-- Navigation principale (desktop) -->
@@ -33,7 +33,7 @@
             {{ $t('navbar.short.data') }}
             <font-awesome-icon
               icon="fas fa-chevron-down"
-              class="text-[10px] transition-transform"
+              class="text-pretitle transition-transform"
               :class="{ 'rotate-180': dataOpen }"
             />
           </button>
@@ -49,16 +49,16 @@
                   :key="group.navTitle"
                   class="rounded-xl bg-base-200 p-3"
                 >
-                  <p class="eyebrow mb-2 text-base-content/60">{{ $t(group.navTitle) }}</p>
+                  <p class="pretitle mb-2 text-base-content/60">{{ $t(group.navTitle) }}</p>
                   <router-link
                     v-for="child in group.navChilds"
                     :key="child.navLink"
                     :to="child.navLink ?? '/'"
-                    class="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm font-medium hover:bg-base-100"
+                    class="flex items-center justify-between rounded-lg px-2 py-2 text-sm font-medium hover:bg-base-100"
                     @click="closeAll"
                   >
                     {{ $t(child.navTitle) }}
-                    <font-awesome-icon icon="fas fa-arrow-right" class="text-[10px] opacity-50" />
+                    <font-awesome-icon icon="fas fa-arrow-right" class="text-pretitle opacity-50" />
                   </router-link>
                 </div>
               </div>
@@ -80,11 +80,11 @@
         </router-link>
         <router-link
           to="/simulation"
-          class="btn btn-accent btn-sm hidden h-10 px-4 md:inline-flex"
+          class="btn btn-primary hidden md:inline-flex"
           @click="closeAll"
         >
           {{ $t('navbar.cta') }}
-          <span class="arrow-chip">↗</span>
+          <font-awesome-icon icon="arrow-up-right" />
         </router-link>
 
         <!-- Burger (mobile / tablette) -->
@@ -120,7 +120,7 @@
           </router-link>
         </nav>
 
-        <p class="eyebrow mb-2 mt-5 px-4 text-white/50">{{ $t('navbar.short.data') }}</p>
+        <p class="pretitle mb-2 mt-5 px-4 text-white/50">{{ $t('navbar.short.data') }}</p>
         <div class="grid gap-2 sm:grid-cols-3">
           <div
             v-for="group in entityGroups"
@@ -132,7 +132,7 @@
               v-for="child in group.navChilds"
               :key="child.navLink"
               :to="child.navLink ?? '/'"
-              class="block rounded-lg px-2 py-1.5 text-sm text-white/70 hover:bg-white/5 hover:text-white"
+              class="block rounded-lg px-2 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"
               @click="closeAll"
             >
               {{ $t(child.navTitle) }}
@@ -141,7 +141,7 @@
         </div>
 
         <div class="mt-5 flex items-center gap-3">
-          <router-link to="/simulation" class="btn btn-accent flex-1" @click="closeAll">
+          <router-link to="/simulation" class="btn btn-primary flex-1" @click="closeAll">
             {{ $t('navbar.cta') }} ↗
           </router-link>
           <LanguageSwitcherButton class="[&_.btn]:text-white" />
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
 @reference '@/assets/styles/main.css';
 
 .nav-pill {
-  @apply rounded-[10px] border border-transparent px-4 py-2 text-sm font-semibold text-white/75 transition-colors hover:text-white xl:px-5;
+  @apply rounded-md border border-transparent px-3 py-2 text-button whitespace-nowrap 2xl:px-4 text-white/75 transition-colors hover:text-white xl:px-5;
 }
 .nav-pill--active {
   @apply border-white/30 bg-white/10 text-white;

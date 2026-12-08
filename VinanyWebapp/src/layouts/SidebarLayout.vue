@@ -4,7 +4,7 @@
     <header
       class="sticky top-0 z-40 flex h-16 items-center justify-between bg-navy px-4 text-white sm:px-6 lg:hidden"
     >
-      <router-link to="/home"><AppLogo size="24" with-text /></router-link>
+      <router-link to="/home"><AppLogo size="24" /></router-link>
       <button
         type="button"
         class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10"
@@ -34,7 +34,7 @@
     <!-- Contenu -->
     <main class="min-w-0 flex-1 lg:py-3 lg:pr-3">
       <div
-        class="min-h-[calc(100dvh-4rem)] rounded-t-3xl bg-base-200 px-4 py-6 sm:px-6 md:py-10 lg:min-h-full lg:rounded-[28px] lg:px-10"
+        class="min-h-[calc(100dvh-4rem)] rounded-t-3xl bg-base-200 px-4 py-6 sm:px-6 md:py-10 lg:min-h-full lg:rounded-2xl lg:px-10"
       >
         <div class="mx-auto w-full max-w-7xl">
           <router-view />

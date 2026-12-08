@@ -9,9 +9,9 @@
       <div class="text-center">
         <!-- Spinner Tailwind -->
         <div
-          class="h-12 w-12 animate-spin rounded-full border-4 border-gray-300 border-t-primary mx-auto"
+          class="h-12 w-12 animate-spin rounded-full border-4 border-navy-20 border-t-primary mx-auto"
         ></div>
-        <div class="mt-3 text-gray-800 font-medium">
+        <div class="mt-3 text-navy font-medium">
           {{ freezeStore.freezeMessage }}
         </div>
       </div>

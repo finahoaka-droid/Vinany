@@ -2,7 +2,7 @@
   <transition name="fade">
     <div
       v-if="visible"
-      class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center"
+      class="fixed inset-0 bg-navy/60 z-50 flex items-center justify-center"
       @click.self="close"
     >
       <div

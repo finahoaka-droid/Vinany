@@ -56,7 +56,7 @@
             :value-label="`${cible.baseline.toFixed(1)}%`"
             icon="fas fa-chart-column"
           />
-          <div class="flex items-center justify-between p-2.5 rounded-lg bg-base-200/70 text-xs">
+          <div class="flex items-center justify-between p-3 rounded-lg bg-base-200/70 text-xs">
             <span class="font-semibold text-base-content/70">{{ $t('entrainement.gain') }} :</span>
             <span
               class="font-bold text-sm font-mono flex items-center gap-1"
@@ -76,7 +76,7 @@
       <span class="text-xs font-semibold text-base-content/70 block">{{
         $t('entrainement.classesTitle')
       }}</span>
-      <ul class="text-xs space-y-0.5">
+      <ul class="text-xs space-y-1">
         <li v-for="[classe, description] in classes" :key="classe">
           <span class="font-semibold">{{ libelleClasse(classe) }}</span> : {{ description }}
         </li>

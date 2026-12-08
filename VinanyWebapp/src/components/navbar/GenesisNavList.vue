@@ -1,8 +1,5 @@
 <template>
-  <ul
-    class="flex flex-col gap-0.5"
-    :class="{ 'ml-3 mt-0.5 border-l border-white/10 pl-2': nested }"
-  >
+  <ul class="flex flex-col gap-1" :class="{ 'ml-3 mt-1 border-l border-white/10 pl-2': nested }">
     <li v-for="item in items" :key="item.navTitle">
       <router-link
         v-if="item.navLink"
@@ -23,7 +20,7 @@
           <span>{{ $t(item.navTitle) }}</span>
           <font-awesome-icon
             icon="fas fa-chevron-down"
-            class="text-[10px] opacity-60 transition-transform group-open:rotate-180"
+            class="text-pretitle opacity-60 transition-transform group-open:rotate-180"
           />
         </summary>
         <GenesisNavList :items="item.navChilds" nested @navigate="emit('navigate')" />
@@ -54,7 +51,7 @@ const $route = useRoute()
 @reference '@/assets/styles/main.css';
 
 .nav-link {
-  @apply flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm font-medium text-white/65 transition-colors hover:bg-white/5 hover:text-white;
+  @apply flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white/65 transition-colors hover:bg-white/5 hover:text-white;
 }
 summary.nav-link::-webkit-details-marker {
   display: none;
