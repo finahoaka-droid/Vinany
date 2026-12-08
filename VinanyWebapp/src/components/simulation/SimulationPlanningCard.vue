@@ -1,6 +1,6 @@
 <template>
   <SectionCard :title="$t('simulation.planning.title')" icon="fas fa-clock" tone="accent" compact>
-    <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <GenesisSelect
         v-model="form.jourSemaine"
         :label="$t('simulation.planning.day')"
@@ -15,7 +15,7 @@
       />
     </div>
 
-    <div class="grid grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <GenesisNumberInput
         v-model="form.joursDepuisDernierPost"
         :label="$t('simulation.planning.daysSinceLast')"

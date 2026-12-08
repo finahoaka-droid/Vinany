@@ -33,7 +33,7 @@
         {{ $t('simulation.content.adjust') }}
       </div>
       <div class="collapse-content space-y-3 pt-2">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 xs:grid-cols-2">
           <GenesisNumberInput
             v-model="form.nbHashtags"
             :label="$t('simulation.content.nbHashtags')"

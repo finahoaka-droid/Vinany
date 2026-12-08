@@ -1,21 +1,32 @@
 <template>
-  <ul class="menu w-auto overflow-hidden">
+  <ul
+    class="flex flex-col gap-0.5"
+    :class="{ 'ml-3 mt-0.5 border-l border-white/10 pl-2': nested }"
+  >
     <li v-for="item in items" :key="item.navTitle">
-      <!-- Item with link -->
-      <router-link v-if="item.navLink" :to="item.navLink" class="menu-title rounded-md nav-item">
+      <router-link
+        v-if="item.navLink"
+        :to="item.navLink"
+        class="nav-link"
+        :class="{ 'nav-link--exact': $route.path === item.navLink }"
+        @click="emit('navigate')"
+      >
         {{ $t(item.navTitle) }}
       </router-link>
 
-      <!-- Nested items -->
       <details
         v-if="item.navChilds"
-        class=""
+        class="group"
         :open="item.navChilds?.some((child) => child.navLink === $route.path)"
       >
-        <summary class="rounded-md py-0 nav-item">
-          <span class="menu-title">{{ $t(item.navTitle) }}</span>
+        <summary class="nav-link cursor-pointer list-none justify-between">
+          <span>{{ $t(item.navTitle) }}</span>
+          <font-awesome-icon
+            icon="fas fa-chevron-down"
+            class="text-[10px] opacity-60 transition-transform group-open:rotate-180"
+          />
         </summary>
-        <GenesisNavList :items="item.navChilds" />
+        <GenesisNavList :items="item.navChilds" nested @navigate="emit('navigate')" />
       </details>
     </li>
   </ul>
@@ -32,28 +43,24 @@ interface NavItem {
 
 defineProps<{
   items: NavItem[]
+  nested?: boolean
 }>()
 
+const emit = defineEmits<{ navigate: [] }>()
 const $route = useRoute()
 </script>
 
 <style scoped>
-/* Active link styling */
-.router-link-active {
-  font-weight: bold;
-  color: var(--color-primary);
-  position: relative;
-  background-color: var(--color-base-100);
-}
+@reference '@/assets/styles/main.css';
 
-.router-link-active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -7px;
-  width: 5px;
-  height: 100%;
-  background-color: var(--color-primary);
-  border-radius: 10px;
+.nav-link {
+  @apply flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm font-medium text-white/65 transition-colors hover:bg-white/5 hover:text-white;
+}
+summary.nav-link::-webkit-details-marker {
+  display: none;
+}
+.nav-link--exact {
+  @apply bg-white/10 font-semibold text-white;
+  box-shadow: inset 3px 0 0 var(--color-green);
 }
 </style>

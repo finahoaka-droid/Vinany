@@ -1,6 +1,9 @@
 <template>
-  <div class="p-3 bg-base-200/50 rounded-lg space-y-1" :class="{ 'text-center': centered }">
-    <span class="text-xs font-semibold text-base-content/60 block">{{ label }}</span>
+  <div
+    class="space-y-1 rounded-xl border border-base-300/70 bg-base-200/60 p-3"
+    :class="{ 'text-center': centered }"
+  >
+    <span class="block text-xs font-semibold text-base-content/55">{{ label }}</span>
     <div class="flex items-center gap-2" :class="{ 'justify-center': centered }">
       <GenesisIcon v-if="icon" :name="icon" :class="toneTextClass[tone]" />
       <span class="font-bold text-sm" :class="valueClass ?? 'text-base-content'">

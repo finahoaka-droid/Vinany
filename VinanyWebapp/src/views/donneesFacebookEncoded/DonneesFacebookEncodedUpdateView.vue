@@ -1,8 +1,8 @@
 <template>
   <div class="w-full">
     <!-- Header -->
-    <div class="flex items-center justify-between mb-6">
-      <h3 class="text-xl font-semibold text-base-content">
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <h3 class="text-2xl font-bold tracking-tight text-base-content sm:text-3xl">
         DonneesFacebookEncoded /
         <span class="text-base-content/50 font-normal">{{ $t('entity.update.nav') }}</span>
       </h3>

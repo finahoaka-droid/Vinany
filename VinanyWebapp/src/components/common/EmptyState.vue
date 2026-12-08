@@ -1,6 +1,6 @@
 <template>
   <div
-    class="card bg-base-100 shadow-md border p-8 text-center space-y-4"
+    class="card border bg-base-100 p-6 text-center space-y-4 sm:p-8"
     :class="tone === 'primary' && spinning ? 'border-primary/30' : 'border-base-300'"
   >
     <div

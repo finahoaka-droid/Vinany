@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- TOP FILTER & ACTIONS -->
-    <div id="filter-section" class="mt-3 flex items-center gap-4 mb-1">
+    <div id="filter-section" class="mt-3 mb-3 flex flex-wrap items-center gap-3">
       <!-- Search -->
       <GenesisSearch
         :initial-model="entityModel"
@@ -13,8 +13,8 @@
       />
 
       <!-- Right section -->
-      <div class="ml-auto flex items-center gap-4">
-        <div class="flex items-center gap-2">
+      <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
+        <div class="flex flex-wrap items-center gap-2">
           <label for="select-itemsPerPage" class="text-sm font-medium">
             {{ $t('pagination.sizeLabel') }}
           </label>
@@ -57,7 +57,7 @@
     </div>
 
     <!-- TABLE CONTENT -->
-    <div class="flex-1 overflow-auto max-h-[70vh]">
+    <div class="max-h-[70vh] flex-1 overflow-auto rounded-2xl border border-base-300 bg-base-100">
       <component
         :is="listComponent"
         :message="message"

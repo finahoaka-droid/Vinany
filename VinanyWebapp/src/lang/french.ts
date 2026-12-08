@@ -80,6 +80,15 @@ const french = {
       entrainement: 'Entraînement Modèles',
       simulation: 'Simulation & Prédiction',
       recommandation: 'Recommandations',
+      short: {
+        collecte: 'Collecte',
+        entrainement: 'Entraînement',
+        simulation: 'Prédiction',
+        recommandation: 'Recommandation & Suggestion',
+        data: 'Données',
+      },
+      cta: 'Simuler un post',
+      menu: 'Menu',
     },
 
     collecte: {

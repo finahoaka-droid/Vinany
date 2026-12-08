@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full max-w-6xl mx-auto p-4 md:p-6 space-y-6">
+  <div class="w-full max-w-6xl mx-auto space-y-6">
     <PageHeader
       :title="$t('simulation.title')"
       :subtitle="$t('simulation.subtitle')"
