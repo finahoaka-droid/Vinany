@@ -38,6 +38,11 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import('@/views/recommandation/RecommandationView.vue'),
       },
       { path: 'settings', name: 'settings', component: SettingsView },
+      {
+        path: 'design-system',
+        name: 'design-system',
+        component: () => import('@/views/designSystem/DesignSystemView.vue'),
+      },
       ...donneesFacebookBruteRoutes,
       ...donneesFacebookEncodedRoutes,
       ...modelesClassificationFacebookRoutes,

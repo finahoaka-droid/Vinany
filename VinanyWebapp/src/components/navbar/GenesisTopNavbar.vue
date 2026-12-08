@@ -9,7 +9,7 @@
       </router-link>
 
       <!-- Navigation principale (desktop) -->
-      <nav class="hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
+      <nav class="hidden items-center gap-1 xl:flex" aria-label="Navigation principale">
         <router-link
           v-for="item in mainLinks"
           :key="item.navLink"
@@ -90,7 +90,7 @@
         <!-- Burger (mobile / tablette) -->
         <button
           type="button"
-          class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10 lg:hidden"
+          class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10 xl:hidden"
           :aria-label="$t('navbar.menu')"
           :aria-expanded="mobileOpen"
           @click="mobileOpen = !mobileOpen"
@@ -104,7 +104,7 @@
     <transition name="drop">
       <div
         v-if="mobileOpen"
-        class="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-navy px-4 pb-6 pt-3 sm:px-6 lg:hidden"
+        class="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-navy px-4 pb-6 pt-3 sm:px-6 xl:hidden"
       >
         <nav class="flex flex-col gap-1">
           <router-link
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
 @reference '@/assets/styles/main.css';
 
 .nav-pill {
-  @apply rounded-md border border-transparent px-3 py-2 text-button whitespace-nowrap 2xl:px-4 text-white/75 transition-colors hover:text-white xl:px-5;
+  @apply rounded-md border border-transparent px-2 py-2 text-button whitespace-nowrap xl:px-3 2xl:px-4 text-white/75 transition-colors hover:text-white;
 }
 .nav-pill--active {
   @apply border-white/30 bg-white/10 text-white;
