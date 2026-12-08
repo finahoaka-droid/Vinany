@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-1">
     <div v-if="label || valueLabel" class="flex justify-between text-xs">
-      <span class="flex items-center gap-1.5" :class="labelClass">
+      <span class="flex items-center gap-2" :class="labelClass">
         <GenesisIcon v-if="icon" :name="icon" />
         {{ label }}
       </span>

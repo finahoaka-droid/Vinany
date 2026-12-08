@@ -31,7 +31,7 @@
         >
           {{ pageNum }}
         </button>
-        <span v-else class="text-gray-400 px-2">…</span>
+        <span v-else class="text-navy-60 px-2">…</span>
       </template>
 
       <!-- Next -->

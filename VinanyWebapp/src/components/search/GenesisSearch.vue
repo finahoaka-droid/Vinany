@@ -67,7 +67,7 @@
         </GenesisButton>
       </div>
     </template>
-    <span v-else class="text-gray-400 italic">{{ $t('search.filters', 0) }}</span>
+    <span v-else class="text-navy-60 italic">{{ $t('search.filters', 0) }}</span>
 
     <!-- Dropdown ajout de filtre -->
     <div class="dropdown">
@@ -86,7 +86,7 @@
             </div>
           </li>
         </template>
-        <li v-else class="text-center text-gray-400 italic">No available filter</li>
+        <li v-else class="text-center text-navy-60 italic">No available filter</li>
       </ul>
     </div>
   </div>

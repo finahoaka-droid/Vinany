@@ -1,7 +1,7 @@
 <template>
   <span
-    class="badge font-bold gap-1.5"
-    :class="[toneBadgeClass[tone], small ? 'badge-sm' : 'py-3 px-3.5']"
+    class="badge font-bold gap-2"
+    :class="[toneBadgeClass[tone], small ? 'badge-sm' : 'py-3 px-4']"
   >
     <GenesisIcon v-if="icon" :name="icon" class="text-xs" />
     <slot>{{ label }}</slot>

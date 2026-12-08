@@ -9,12 +9,10 @@
         <GenesisIcon :name="icon" />
       </div>
       <div class="min-w-0">
-        <h1
-          class="text-2xl font-bold leading-tight tracking-tight text-base-content sm:text-3xl lg:text-4xl"
-        >
+        <h1 class="text-h2 text-base-content">
           {{ title }}
         </h1>
-        <p v-if="subtitle" class="mt-1.5 max-w-2xl text-sm text-base-content/65 sm:text-base">
+        <p v-if="subtitle" class="mt-2 max-w-2xl text-body text-navy-60">
           {{ subtitle }}
         </p>
       </div>

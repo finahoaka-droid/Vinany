@@ -11,7 +11,7 @@
         <div>
           <span class="text-xs text-base-content/60 block">{{ caption }} :</span>
           <span class="text-2xl font-black" :class="toneTextClass[tone]">{{ valueLabel }}</span>
-          <span v-if="repereClasse" class="text-xs text-base-content/60 block mt-0.5">{{
+          <span v-if="repereClasse" class="text-xs text-base-content/60 block mt-1">{{
             repereClasse
           }}</span>
         </div>

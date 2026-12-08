@@ -74,7 +74,7 @@
     </div>
 
     <!-- Pagination -->
-    <div class="bg-base-100 border-t border-gray-200 mt-1">
+    <div class="bg-base-100 border-t border-navy-20 mt-1">
       <PaginationLayout
         :start="1"
         :page="page"

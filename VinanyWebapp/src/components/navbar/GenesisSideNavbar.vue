@@ -3,7 +3,7 @@
     <!-- Marque -->
     <div class="flex h-16 items-center justify-between px-6 md:h-[76px]">
       <router-link to="/home" @click="emit('navigate')">
-        <AppLogo size="26" with-text />
+        <AppLogo size="24" />
       </router-link>
       <button
         type="button"
@@ -30,7 +30,7 @@
       </ul>
 
       <div v-for="section in navigations" :key="section.sectionName" class="mt-6">
-        <p class="eyebrow mb-2 flex items-center gap-2 px-3 text-white/40">
+        <p class="pretitle mb-2 flex items-center gap-2 px-3 text-white/40">
           {{ $t(section.sectionName) }}
         </p>
         <GenesisNavList :items="section.navChilds" @navigate="emit('navigate')" />
@@ -45,10 +45,10 @@
         </p>
         <router-link
           to="/simulation"
-          class="btn btn-accent btn-sm mt-4 w-full"
+          class="btn btn-primary btn-sm mt-4 w-full"
           @click="emit('navigate')"
         >
-          {{ $t('navbar.cta') }} <span class="arrow-chip">↗</span>
+          {{ $t('navbar.cta') }} <font-awesome-icon icon="arrow-up-right" />
         </router-link>
       </div>
     </div>
@@ -69,7 +69,7 @@ const emit = defineEmits<{ navigate: [] }>()
 @reference '@/assets/styles/main.css';
 
 .side-link {
-  @apply flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-semibold text-white/70 transition-colors hover:bg-white/5 hover:text-white;
+  @apply flex items-center gap-3 rounded-md px-3 py-3 text-button text-white/70 transition-colors hover:bg-white/5 hover:text-white;
 }
 .side-link.router-link-active {
   @apply bg-white/10 text-white;

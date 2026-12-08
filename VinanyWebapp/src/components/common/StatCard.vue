@@ -1,10 +1,7 @@
 <template>
   <div class="stat rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-5">
-    <div class="stat-title eyebrow text-[0.6875rem] text-base-content/55">{{ title }}</div>
-    <div
-      class="stat-value mt-1 text-2xl font-bold tracking-tight sm:text-3xl"
-      :class="toneTextClass[tone]"
-    >
+    <div class="stat-title text-navy-60">{{ title }}</div>
+    <div class="stat-value mt-1 text-h3" :class="toneTextClass[tone]">
       {{ value }}
     </div>
     <div v-if="description" class="stat-desc text-xs">{{ description }}</div>

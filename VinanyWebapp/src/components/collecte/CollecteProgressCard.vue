@@ -14,7 +14,7 @@
     >
       <div>
         <div class="text-3xl font-extrabold text-primary">{{ progressionTexte }}</div>
-        <p class="text-xs text-base-content/70 mt-1 flex items-center gap-1.5">
+        <p class="text-xs text-base-content/70 mt-1 flex items-center gap-2">
           <GenesisIcon name="fas fa-circle-info" class="text-primary" />
           {{ progression.message || $t('collecte.ready') }}
         </p>
@@ -34,7 +34,7 @@
       <span
         v-for="step in steps"
         :key="step"
-        class="px-2.5 py-1 rounded-lg border text-xs"
+        class="px-3 py-1 rounded-lg border text-xs"
         :class="getStepClass(step)"
       >
         {{ $t('collecte.steps.' + step) }}

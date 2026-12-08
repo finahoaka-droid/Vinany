@@ -31,12 +31,14 @@
           </button>
         </h3>
         <span class="feature-card__arrows" aria-hidden="true">
-          <svg class="feature-card__arrow feature-card__arrow--out" viewBox="0 0 24 24">
-            <path d="M6 18 18 6M8 6h10v10" />
-          </svg>
-          <svg class="feature-card__arrow feature-card__arrow--in" viewBox="0 0 24 24">
-            <path d="M18 6 6 18M16 18H6V8" />
-          </svg>
+          <font-awesome-icon
+            icon="arrow-up-right"
+            class="feature-card__arrow feature-card__arrow--out"
+          />
+          <font-awesome-icon
+            icon="arrow-down-left"
+            class="feature-card__arrow feature-card__arrow--in"
+          />
         </span>
       </div>
 
@@ -48,7 +50,7 @@
             <li v-for="item in items" :key="item">{{ item }}</li>
           </ul>
           <router-link v-if="to" :to="to" class="feature-card__link" :tabindex="isOpen ? 0 : -1">
-            {{ cta ?? 'Ouvrir' }} <span aria-hidden="true">→</span>
+            {{ cta ?? 'Ouvrir' }} <font-awesome-icon icon="arrow-right" class="feature-card__go" />
           </router-link>
         </div>
       </div>
@@ -86,9 +88,9 @@ const onFocusOut = (e: FocusEvent) => {
 
 .feature-card {
   display: flex;
-  min-height: 325px;
+  min-height: 320px;
   flex-direction: column;
-  padding: 42px 38px;
+  padding: 40px 32px;
   background-color: var(--color-ice);
   color: var(--color-navy);
   transition:
@@ -104,13 +106,13 @@ const onFocusOut = (e: FocusEvent) => {
 /* Tuile d'icône */
 .feature-card__tile {
   display: grid;
-  height: 34px;
-  width: 34px;
+  height: 32px;
+  width: 32px;
   place-items: center;
   border-radius: 4px;
   background-color: var(--color-violet);
   color: var(--color-mint);
-  font-size: 0.95rem;
+  font-size: 1rem;
   transition:
     background-color 0.3s,
     color 0.3s;
@@ -131,11 +133,9 @@ const onFocusOut = (e: FocusEvent) => {
   justify-content: space-between;
   gap: 1rem;
 }
+/* Header 4 — SemiBold 18px */
 .feature-card__title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.5rem;
-  letter-spacing: -0.01em;
+  @apply text-h4;
 }
 .feature-card__btn {
   text-align: left;
@@ -157,11 +157,7 @@ const onFocusOut = (e: FocusEvent) => {
 .feature-card__arrow {
   position: absolute;
   inset: 0;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  font-size: 24px;
   transition:
     opacity 0.3s,
     transform 0.3s;
@@ -182,11 +178,11 @@ const onFocusOut = (e: FocusEvent) => {
   transform: none;
 }
 
+/* Main Text — Regular 16px */
 .feature-card__text {
-  margin-top: 9px;
+  margin-top: 8px;
   max-width: 20rem;
-  font-size: 0.875rem;
-  line-height: 1.0625rem;
+  @apply text-body;
 }
 
 /* Liste dépliable (grid 0fr → 1fr) */
@@ -206,16 +202,15 @@ const onFocusOut = (e: FocusEvent) => {
   overflow: hidden;
 }
 .feature-card__list {
-  padding: 27px 0 2px;
+  padding: 24px 0 0;
 }
 .feature-card__list li {
   position: relative;
-  padding-left: 27px;
-  font-size: 0.75rem;
-  line-height: 1.0625rem;
+  padding-left: 24px;
+  @apply text-small;
 }
 .feature-card__list li + li {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .feature-card__list li::before {
   content: '';
@@ -231,21 +226,20 @@ const onFocusOut = (e: FocusEvent) => {
   margin-top: 16px;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
+  gap: 8px;
+  @apply link-ds;
 }
-.feature-card__link:hover span {
-  transform: translateX(3px);
+.feature-card__link:hover .feature-card__go {
+  transform: translateX(4px);
 }
-.feature-card__link span {
+.feature-card__go {
   transition: transform 0.2s;
 }
 
 @media (max-width: 48rem) {
   .feature-card {
     min-height: 240px;
-    padding: 32px 28px;
+    padding: 32px 24px;
   }
 }
 </style>

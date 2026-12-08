@@ -17,8 +17,8 @@
             <GenesisIcon :name="icon" />
           </div>
           <div>
-            <h2 class="card-title text-base font-bold leading-tight sm:text-lg">{{ title }}</h2>
-            <p v-if="subtitle" class="text-xs text-base-content/60 sm:text-sm">{{ subtitle }}</p>
+            <h2 class="card-title">{{ title }}</h2>
+            <p v-if="subtitle" class="text-small text-navy-60">{{ subtitle }}</p>
           </div>
         </div>
         <slot name="header-extra" />

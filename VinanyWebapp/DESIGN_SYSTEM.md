@@ -1,45 +1,96 @@
 # Design system Vinany
 
-Inspiré du site e-Fanamby et du design system fourni. Tout est défini dans
-`src/assets/styles/main.css` (Tailwind CSS v4 + daisyUI v5). Il n'y a plus de `tailwind.config.js` :
-avec Tailwind v4, la configuration se fait dans le CSS (`@theme`).
+Ce fichier reprend la planche « Design Systems ». Tout est appliqué dans
+`src/assets/styles/main.css` (Tailwind CSS v4 + daisyUI v5).
 
-## Couleurs (classes Tailwind)
+## Couleurs
 
-| Token        | Hex       | Usage                                    |
-| ------------ | --------- | ---------------------------------------- |
-| `navy`       | `#06062D` | Barre de navigation, héros, texte        |
-| `violet`     | `#411AFF` | Couleur primaire (`btn-primary`, liens)  |
-| `green`      | `#2FDE97` | Appels à l'action (`btn-accent`)         |
-| `mint`       | `#EBFFF7` | Fond des pages (`bg-base-200`)           |
-| `violet-25`  | `#D9D1FF` | Fonds doux                               |
-| `green-200`  | `#ADF2D6` | Ligne d'entête des tableaux              |
-| `alert`      | `#FF1D1D` | Erreurs                                  |
-| `warn`       | `#FFC21D` | Avertissements                           |
+La palette par défaut de Tailwind est **désactivée** (`--color-*: initial`), ainsi que les thèmes
+intégrés de daisyUI. Une classe comme `text-gray-500` ou `bg-blue-600` ne produit plus rien : seules
+les couleurs de la planche existent.
 
-Thèmes daisyUI : `vinany-light` (par défaut) et `vinany-dark`. Les anciens thèmes sont dans
-`themes-legacy.css` et restent disponibles dans les paramètres.
+| Couleur  | Base      | 80 %      | 60 %      | 40 %      | 20 %      |
+| -------- | --------- | --------- | --------- | --------- | --------- |
+| `navy`   | `#06062D` | `#383857` | `#6A6A81` | `#9B9BAB` | `#CDCDD5` |
+| `violet` | `#411AFF` | `#6748FF` | `#8D76FF` | `#B3A3FF` | `#D9D1FF` |
+| `green`  | `#2FDE97` | `#59E5AC` | `#82EBC0` | `#ACF2D5` | `#D5F8EA` |
+| `alert`  | `#FF1D1D` | `#FF4A4A` | `#FF7777` | `#FFA5A5` | `#FFD2D2` |
+| `warn`   | `#FFC21D` | `#FFCE4A` | `#FFDA77` | `#FFE7A5` | `#FFF3D2` |
+| `mint`   | `#EBFFF7` |           |           |           |           |
 
-## Typographie
+Les teintes sont la couleur mélangée au blanc (80 / 60 / 40 / 20 %) : elles correspondent aux
+4 carrés de la planche. Classes : `bg-violet-40`, `text-navy-60`, etc.
 
-Mozilla Text (400, 500, 600, 700) via `@fontsource/mozilla-text`.
+Dégradés : `bg-gradient-mint` (vert → menthe), `bg-gradient-aurora` (violet → menthe),
+`bg-gradient-forest` (vert → navy), `bg-gradient-night` (violet → navy).
 
-## Utilitaires maison
+Thèmes : `vinany-light` (par défaut) et `vinany-dark`, rien d'autre.
 
-| Classe               | Effet                                                        |
-| -------------------- | ------------------------------------------------------------ |
-| `cut-br`             | Coin coupé en bas à droite (`[--cut:12px]` pour la taille)  |
-| `cut-tr`             | Coin coupé en haut à droite                                  |
-| `cut-tr-bl`          | Coins coupés en haut à droite et en bas à gauche            |
-| `bracket`            | Petit crochet « Γ » décoratif en haut à gauche              |
-| `bg-hero`            | Navy avec halo violet (héro e-Fanamby)                       |
-| `bg-glow`            | Halo violet centré (maquette Vinany)                         |
-| `bg-gradient-mint` / `-aurora` / `-forest` / `-night` | Les 4 dégradés du design system |
-| `text-gradient-green`| Texte en dégradé vert                                        |
-| `glass-dark`         | Carte en verre dépoli sur fond sombre                        |
-| `eyebrow`            | Sur-titre : petit, gras, en majuscules                       |
-| `arrow-chip`         | Carré blanc avec flèche, à placer dans un bouton            |
+## Typographie — Mozilla Text
 
-Automatique : tous les `.btn` (sauf ghost, link, circle, square, xs) ont le coin coupé en bas à
-droite, et toutes les `.card` ont le coin coupé en haut à droite. Pour désactiver ce coin sur une
-carte, ajoutez la classe `no-notch`.
+| Style        | Graisse  | Taille | Classe            | Balise par défaut |
+| ------------ | -------- | ------ | ----------------- | ----------------- |
+| Header 1     | Bold     | 64px*  | `text-h1`         | `h1`              |
+| Header 2     | Bold     | 32px   | `text-h2`         | `h2`              |
+| Header 3     | Bold     | 24px   | `text-h3`         | `h3`              |
+| Header 4     | SemiBold | 18px   | `text-h4`         | `h4`, `.card-title` |
+| Header 5     | SemiBold | 16px   | `text-h5`         | `h5`, `h6`        |
+| Body Large   | Medium   | 18px   | `text-body-lg`    |                   |
+| Main Text    | Regular  | 16px   | `text-body`       | `body`            |
+| Small Text   | Regular  | 12px   | `text-small`      | `small`           |
+| Pre Title    | Bold     | 10px, capitales | `pretitle` |                   |
+| Button Text  | Bold     | 14px   | `text-button`     | `.btn`            |
+| Link         | Bold     | 12px, capitales | `link-ds`  |                   |
+
+\* Header 1 descend à 40px sur mobile et atteint 64px à partir de 1024px de large.
+
+Les classes Tailwind existantes sont ramenées sur ces tailles : `text-xs` = 12, `text-sm` = 14,
+`text-base` = 16, `text-lg` / `text-xl` = 18, `text-2xl` = 24, `text-3xl` / `text-4xl` = 32,
+`text-5xl` et plus = 64. Les graisses sont limitées à 400, 500, 600 et 700.
+
+## Espaces
+
+4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 · 80 · 96 · 128 · 256 px (unité Tailwind de 4px :
+`p-1` = 4, `p-3` = 12, `p-6` = 24, `p-8` = 32, `p-16` = 64…). Les valeurs hors planche (2, 6, 10,
+14, 56px) ont été remplacées par la valeur de la planche la plus proche.
+
+## Rayons
+
+4 · 10 · 16 · 20 · 24 px : `rounded-sm` = 4, `rounded-md` = 10, `rounded-lg` = 16,
+`rounded-xl` = 20, `rounded-2xl` / `rounded-3xl` = 24.
+
+## Icônes — Phosphor (Regular / Bold)
+
+Le composant `src/components/icons/PhosphorIcon.vue` est enregistré sous le nom
+`<font-awesome-icon>` : toutes les icônes existantes (« fas fa-gear », « fa-solid fa-trash »…)
+s'affichent avec l'icône Phosphor équivalente. Pour une icône Bold : `weight="bold"`.
+
+## Boutons
+
+| Taille | Hauteur | Texte | Classe            |
+| ------ | ------- | ----- | ----------------- |
+| Small  | 32px    | 12px  | `btn btn-sm`      |
+| Medium | 40px    | 14px  | `btn`             |
+| Large  | 48px    | 16px  | `btn btn-lg`      |
+
+Forme : coins coupés en haut à droite et en bas à gauche. Avec icône : ajouter
+`<font-awesome-icon icon="arrow-up-right" />` après le texte.
+
+| État     | Solid (`btn-primary`)        | Outline (`btn-outline`)                     |
+| -------- | ---------------------------- | ------------------------------------------- |
+| Default  | fond violet, texte blanc     | fond blanc, contour violet 40, texte violet |
+| Hover    | fond violet 60               | contour violet 20, texte violet 60          |
+| Pressed  | fond violet 80               | fond violet 20, contour violet 40           |
+| Disabled | fond violet 20, texte blanc  | contour et texte violet 20                  |
+
+Toutes les couleurs pleines (`btn-secondary`, `btn-accent`, `btn-neutral`, `btn-info`,
+`btn-success`) prennent le style Solid. Un `.btn` sans couleur prend le style Outline.
+`btn-error` garde la couleur alerte (actions de suppression). Pas de taille XS dans la planche :
+`btn-xs` est ramené sur Small.
+
+## Composants
+
+- `.card` : rayon 16px, coin coupé en haut à droite (comme les cartes couleur de la planche).
+- `FeatureCard.vue` : carte « fonctionnalité » (survol : fond violet, liste dépliée).
+- Tableaux : ligne d'entête vert 40, en Pre Title.
+- Champs : rayon 10px, focus violet.
