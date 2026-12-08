@@ -1,154 +1,248 @@
 <template>
-  <div class="w-full">
-    <!-- Header -->
-    <div class="items-center mb-6">
-      <h2 class="text-xl font-bold text-primary">{{ $t('home.greetDeveloper') }}</h2>
-      <span class="text-gray-500">{{ $t('home.welcome') }}</span>
-    </div>
-
-    <h2 class="text-xl font-bold text-neutral">{{ $t('home.titles.entities') }}</h2>
-    <hr class="border-gray-200 mb-4" />
-    <!-- Quick Actions -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-      <div
-        class="p-4 bg-base-100 shadow-md rounded-xl flex flex-col border border-gray-200 items-start"
+  <div class="space-y-16 md:space-y-24">
+    <!-- =============================== HÉRO =============================== -->
+    <section
+      class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-14 lg:rounded-[32px] lg:px-14 lg:py-20"
+    >
+      <!-- Grand mot en filigrane -->
+      <span
+        class="pointer-events-none absolute -bottom-6 right-0 -z-10 select-none text-[22vw] font-bold leading-none tracking-tighter text-white/[0.04] lg:text-[13rem]"
+        aria-hidden="true"
+        >DATA</span
       >
-        <h3 class="font-semibold text-lg mb-2">DonneesFacebookBrutes</h3>
-        <ul class="menu w-full">
-          <li @click="useDonneesFacebookBrute.goToListView()">
-            <span>
-              <LinkIcon />
-              View list of DonneesFacebookBrute
-            </span>
-          </li>
 
-          <li @click="useDonneesFacebookBrute.goToCreateFormView()">
-            <span>
-              <LinkIcon />
-              Add new DonneesFacebookBrute
-            </span>
-          </li>
-        </ul>
-      </div>
-      <div
-        class="p-4 bg-base-100 shadow-md rounded-xl flex flex-col border border-gray-200 items-start"
-      >
-        <h3 class="font-semibold text-lg mb-2">DonneesFacebookEncodeds</h3>
-        <ul class="menu w-full">
-          <li @click="useDonneesFacebookEncoded.goToListView()">
-            <span>
-              <LinkIcon />
-              View list of DonneesFacebookEncoded
-            </span>
-          </li>
+      <div class="grid items-center gap-12 lg:grid-cols-12">
+        <div class="min-w-0 lg:col-span-7">
+          <span
+            class="glass-dark inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold"
+          >
+            <span class="h-2 w-2 rounded-full bg-green"></span>
+            {{ $t('home.simple_welcome') }} · {{ $t('projectName') }}
+          </span>
 
-          <li @click="useDonneesFacebookEncoded.goToCreateFormView()">
-            <span>
-              <LinkIcon />
-              Add new DonneesFacebookEncoded
-            </span>
-          </li>
-        </ul>
-      </div>
-      <div
-        class="p-4 bg-base-100 shadow-md rounded-xl flex flex-col border border-gray-200 items-start"
-      >
-        <h3 class="font-semibold text-lg mb-2">ModelesClassificationFacebooks</h3>
-        <ul class="menu w-full">
-          <li @click="useModelesClassificationFacebook.goToListView()">
-            <span>
-              <LinkIcon />
-              View list of ModelesClassificationFacebook
-            </span>
-          </li>
+          <h1
+            class="mt-6 text-4xl font-bold leading-[1.05] tracking-tight xs:text-5xl lg:text-6xl xl:text-7xl"
+          >
+            Vos publications<br />
+            <span class="text-gradient-green">entrent en jeu.</span>
+          </h1>
 
-          <li @click="useModelesClassificationFacebook.goToCreateFormView()">
-            <span>
-              <LinkIcon />
-              Add new ModelesClassificationFacebook
-            </span>
-          </li>
-        </ul>
-      </div>
-    </div>
+          <p class="mt-6 max-w-xl text-base text-white/75 sm:text-lg">
+            De la collecte Facebook à la prédiction d'impact, Vinany accompagne chaque décision de
+            publication avec des modèles entraînés sur vos propres données.
+          </p>
 
-    <h2 class="text-xl font-bold text-neutral">{{ $t('home.titles.views') }}</h2>
-    <hr class="border-gray-200 mb-4" />
-    <!-- Quick Actions -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-      <div
-        class="p-4 bg-base-100 shadow-md rounded-xl flex flex-col border border-gray-200 items-start hover:border-primary/50 transition-colors"
-      >
-        <div class="flex items-center gap-2 mb-2">
-          <i class="fab fa-facebook text-primary text-xl"></i>
-          <h3 class="font-semibold text-lg">Collecte Facebook</h3>
-        </div>
-        <p class="text-xs text-base-content/70 mb-3">
-          Extraire les publications Facebook par période, calculer les métriques et suivre la
-          progression en direct.
-        </p>
-        <ul class="menu w-full p-0">
-          <li>
-            <router-link to="/collecte" class="text-primary font-medium">
-              <LinkIcon />
-              Lancer une collecte Facebook
+          <div class="mt-8 flex flex-col gap-3 xs:flex-row">
+            <router-link to="/collecte" class="btn btn-accent btn-lg h-12 px-6 text-base">
+              Lancer une collecte <span class="arrow-chip">↗</span>
             </router-link>
-          </li>
-        </ul>
+            <router-link
+              to="/simulation"
+              class="btn btn-outline btn-lg h-12 border-white/40 px-6 text-base text-white hover:border-white hover:bg-white/10"
+            >
+              Simuler un post <font-awesome-icon icon="fas fa-play" class="text-xs" />
+            </router-link>
+          </div>
+        </div>
+
+        <!-- Pipeline en cartes de verre -->
+        <div class="min-w-0 lg:col-span-5">
+          <ol class="relative grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-1">
+            <li
+              v-for="(step, i) in modules"
+              :key="step.to"
+              class="glass-dark cut-tr flex items-center gap-4 rounded-2xl p-4 [--cut:16px]"
+              :class="i % 2 === 1 ? 'lg:ml-10' : ''"
+            >
+              <span
+                class="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg"
+                :class="step.chip"
+              >
+                <font-awesome-icon :icon="step.icon" />
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white/50">{{ step.num }}</p>
+                <p class="truncate font-semibold">{{ step.short }}</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ MODULES ============================ -->
+    <section>
+      <div class="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <p class="eyebrow text-primary">{{ $t('home.titles.views') }}</p>
+          <h2 class="mt-2 text-3xl font-bold leading-tight md:text-4xl">
+            Un pipeline complet,<br class="hidden sm:block" />
+            de la donnée à la décision.
+          </h2>
+        </div>
+        <p class="max-w-md text-base-content/70">
+          Quatre étapes enchaînées : chaque module alimente le suivant pour des recommandations
+          toujours plus justes.
+        </p>
       </div>
 
-      <div
-        class="p-4 bg-base-100 shadow-md rounded-xl flex flex-col border border-gray-200 items-start hover:border-secondary/50 transition-colors"
-      >
-        <div class="flex items-center gap-2 mb-2">
-          <i class="fas fa-brain text-secondary text-xl"></i>
-          <h3 class="font-semibold text-lg">Entraînement Weka</h3>
-        </div>
-        <p class="text-xs text-base-content/70 mb-3">
-          Entraîner les modèles de classification (J48, Random Forest), évaluer par validation
-          croisée et stocker en base.
-        </p>
-        <ul class="menu w-full p-0">
-          <li>
-            <router-link to="/entrainement" class="text-secondary font-medium">
-              <LinkIcon />
-              Lancer l'entraînement des modèles
-            </router-link>
-          </li>
-        </ul>
+      <ul class="grid gap-6 sm:grid-cols-2 sm:[grid-auto-rows:1fr] xl:grid-cols-4">
+        <FeatureCard
+          v-for="m in modules"
+          :key="m.to"
+          :icon="m.icon"
+          :title="m.title"
+          :text="m.text"
+          :items="m.items"
+          :to="m.to"
+          :cta="m.cta"
+        />
+      </ul>
+    </section>
+
+    <!-- ============================ DONNÉES ============================ -->
+    <section>
+      <div class="mb-8">
+        <p class="eyebrow text-primary">{{ $t('home.titles.entities') }}</p>
+        <h2 class="mt-2 text-3xl font-bold leading-tight md:text-4xl">Vos données, en un clic.</h2>
       </div>
 
-      <div
-        class="p-4 bg-base-100 shadow-md rounded-xl flex flex-col border border-gray-200 items-start hover:border-accent/50 transition-colors"
-      >
-        <div class="flex items-center gap-2 mb-2">
-          <i class="fas fa-wand-magic-sparkles text-accent text-xl"></i>
-          <h3 class="font-semibold text-lg">Simulation & Prédiction</h3>
+      <div class="grid gap-4 md:grid-cols-3">
+        <div
+          v-for="e in entities"
+          :key="e.title"
+          class="card border border-base-300 bg-base-100 transition-colors hover:border-primary/40"
+        >
+          <div class="card-body gap-4 p-6">
+            <div class="flex items-center gap-3">
+              <span class="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
+                <font-awesome-icon :icon="e.icon" />
+              </span>
+              <div>
+                <h3 class="font-bold leading-tight">{{ e.title }}</h3>
+                <p class="text-xs text-base-content/60">{{ e.subtitle }}</p>
+              </div>
+            </div>
+            <div class="mt-auto flex flex-wrap gap-2">
+              <button class="btn btn-primary btn-sm flex-1" @click="e.list()">Voir la liste</button>
+              <button class="btn btn-outline btn-sm flex-1" @click="e.create()">
+                <font-awesome-icon icon="fas fa-plus" class="text-xs" /> Ajouter
+              </button>
+            </div>
+          </div>
         </div>
-        <p class="text-xs text-base-content/70 mb-3">
-          Simuler une publication Facebook et prédire son impact (réactions, commentaires, vues) via
-          les modèles Weka.
-        </p>
-        <ul class="menu w-full p-0">
-          <li>
-            <router-link to="/simulation" class="text-accent font-medium">
-              <LinkIcon />
-              Prédire l'impact d'un post
-            </router-link>
-          </li>
-        </ul>
       </div>
-    </div>
+    </section>
+
+    <!-- ============================== CTA ============================== -->
+    <section
+      class="flex flex-col items-start justify-between gap-6 rounded-3xl bg-navy px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10 sm:py-10"
+    >
+      <h2 class="text-2xl font-bold sm:text-3xl">Passez à l'analyse data.</h2>
+      <router-link to="/recommandation" class="btn btn-accent h-12 px-6">
+        Voir les recommandations <span class="arrow-chip">↗</span>
+      </router-link>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import LinkIcon from '@/components/icons/LinkIcon.vue'
+import { useI18n } from 'vue-i18n'
+import FeatureCard from '@/components/common/FeatureCard.vue'
 import { useDonneesFacebookBrutes } from '@/composables/useDonneesFacebookBrutes'
 import { useDonneesFacebookEncodeds } from '@/composables/useDonneesFacebookEncodeds'
 import { useModelesClassificationFacebooks } from '@/composables/useModelesClassificationFacebooks'
 
-const useDonneesFacebookBrute = useDonneesFacebookBrutes()
-const useDonneesFacebookEncoded = useDonneesFacebookEncodeds()
-const useModelesClassificationFacebook = useModelesClassificationFacebooks()
+const { t } = useI18n()
+
+const brutes = useDonneesFacebookBrutes()
+const encodeds = useDonneesFacebookEncodeds()
+const modeles = useModelesClassificationFacebooks()
+
+const modules = [
+  {
+    num: '01',
+    to: '/collecte',
+    icon: 'fas fa-cloud-arrow-down',
+    chip: 'bg-green text-navy',
+    short: t('navbar.short.collecte'),
+    title: 'Collecte Facebook',
+    text: 'Publications Facebook par période, métriques calculées en direct',
+    items: [
+      'Période libre ou préréglée : 30 jours, 90 jours, 12 mois',
+      'Progression en direct, étape par étape',
+      'Enrichissement NLP, encodage et export CSV',
+    ],
+    cta: 'Lancer une collecte',
+  },
+  {
+    num: '02',
+    to: '/entrainement',
+    icon: 'fas fa-brain',
+    chip: 'bg-violet text-white',
+    short: t('navbar.short.entrainement'),
+    title: 'Entraînement Weka',
+    text: 'Modèles de classification entraînés sur vos propres posts',
+    items: [
+      'Deux algorithmes : J48 et Random Forest',
+      'Évaluation par validation croisée',
+      'Modèles stockés en base, prêts à prédire',
+    ],
+    cta: "Lancer l'entraînement",
+  },
+  {
+    num: '03',
+    to: '/simulation',
+    icon: 'fas fa-wand-magic-sparkles',
+    chip: 'bg-white text-navy',
+    short: t('navbar.short.simulation'),
+    title: 'Simulation & Prédiction',
+    text: "L'impact d'un post estimé avant de le publier",
+    items: [
+      'Texte, média et créneau de publication',
+      'Exemples rapides : photo, vidéo, album, lien',
+      'Classe estimée et probabilités associées',
+    ],
+    cta: "Prédire l'impact",
+  },
+  {
+    num: '04',
+    to: '/recommandation',
+    icon: 'fas fa-lightbulb',
+    chip: 'bg-violet-25 text-navy',
+    short: t('navbar.short.recommandation'),
+    title: 'Recommandations',
+    text: 'Profils optimaux et pistes pour améliorer un brouillon',
+    items: [
+      'Mode profils optimaux (RECOMMANDER)',
+      'Mode amélioration de brouillon (SUGGERER)',
+      'Cibles : réactions, commentaires, vues',
+    ],
+    cta: 'Voir les suggestions',
+  },
+]
+
+const entities = [
+  {
+    title: 'Données brutes',
+    subtitle: 'DonneesFacebookBrute',
+    icon: 'fas fa-database',
+    list: () => brutes.goToListView(),
+    create: () => brutes.goToCreateFormView(),
+  },
+  {
+    title: 'Données encodées',
+    subtitle: 'DonneesFacebookEncoded',
+    icon: 'fas fa-table-cells',
+    list: () => encodeds.goToListView(),
+    create: () => encodeds.goToCreateFormView(),
+  },
+  {
+    title: 'Modèles de classification',
+    subtitle: 'ModelesClassificationFacebook',
+    icon: 'fas fa-diagram-project',
+    list: () => modeles.goToListView(),
+    create: () => modeles.goToCreateFormView(),
+  },
+]
 </script>

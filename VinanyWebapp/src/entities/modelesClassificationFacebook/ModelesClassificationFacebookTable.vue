@@ -8,7 +8,7 @@
         >
           <th
             v-show="field.showInTable && visibleFields.includes(field.key)"
-            class="sticky top-0 bg-primary text-primary-content px-3 py-2 font-bold min-w-35 z-1"
+            class="sticky top-0 bg-green-200 text-navy px-3 py-3 font-bold min-w-35 z-1"
             :class="{ 'left-0 z-2': field.identifier }"
           >
             <div class="flex items-center justify-between gap-1">
@@ -22,7 +22,7 @@
           </th>
         </template>
         <th
-          class="sticky top-0 right-0 bg-primary text-primary-content px-3 py-2 font-bold min-w-35 z-2"
+          class="sticky top-0 right-0 bg-green-200 text-navy px-3 py-3 font-bold min-w-35 z-2"
         ></th>
       </tr>
     </thead>

@@ -1,56 +1,57 @@
 <template>
-  <aside
-    class="bg-base-200/40 border-r border-base-content/10 flex flex-col justify-between shadow-sm"
-    style="min-width: 280px"
-  >
-    <!-- Brand -->
-    <router-link to="/" class="flex justify-center items-center px-6">
-      <AppLogo size="80" />
-      <h1 class="text-lg font-semibold tracking-wide uppercase truncate">
-        {{ $t('projectName') }}
-      </h1>
-    </router-link>
-
-    <div class="flex flex-col flex-1 overflow-y-auto">
-      <nav class="flex-1 flex flex-col">
-        <ul class="menu flex-1 flex flex-col w-auto gap-2 overflow-hidden">
-          <li>
-            <div class="nav-item py-0 flex router-link-container">
-              <router-link
-                to="/home"
-                title="Home"
-                class="menu-title opacity-70 flex-1 flex items-center gap-2"
-              >
-                <HomeIcon /> {{ $t('navbar.home') }}
-              </router-link>
-            </div>
-          </li>
-          <li>
-            <div class="nav-item py-0 flex router-link-container">
-              <router-link
-                to="/settings"
-                title="Home"
-                class="menu-title flex flex-1 opacity-70 items-center gap-2"
-              >
-                <GearIcon /> {{ $t('navbar.settings') }}
-              </router-link>
-            </div>
-          </li>
-          <li v-for="section in navigations" :key="section.sectionName">
-            <!-- Section title -->
-            <span class="menu-title flex opacity-70 items-center gap-2">
-              <font-awesome-icon v-if="section.icon" :icon="section.icon" />
-              {{ $t(section.sectionName) }}
-            </span>
-            <!-- Items -->
-            <GenesisNavList :items="section.navChilds" class="" />
-          </li>
-        </ul>
-      </nav>
+  <aside class="flex flex-col bg-navy text-white">
+    <!-- Marque -->
+    <div class="flex h-16 items-center justify-between px-6 md:h-[76px]">
+      <router-link to="/home" @click="emit('navigate')">
+        <AppLogo size="26" with-text />
+      </router-link>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10 lg:hidden"
+        aria-label="Fermer"
+        @click="emit('navigate')"
+      >
+        <font-awesome-icon icon="fas fa-xmark" class="text-lg" />
+      </button>
     </div>
 
-    <!-- Bottom section -->
-    <div class="border-t border-base-content/10 flex flex-col gap-3"></div>
+    <nav class="flex-1 overflow-y-auto px-4 pb-4">
+      <ul class="flex flex-col gap-1">
+        <li>
+          <router-link to="/home" class="side-link" @click="emit('navigate')">
+            <HomeIcon class="h-4 w-4" /> {{ $t('navbar.home') }}
+          </router-link>
+        </li>
+        <li>
+          <router-link to="/settings" class="side-link" @click="emit('navigate')">
+            <GearIcon class="h-4 w-4" /> {{ $t('navbar.settings') }}
+          </router-link>
+        </li>
+      </ul>
+
+      <div v-for="section in navigations" :key="section.sectionName" class="mt-6">
+        <p class="eyebrow mb-2 flex items-center gap-2 px-3 text-white/40">
+          {{ $t(section.sectionName) }}
+        </p>
+        <GenesisNavList :items="section.navChilds" @navigate="emit('navigate')" />
+      </div>
+    </nav>
+
+    <!-- Carte d'appel à l'action -->
+    <div class="p-4">
+      <div class="bg-gradient-night cut-tr relative overflow-hidden rounded-2xl p-5 [--cut:18px]">
+        <p class="text-sm font-bold leading-snug">
+          Prédisez l'impact de votre prochaine publication.
+        </p>
+        <router-link
+          to="/simulation"
+          class="btn btn-accent btn-sm mt-4 w-full"
+          @click="emit('navigate')"
+        >
+          {{ $t('navbar.cta') }} <span class="arrow-chip">↗</span>
+        </router-link>
+      </div>
+    </div>
   </aside>
 </template>
 
@@ -60,36 +61,18 @@ import navigations from '@/config/navigations.ts'
 import HomeIcon from '@/components/icons/HomeIcon.vue'
 import GearIcon from '@/components/icons/GearIcon.vue'
 import AppLogo from '@/components/AppLogo.vue'
+
+const emit = defineEmits<{ navigate: [] }>()
 </script>
 
 <style scoped>
-.menu {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-}
+@reference '@/assets/styles/main.css';
 
-.router-link-active {
-  font-weight: bold;
-  color: var(--color-primary);
-  position: relative;
-  opacity: 1;
+.side-link {
+  @apply flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-semibold text-white/70 transition-colors hover:bg-white/5 hover:text-white;
 }
-
-.router-link-active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -7px;
-  width: 5px;
-  height: 100%;
-  background-color: var(--color-primary);
-  border-radius: 10px;
-}
-
-.router-link-container:has(.router-link-active) {
-  opacity: 1;
-  transition: background-color 0.25s ease;
+.side-link.router-link-active {
+  @apply bg-white/10 text-white;
+  box-shadow: inset 3px 0 0 var(--color-green);
 }
 </style>

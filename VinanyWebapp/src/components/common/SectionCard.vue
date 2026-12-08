@@ -1,21 +1,24 @@
 <template>
   <div
-    class="card bg-base-100 shadow-md border transition-all duration-300"
-    :class="[borderClass, { 'ring-2 ring-primary shadow-lg': highlighted }]"
+    class="card border bg-base-100 transition-all duration-300"
+    :class="[borderClass, { 'border-primary ring-2 ring-primary/25': highlighted }]"
   >
-    <div class="card-body" :class="compact ? 'p-5 space-y-3' : 'p-6'">
-      <div v-if="title || $slots['header-extra']" class="flex items-center justify-between gap-3">
+    <div class="card-body" :class="compact ? 'space-y-3 p-4 sm:p-5' : 'gap-4 p-5 sm:p-6'">
+      <div
+        v-if="title || $slots['header-extra']"
+        class="flex flex-wrap items-center justify-between gap-3"
+      >
         <div class="flex items-center gap-3">
           <div
             v-if="icon"
-            class="w-9 h-9 rounded-lg flex items-center justify-center"
+            class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
             :class="toneSoftClass[tone]"
           >
             <GenesisIcon :name="icon" />
           </div>
           <div>
-            <h2 class="card-title text-base">{{ title }}</h2>
-            <p v-if="subtitle" class="text-xs text-base-content/70">{{ subtitle }}</p>
+            <h2 class="card-title text-base font-bold leading-tight sm:text-lg">{{ title }}</h2>
+            <p v-if="subtitle" class="text-xs text-base-content/60 sm:text-sm">{{ subtitle }}</p>
           </div>
         </div>
         <slot name="header-extra" />

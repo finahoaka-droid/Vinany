@@ -1,5 +1,9 @@
 <template>
-  <div class="alert shadow-md" :class="alertClass[type]" role="alert">
+  <div
+    class="alert flex flex-col items-start gap-3 sm:flex-row sm:items-center"
+    :class="alertClass[type]"
+    role="alert"
+  >
     <GenesisIcon :name="iconName[type]" class="text-xl" />
     <div class="flex-1">
       <h3 v-if="title" class="font-bold">{{ title }}</h3>

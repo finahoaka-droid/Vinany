@@ -1,21 +1,25 @@
 <template>
-  <div
-    class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-base-300"
-  >
-    <div class="flex items-center gap-3">
+  <div class="flex flex-col justify-between gap-5 pb-2 md:flex-row md:items-end">
+    <div class="flex items-start gap-4">
       <div
         v-if="icon"
-        class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-sm"
+        class="cut-tr grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-xl [--cut:12px] md:h-14 md:w-14 md:text-2xl"
         :class="toneSoftClass[tone]"
       >
         <GenesisIcon :name="icon" />
       </div>
-      <div>
-        <h1 class="text-2xl font-bold text-base-content tracking-tight">{{ title }}</h1>
-        <p v-if="subtitle" class="text-sm text-base-content/60">{{ subtitle }}</p>
+      <div class="min-w-0">
+        <h1
+          class="text-2xl font-bold leading-tight tracking-tight text-base-content sm:text-3xl lg:text-4xl"
+        >
+          {{ title }}
+        </h1>
+        <p v-if="subtitle" class="mt-1.5 max-w-2xl text-sm text-base-content/65 sm:text-base">
+          {{ subtitle }}
+        </p>
       </div>
     </div>
-    <div v-if="$slots.actions"><slot name="actions" /></div>
+    <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
   </div>
 </template>
 

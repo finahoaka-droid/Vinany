@@ -26,7 +26,7 @@
       />
     </div>
 
-    <div v-if="form.typePost === 'video'" class="grid grid-cols-2 gap-4">
+    <div v-if="form.typePost === 'video'" class="grid grid-cols-1 gap-4 xs:grid-cols-2">
       <GenesisNumberInput
         v-model="form.dureeVideo"
         :label="$t('simulation.media.videoDuration')"
