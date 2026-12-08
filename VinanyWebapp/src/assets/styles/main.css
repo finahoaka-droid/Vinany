@@ -454,10 +454,10 @@
                appui fond violet 20 → désactivé violet 20
    ====================================================================== */
 .btn {
-  --cut: 8px;
+  --cut: 10px;
   height: 40px;
   min-height: 40px;
-  padding-inline: 20px;
+  padding-inline: 24px;
   gap: 8px;
   border-radius: 0;
   font-size: var(--text-button);
@@ -471,27 +471,27 @@
     border-color 150ms;
 }
 .btn-sm {
-  --cut: 6px;
+  --cut: 8px;
   height: 32px;
   min-height: 32px;
-  padding-inline: 12px;
+  padding-inline: 16px;
   gap: 4px;
   font-size: 0.75rem;
 }
 .btn-lg {
-  --cut: 10px;
+  --cut: 12px;
   height: 48px;
   min-height: 48px;
-  padding-inline: 24px;
-  gap: 8px;
-  font-size: 1rem;
+  padding-inline: 32px;
+  gap: 12px;
+  font-size: 1.125rem;
 }
 /* Pas de taille XS dans la planche : ramenée sur Small */
 .btn-xs {
-  --cut: 6px;
+  --cut: 8px;
   height: 32px;
   min-height: 32px;
-  padding-inline: 12px;
+  padding-inline: 16px;
   gap: 4px;
   font-size: 0.75rem;
 }
@@ -715,10 +715,11 @@
     .join-item,
     .btn-outline
   )::after {
-  top: 0;
-  right: 0;
+  /* le trait chevauche exactement le pan coupé (1px visible, comme la bordure) */
+  top: calc(var(--cut) - 1.7px);
+  right: -1.7px;
   transform-origin: right top;
-  transform: translateX(calc(var(--cut) * -1)) rotate(45deg) translateY(-1px);
+  transform: rotate(45deg);
 }
 .btn-outline:not(.btn-ghost, .btn-link, .btn-circle, .btn-square, .join-item)::before,
 .btn:not(
@@ -738,10 +739,10 @@
     .join-item,
     .btn-outline
   )::before {
-  bottom: 0;
-  left: 0;
-  transform-origin: left bottom;
-  transform: translateX(var(--cut)) rotate(45deg) translateY(1px);
+  top: calc(100% - var(--cut) + 0.3px);
+  left: -0.3px;
+  transform-origin: left top;
+  transform: rotate(45deg);
 }
 
 /* --- Erreur (alerte) : même forme, couleur alerte --- */
@@ -877,4 +878,43 @@
 }
 .tooltip {
   --tt-bg: var(--color-navy);
+}
+
+/* Icône dans un bouton (flèche ↗ de la planche) : un peu plus grande que le texte */
+.btn .ph-icon {
+  font-size: 1.15em;
+}
+
+/* États forcés (pour la page /design-system, qui montre les 4 états côte à côte) */
+.btn.is-hover:is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success
+  ):not(.btn-outline) {
+  --btn-bg: var(--color-violet-60);
+  --btn-border: var(--color-violet-60);
+}
+.btn.is-pressed:is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success
+  ):not(.btn-outline) {
+  --btn-bg: var(--color-violet-80);
+  --btn-border: var(--color-violet-80);
+}
+.btn.btn-outline.is-hover {
+  --btn-bg: var(--color-white);
+  --btn-fg: var(--color-violet-60);
+  --btn-border: var(--color-violet-20);
+}
+.btn.btn-outline.is-pressed {
+  --btn-bg: var(--color-violet-20);
+  --btn-fg: var(--color-violet);
+  --btn-border: var(--color-violet-40);
 }

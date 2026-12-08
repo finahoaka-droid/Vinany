@@ -100,8 +100,8 @@ type IconInput = string | string[] | { iconName?: string; prefix?: string }
 const props = withDefaults(
   defineProps<{
     icon: IconInput
-    /** Graisse Phosphor : le design system utilise Regular et Bold */
-    weight?: 'regular' | 'bold'
+    /** Graisse Phosphor : Regular et Bold (pleine) dans la planche */
+    weight?: 'regular' | 'bold' | 'fill'
     spin?: boolean
   }>(),
   { weight: 'regular', spin: false },

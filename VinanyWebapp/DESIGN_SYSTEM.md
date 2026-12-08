@@ -1,5 +1,9 @@
 # Design system Vinany
 
+> Page de référence dans l'application : **/design-system** (http://localhost:5173/design-system).
+> Elle reproduit la planche avec les vrais composants : tout écart sur le site doit être corrigé
+> pour ressembler à cette page.
+
 Ce fichier reprend la planche « Design Systems ». Tout est appliqué dans
 `src/assets/styles/main.css` (Tailwind CSS v4 + daisyUI v5).
 
@@ -67,11 +71,11 @@ s'affichent avec l'icône Phosphor équivalente. Pour une icône Bold : `weight=
 
 ## Boutons
 
-| Taille | Hauteur | Texte | Classe            |
-| ------ | ------- | ----- | ----------------- |
-| Small  | 32px    | 12px  | `btn btn-sm`      |
-| Medium | 40px    | 14px  | `btn`             |
-| Large  | 48px    | 16px  | `btn btn-lg`      |
+| Taille | Hauteur | Texte | Marges | Pan coupé | Classe       |
+| ------ | ------- | ----- | ------ | --------- | ------------ |
+| Small  | 32px    | 12px  | 16px   | 8px       | `btn btn-sm` |
+| Medium | 40px    | 14px  | 24px   | 10px      | `btn`        |
+| Large  | 48px    | 18px  | 32px   | 12px      | `btn btn-lg` |
 
 Forme : coins coupés en haut à droite et en bas à gauche. Avec icône : ajouter
 `<font-awesome-icon icon="arrow-up-right" />` après le texte.
