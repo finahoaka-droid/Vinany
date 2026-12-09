@@ -5,24 +5,26 @@
     icon="fas fa-calendar-days"
   >
     <form @submit.prevent="emit('submit')" class="space-y-4">
-      <GenesisInput
-        :label="$t('collecte.since')"
-        type="date"
-        v-model="since"
-        :value="since"
-        :disabled="disabled"
-        mandatory
-        required
-      />
-      <GenesisInput
-        :label="$t('collecte.until')"
-        type="date"
-        v-model="until"
-        :value="until"
-        :disabled="disabled"
-        mandatory
-        required
-      />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <GenesisInput
+          :label="$t('collecte.since')"
+          type="date"
+          v-model="since"
+          :value="since"
+          :disabled="disabled"
+          mandatory
+          required
+        />
+        <GenesisInput
+          :label="$t('collecte.until')"
+          type="date"
+          v-model="until"
+          :value="until"
+          :disabled="disabled"
+          mandatory
+          required
+        />
+      </div>
 
       <!-- Préréglages de période
       <div class="flex flex-wrap gap-2">
@@ -59,7 +61,7 @@
       <div class="pt-2 space-y-2">
         <GenesisButton
           type="submit"
-          class="btn-primary w-full shadow-md"
+          class="btn-primary w-full shadow-md sm:w-auto"
           :disabled="disabled"
           :icon="disabled ? undefined : 'fas fa-cloud-arrow-down'"
           :is-loading="disabled"

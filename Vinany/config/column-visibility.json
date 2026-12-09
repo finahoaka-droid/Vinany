@@ -7,7 +7,7 @@
     "detail" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement", "modeleBinaire" ]
   },
   "modelesclassificationfacebook" : {
-    "list" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement", "modeleBinaire" ],
+    "list" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement" ],
     "detail" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement", "modeleBinaire" ]
   },
   "donnees_facebook_brutes" : {
