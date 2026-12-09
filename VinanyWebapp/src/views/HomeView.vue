@@ -5,11 +5,11 @@
       class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-16 lg:rounded-2xl lg:px-16 lg:py-20"
     >
       <!-- Grand mot en filigrane -->
-      <span
+      <!-- <span
         class="pointer-events-none absolute -bottom-6 right-0 -z-10 select-none text-[22vw] font-bold leading-none tracking-tighter text-white/[0.04] lg:text-[13rem]"
         aria-hidden="true"
         >DATA</span
-      >
+      > -->
 
       <div class="grid items-center gap-12 lg:grid-cols-12">
         <div class="min-w-0 lg:col-span-7">
@@ -67,16 +67,16 @@
     <section>
       <div class="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p class="pretitle text-primary">{{ $t('home.titles.views') }}</p>
+          <!-- <p class="pretitle text-primary">{{ $t('home.titles.views') }}</p> -->
           <h2 class="mt-2 text-h2">
             Un pipeline complet,<br class="hidden sm:block" />
             de la donnée à la décision.
           </h2>
         </div>
-        <p class="max-w-md text-body text-navy-60">
+        <!-- <p class="max-w-md text-body text-navy-60">
           Quatre étapes enchaînées : chaque module alimente le suivant pour des recommandations
           toujours plus justes.
-        </p>
+        </p> -->
       </div>
 
       <ul class="grid gap-6 sm:grid-cols-2 sm:[grid-auto-rows:1fr] xl:grid-cols-4">
@@ -86,7 +86,6 @@
           :icon="m.icon"
           :title="m.title"
           :text="m.text"
-          :items="m.items"
           :to="m.to"
           :cta="m.cta"
         />
@@ -96,7 +95,7 @@
     <!-- ============================ DONNÉES ============================ -->
     <section>
       <div class="mb-8">
-        <p class="pretitle text-primary">{{ $t('home.titles.entities') }}</p>
+        <!-- <p class="pretitle text-primary">{{ $t('home.titles.entities') }}</p> -->
         <h2 class="mt-2 text-h2">Vos données, en un clic.</h2>
       </div>
 
@@ -118,9 +117,9 @@
             </div>
             <div class="mt-auto flex flex-wrap gap-2">
               <button class="btn btn-primary btn-sm flex-1" @click="e.list()">Voir la liste</button>
-              <button class="btn btn-outline btn-sm flex-1" @click="e.create()">
+              <!-- <button class="btn btn-outline btn-sm flex-1" @click="e.create()">
                 <font-awesome-icon icon="fas fa-plus" class="text-xs" /> Ajouter
-              </button>
+              </button> -->
             </div>
           </div>
         </div>

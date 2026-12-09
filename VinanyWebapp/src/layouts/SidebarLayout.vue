@@ -4,7 +4,7 @@
     <header
       class="sticky top-0 z-40 flex h-16 items-center justify-between bg-navy px-4 text-white sm:px-6 lg:hidden"
     >
-      <router-link to="/home"><AppLogo size="24" /></router-link>
+      <router-link to="/home"><AppLogo /></router-link>
       <button
         type="button"
         class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10"

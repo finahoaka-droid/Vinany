@@ -24,7 +24,7 @@
         required
       />
 
-      <!-- Préréglages de période -->
+      <!-- Préréglages de période
       <div class="flex flex-wrap gap-2">
         <GenesisButton
           type="button"
@@ -54,7 +54,7 @@
           :label="$t('collecte.period.default')"
           @click="emit('presetDefault')"
         />
-      </div>
+      </div> -->
 
       <div class="pt-2 space-y-2">
         <GenesisButton
@@ -65,14 +65,14 @@
           :is-loading="disabled"
           :label="disabled ? $t('collecte.inProgress') : $t('collecte.start')"
         />
-        <GenesisButton
+        <!-- <GenesisButton
           type="button"
           class="btn-outline btn-sm w-full"
           icon="fas fa-plug"
           :is-loading="isTestingConnexion"
           :label="$t('collecte.testConnexion')"
           @click="emit('testConnexion')"
-        />
+        /> -->
       </div>
     </form>
   </SectionCard>

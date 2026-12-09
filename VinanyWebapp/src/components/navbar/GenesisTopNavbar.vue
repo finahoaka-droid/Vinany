@@ -5,7 +5,7 @@
     >
       <!-- Marque -->
       <router-link to="/home" class="flex items-center" @click="closeAll">
-        <AppLogo size="24" />
+        <AppLogo />
       </router-link>
 
       <!-- Navigation principale (desktop) -->

@@ -3,7 +3,7 @@
     <!-- Marque -->
     <div class="flex h-16 items-center justify-between px-6 md:h-[76px]">
       <router-link to="/home" @click="emit('navigate')">
-        <AppLogo size="24" />
+        <AppLogo />
       </router-link>
       <button
         type="button"
