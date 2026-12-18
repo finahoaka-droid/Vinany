@@ -48,11 +48,11 @@ export function useEntrainement() {
   function formatCibleLabel(cible: string): string {
     switch (cible) {
       case 'reactions_classe':
-        return 'Réactions (J’aime, Love, etc.)'
+        return 'Réactions'
       case 'commentaires_classe':
         return 'Commentaires'
       case 'vues_classe':
-        return 'Vues (Vidéos & Albums)'
+        return 'Vues'
       default:
         return cible
     }
@@ -128,9 +128,9 @@ export function useEntrainement() {
   function getVerdictLabel(verdict: string): string {
     switch (verdict) {
       case 'FIABLE':
-        return 'FIABLE (Modèle retenu)'
+        return 'FIABLE'
       case 'NON_FIABLE':
-        return 'NON FIABLE (Non supérieur au hasard)'
+        return 'NON FIABLE'
       case 'INSUFFISANT':
         return 'DONNÉES INSUFFISANTES'
       case 'ERREUR':

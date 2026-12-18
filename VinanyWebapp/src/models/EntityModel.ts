@@ -10,7 +10,6 @@ export interface MultiCriteriaSelectSearch {
   ) => Promise<{ options: SelectOption[]; pagination: PaginationData }>
 }
 
-// SearchModel.ts
 export interface EntitySearchField {
   key: string
   label: string

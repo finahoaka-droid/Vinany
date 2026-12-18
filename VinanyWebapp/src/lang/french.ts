@@ -194,8 +194,8 @@ const french = {
       subtitle:
         'Trouvez les profils de publication optimaux ou améliorez un brouillon grâce aux modèles Weka',
       modeLabel: 'Mode',
-      modeRecommander: 'Profils optimaux (RECOMMANDER)',
-      modeSuggerer: 'Améliorer un brouillon (SUGGERER)',
+      modeRecommander: 'RECOMMANDER : Profils optimaux',
+      modeSuggerer: 'SUGGERER : Améliorer un brouillon',
       ciblesTitle: 'Classes cibles voulues',
       ciblesHint:
         'Choisissez le niveau désiré pour chaque métrique. Laissez vide pour ignorer une cible.',

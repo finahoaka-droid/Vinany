@@ -1,15 +1,8 @@
 <template>
   <div class="space-y-16 md:space-y-24">
-    <!-- =============================== HÉRO =============================== -->
     <section
       class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-16 lg:rounded-2xl lg:px-16 lg:py-20"
     >
-      <!-- Grand mot en filigrane -->
-      <!-- <span
-        class="pointer-events-none absolute -bottom-6 right-0 -z-10 select-none text-[22vw] font-bold leading-none tracking-tighter text-white/[0.04] lg:text-[13rem]"
-        aria-hidden="true"
-        >DATA</span
-      > -->
 
       <div class="grid items-center gap-12 lg:grid-cols-12">
         <div class="min-w-0 lg:col-span-7">
@@ -206,8 +199,8 @@ const modules = [
     title: 'Recommandations',
     text: 'Profils optimaux et pistes pour améliorer un brouillon',
     items: [
-      'Mode profils optimaux (RECOMMANDER)',
-      'Mode amélioration de brouillon (SUGGERER)',
+      'Mode RECOMMANDER : profils optimaux',
+      'Mode SUGGERER : amélioration de brouillon',
       'Cibles : réactions, commentaires, vues',
     ],
     cta: 'Voir les suggestions',

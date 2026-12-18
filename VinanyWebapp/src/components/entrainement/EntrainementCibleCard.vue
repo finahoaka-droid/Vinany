@@ -1,5 +1,5 @@
 <template>
-  <SectionCard :title="label" :subtitle="description" :icon="icon" :tone="tone">
+  <SectionCard :title="label"  :icon="icon" :tone="tone">
     <template #header-extra>
       <StatusBadge :label="verdictLabel" :tone="verdictTone" :icon="verdictIcon" />
     </template>

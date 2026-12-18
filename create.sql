@@ -1,16 +1,6 @@
--- Vinany : création complète de la base et des tables (PostgreSQL).
--- Reproduit la structure réelle de la base "facebook" (vérifiée colonne par colonne).
--- Tout est défini dans les CREATE TABLE : id en première colonne, valeurs par défaut et unicité en ligne.
---
--- Utilisation :  psql -h localhost -p 5433 -U postgres -f schema.sql
---   (la première commande échoue sans gravité si la base "facebook" existe déjà)
+CREATE DATABASE vinany;
+\c vinany;
 
-CREATE DATABASE facebook;
-\connect facebook
-
--- ---------------------------------------------------------------------------
--- Données brutes : une ligne par post, valeurs lisibles (avant encodage)
--- ---------------------------------------------------------------------------
 CREATE TABLE donnees_facebook_brutes (
     id                        SERIAL PRIMARY KEY,
     longueur_message          INTEGER,
@@ -38,9 +28,6 @@ CREATE TABLE donnees_facebook_brutes (
     CONSTRAINT ux_brutes_fb_post_id UNIQUE (fb_post_id)
 );
 
--- ---------------------------------------------------------------------------
--- Données encodées : variables numériques pour Weka + classes
--- ---------------------------------------------------------------------------
 CREATE TABLE donnees_facebook_encoded (
     id                        SERIAL PRIMARY KEY,
     longueur_message          DOUBLE PRECISION,
@@ -80,9 +67,6 @@ CREATE TABLE donnees_facebook_encoded (
     CONSTRAINT ux_encoded_fb_post_id UNIQUE (fb_post_id)
 );
 
--- ---------------------------------------------------------------------------
--- Modèles entraînés (sérialisés par Weka)
--- ---------------------------------------------------------------------------
 CREATE TABLE modeles_classification_facebook (
     id                SERIAL PRIMARY KEY,
     nom_modele        VARCHAR(255),
