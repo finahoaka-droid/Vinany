@@ -24,6 +24,14 @@ public interface PageService {
      */
     PageActive ouvrirPourCollecte(UUID compteId, String fbPageId, String jeton, boolean enregistrer);
 
+    /**
+     * Enregistre une page accordée dans Facebook, ou remplace son jeton. Tous les droits de lecture sont exigés :
+     * en cas de refus, l'ancien jeton reste en place.
+     *
+     * @param aReconnecter page dont l'utilisateur a demandé la reconnexion, ou null pour un ajout
+     */
+    PageInfo enregistrerViaFacebook(UUID compteId, String fbPageId, String jeton, UUID aReconnecter);
+
     PageInfo renommer(UUID compteId, UUID pageId, String alias);
 
     /** Enregistre ou remplace le jeton, seulement s'il appartient à cette page. */

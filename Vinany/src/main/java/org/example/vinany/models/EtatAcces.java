@@ -9,7 +9,9 @@ import lombok.Getter;
 @Table(name = "etat_acces")
 public class EtatAcces {
 
-	/** Identité confirmée. Droits et échéance ne sont pas vérifiables sans l'application Meta émettrice. */
+	/** Identité et droits confirmés par Meta. */
+	public static final String VALIDE = "VALIDE";
+	/** Identité confirmée. Meta ne permet pas de vérifier les droits et l'échéance de ce jeton. */
 	public static final String PARTIEL = "PARTIEL";
 	public static final String EXPIRE = "EXPIRE";
 	public static final String REVOQUE = "REVOQUE";

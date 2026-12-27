@@ -5,6 +5,7 @@ import org.example.vinany.dto.AccesInfo;
 import org.example.vinany.dto.InscriptionRequest;
 import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.PageInfo;
+import org.example.vinany.dto.PermissionInfo;
 import org.example.vinany.exception.CompteException;
 import org.example.vinany.exception.ResourceNotFoundException;
 import org.example.vinany.models.AccesFacebook;
@@ -18,6 +19,7 @@ import org.example.vinany.repositories.ConfigurationFacebookRepository;
 import org.example.vinany.repositories.DonneesFacebookBruteRepository;
 import org.example.vinany.repositories.EtatAccesRepository;
 import org.example.vinany.repositories.ModelesClassificationFacebookRepository;
+import org.example.vinany.repositories.PermissionMetaRepository;
 import org.example.vinany.repositories.RattachementPageRepository;
 import org.example.vinany.repositories.TypeRattachementRepository;
 import org.example.vinany.repositories.UtilisateurRepository;
@@ -34,8 +36,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Les appels à Meta se font toujours hors transaction, pour ne pas garder de verrou pendant l'attente. */
 @Slf4j
@@ -46,6 +51,7 @@ public class DefaultPageService implements PageService {
     private final AccesFacebookRepository acces;
     private final TypeRattachementRepository types;
     private final EtatAccesRepository etats;
+    private final PermissionMetaRepository permissions;
     private final ConfigurationFacebookRepository anciennesConfigurations;
     private final UtilisateurRepository utilisateurs;
     private final DonneesFacebookBruteRepository brutes;
@@ -54,12 +60,14 @@ public class DefaultPageService implements PageService {
     private final FichiersPage fichiers;
     private final ChiffrementJetons chiffrement;
     private final FacebookGraphApiService graphApi;
+    private final ConnexionMeta connexionMeta;
     private final TransactionTemplate transaction;
 
     public DefaultPageService(RattachementPageRepository pages,
                               AccesFacebookRepository acces,
                               TypeRattachementRepository types,
                               EtatAccesRepository etats,
+                              PermissionMetaRepository permissions,
                               ConfigurationFacebookRepository anciennesConfigurations,
                               UtilisateurRepository utilisateurs,
                               DonneesFacebookBruteRepository brutes,
@@ -68,11 +76,13 @@ public class DefaultPageService implements PageService {
                               FichiersPage fichiers,
                               ChiffrementJetons chiffrement,
                               FacebookGraphApiService graphApi,
+                              ConnexionMeta connexionMeta,
                               PlatformTransactionManager transactions) {
         this.pages = pages;
         this.acces = acces;
         this.types = types;
         this.etats = etats;
+        this.permissions = permissions;
         this.anciennesConfigurations = anciennesConfigurations;
         this.utilisateurs = utilisateurs;
         this.brutes = brutes;
@@ -81,6 +91,7 @@ public class DefaultPageService implements PageService {
         this.fichiers = fichiers;
         this.chiffrement = chiffrement;
         this.graphApi = graphApi;
+        this.connexionMeta = connexionMeta;
         this.transaction = new TransactionTemplate(transactions);
     }
 
@@ -102,7 +113,9 @@ public class DefaultPageService implements PageService {
         if (TypeRattachement.ENREGISTREE.equals(pages.typeDeLaPage(compteId, fbPageId).orElse(null))) {
             throw dejaEnregistree();
         }
-        String nom = exigerJetonDeLaPage(new AccesPage(fbPageId, jeton));
+        AccesPage acces = new AccesPage(fbPageId, jeton);
+        String nom = exigerJetonDeLaPage(acces);
+        DiagnosticJeton diagnostic = diagnosticPossible(acces);
         return transaction.execute(t -> {
             RattachementPage page = pages.verrouillerPage(compteId, fbPageId).orElse(null);
             if (page == null) {
@@ -110,8 +123,24 @@ public class DefaultPageService implements PageService {
             } else if (TypeRattachement.ENREGISTREE.equals(page.getTypeCode())) {
                 throw dejaEnregistree();
             }
-            conserverJeton(page, nom, jeton);
+            conserverJeton(page, nom, jeton, diagnostic);
             log.info("Page ajoutée : {}", page.getId());
+            return decrire(page);
+        });
+    }
+
+    @Override
+    public PageInfo enregistrerViaFacebook(UUID compteId, String fbPageId, String jeton, UUID aReconnecter) {
+        chiffrement.exigerDisponible();
+        AccesPage acces = new AccesPage(fbPageId, jeton);
+        String nom = exigerJetonDeLaPage(acces);
+        DiagnosticJeton diagnostic = exigerDiagnosticComplet(acces);
+        return transaction.execute(t -> {
+            RattachementPage page = pages.verrouillerPage(compteId, fbPageId).orElse(null);
+            if (aReconnecter != null && (page == null || !page.getId().equals(aReconnecter))) throw introuvable();
+            if (page == null) page = creer(compteId, fbPageId);
+            conserverJeton(page, nom, jeton, diagnostic);
+            log.info("Page enregistrée via Facebook : {}", page.getId());
             return decrire(page);
         });
     }
@@ -119,12 +148,14 @@ public class DefaultPageService implements PageService {
     @Override
     public PageActive ouvrirPourCollecte(UUID compteId, String fbPageId, String jeton, boolean enregistrer) {
         if (enregistrer) chiffrement.exigerDisponible();
-        String nom = exigerJetonDeLaPage(new AccesPage(fbPageId, jeton));
+        AccesPage acces = new AccesPage(fbPageId, jeton);
+        String nom = exigerJetonDeLaPage(acces);
+        DiagnosticJeton diagnostic = enregistrer ? diagnosticPossible(acces) : DiagnosticJeton.ABSENT;
         return transaction.execute(t -> {
             RattachementPage page = pages.verrouillerPage(compteId, fbPageId)
                     .orElseGet(() -> creer(compteId, fbPageId));
             if (enregistrer) {
-                conserverJeton(page, nom, jeton);
+                conserverJeton(page, nom, jeton, diagnostic);
             } else if (nom != null) {
                 page.setNomOfficiel(nom);
             }
@@ -157,10 +188,12 @@ public class DefaultPageService implements PageService {
     public PageInfo enregistrerJeton(UUID compteId, UUID pageId, String jeton) {
         chiffrement.exigerDisponible();
         String fbPageId = pages.fbPageId(pageId, compteId).orElseThrow(DefaultPageService::introuvable);
-        String nom = exigerJetonDeLaPage(new AccesPage(fbPageId, jeton));
+        AccesPage acces = new AccesPage(fbPageId, jeton);
+        String nom = exigerJetonDeLaPage(acces);
+        DiagnosticJeton diagnostic = diagnosticPossible(acces);
         return transaction.execute(t -> {
             RattachementPage page = verrouiller(compteId, pageId);
-            conserverJeton(page, nom, jeton);
+            conserverJeton(page, nom, jeton, diagnostic);
             log.info("Jeton enregistré : page {}", pageId);
             return decrire(page);
         });
@@ -182,17 +215,27 @@ public class DefaultPageService implements PageService {
         String fbPageId = pages.fbPageId(pageId, compteId).orElseThrow(DefaultPageService::introuvable);
         AccesFacebook enregistre = acces.findById(pageId).orElseThrow(DefaultPageService::jetonRequis);
         byte[] nonce = enregistre.getNonce();
-        Verification v = graphApi.verifier(new AccesPage(fbPageId, dechiffrer(enregistre)));
+        AccesPage controle = new AccesPage(fbPageId, dechiffrer(enregistre));
+        Verification v = graphApi.verifier(controle);
+        DiagnosticJeton diagnostic = v.verdict() == Verdict.VALIDE ? diagnosticComplet(controle) : DiagnosticJeton.ABSENT;
         String etat = switch (v.verdict()) {
-            case VALIDE -> EtatAcces.PARTIEL;
+            case VALIDE -> etat(diagnostic);
             case EXPIRE -> EtatAcces.EXPIRE;
             case DROIT_MANQUANT -> EtatAcces.DROIT_MANQUANT;
             case REVOQUE, AUTRE_PAGE -> EtatAcces.REVOQUE;
-            case INDISPONIBLE -> throw new CompteException(HttpStatus.SERVICE_UNAVAILABLE, "META_INDISPONIBLE",
-                    "Contrôle incomplet : Meta n'a pas pu répondre. L'état précédent est conservé.");
+            case INDISPONIBLE -> throw controleIncomplet();
         };
         return transaction.execute(t -> {
-            acces.noterControle(pageId, nonce, etat, v.codeErreur(), OffsetDateTime.now());
+            verrouiller(compteId, pageId);
+            // Un refus garde les dernières échéances connues : elles expliquent souvent ce refus.
+            if (acces.noterControle(pageId, nonce, etat, v.codeErreur(), OffsetDateTime.now()) == 1
+                    && v.verdict() == Verdict.VALIDE) {
+                acces.noterDiagnostic(pageId, diagnostic.application(),
+                        diagnostic.emission(),
+                        diagnostic.expiration(),
+                        diagnostic.finDonnees());
+                noterDroits(pageId, diagnostic);
+            }
             RattachementPage page = verrouiller(compteId, pageId);
             if (v.verdict() == Verdict.VALIDE && v.nom() != null) page.setNomOfficiel(v.nom());
             return decrire(page);
@@ -237,11 +280,13 @@ public class DefaultPageService implements PageService {
         if (pages.typeDeLaPage(compteId, fbPageId).isEmpty()) {
             throw new ResourceNotFoundException("La page de l'ancienne configuration n'est pas rattachée à ce compte.");
         }
-        String nom = exigerJetonDeLaPage(new AccesPage(fbPageId, jeton));
+        AccesPage acces = new AccesPage(fbPageId, jeton);
+        String nom = exigerJetonDeLaPage(acces);
+        DiagnosticJeton diagnostic = diagnosticPossible(acces);
         return transaction.execute(t -> {
             RattachementPage page = pages.verrouillerPage(compteId, fbPageId)
                     .orElseThrow(DefaultPageService::introuvable);
-            conserverJeton(page, nom, jeton);
+            conserverJeton(page, nom, jeton, diagnostic);
             anciennesConfigurations.deleteById(ConfigurationFacebook.ID_UNIQUE);
             log.info("Ancien jeton repris : page {}", page.getId());
             return page.getNomOfficiel();
@@ -263,7 +308,7 @@ public class DefaultPageService implements PageService {
     }
 
     /** Remplace le jeton d'une page verrouillée, après l'accord de Meta. */
-    private void conserverJeton(RattachementPage page, String nom, String jeton) {
+    private void conserverJeton(RattachementPage page, String nom, String jeton, DiagnosticJeton diagnostic) {
         if (nom != null) page.setNomOfficiel(nom);
         page.setTypeCode(TypeRattachement.ENREGISTREE);
         ChiffrementJetons.JetonChiffre chiffre = chiffrement.chiffrer(jeton, page.getId());
@@ -272,13 +317,64 @@ public class DefaultPageService implements PageService {
         a.setJetonChiffre(chiffre.contenu());
         a.setNonce(chiffre.nonce());
         a.setVersionCle(chiffre.versionCle());
-        a.setEtatCode(EtatAcces.PARTIEL);
+        a.setEtatCode(etat(diagnostic));
         a.setCodeErreur(null);
-        a.setDateExpiration(null);
         a.setDateControle(OffsetDateTime.now());
+        a.setApplicationMeta(diagnostic.application());
+        a.setDateEmission(diagnostic.emission());
+        a.setDateExpiration(diagnostic.expiration());
+        a.setDateFinDonnees(diagnostic.finDonnees());
         acces.saveAndFlush(a);
-        acces.supprimerPermissions(page.getId());
+        noterDroits(page.getId(), diagnostic);
         effacerAncienJeton(page);
+    }
+
+    private void noterDroits(UUID pageId, DiagnosticJeton diagnostic) {
+        acces.supprimerPermissions(pageId);
+        if (!diagnostic.droits().isEmpty()) {
+            acces.ajouterPermissions(pageId, diagnostic.droits());
+        }
+    }
+
+    /** Sans diagnostic, seule l'identité de la page est confirmée. */
+    private static String etat(DiagnosticJeton d) {
+        if (d.estAbsent()) return EtatAcces.PARTIEL;
+        if (!d.valide()) return EtatAcces.REVOQUE;
+        return d.droits().containsAll(ConnexionMeta.PERMISSIONS_COLLECTE) ? EtatAcces.VALIDE : EtatAcces.DROIT_MANQUANT;
+    }
+
+    /** Une panne n'empêche pas d'enregistrer un jeton dont l'identité est confirmée. */
+    private DiagnosticJeton diagnosticPossible(AccesPage acces) {
+        try {
+            return connexionMeta.diagnostiquer(acces);
+        } catch (RefusMeta e) {
+            return DiagnosticJeton.ABSENT;
+        }
+    }
+
+    private DiagnosticJeton diagnosticComplet(AccesPage acces) {
+        try {
+            return connexionMeta.diagnostiquer(acces);
+        } catch (RefusMeta e) {
+            throw controleIncomplet();
+        }
+    }
+
+    /** Un jeton obtenu via Facebook remplace l'ancien seulement si tous les droits de lecture sont là. */
+    private DiagnosticJeton exigerDiagnosticComplet(AccesPage acces) {
+        DiagnosticJeton d = diagnosticComplet(acces);
+        if (!d.valide() || !connexionMeta.estDeLApplication(d)) {
+            throw jetonRefuse("JETON_REFUSE", "Meta n'a pas confirmé l'accès à cette page. Recommencez l'autorisation.");
+        }
+        Set<String> manquants = new HashSet<>(ConnexionMeta.PERMISSIONS_COLLECTE);
+        manquants.removeAll(d.droits());
+        if (!manquants.isEmpty()) {
+            throw jetonRefuse("JETON_SANS_DROIT", "Droit manquant pour cette page : "
+                    + permissions.findAllByOrderByOrdre().stream().filter(p -> manquants.contains(p.getCode()))
+                    .map(p -> p.getLibelle().toLowerCase()).collect(Collectors.joining(", "))
+                    + ". Recommencez l'autorisation et accordez-le.");
+        }
+        return d;
     }
 
     /** L'ancienne version gardait en clair le jeton de la page reprise. Seule cette page peut l'effacer. */
@@ -346,11 +442,18 @@ public class DefaultPageService implements PageService {
         AccesInfo etat = acces.findById(p.getId()).map(a -> new AccesInfo(
                 a.getEtatCode(),
                 etats.findById(a.getEtatCode()).map(EtatAcces::getLibelle).orElse(a.getEtatCode()),
-                a.getDateControle(), a.getDateExpiration())).orElse(null);
+                a.getDateControle(), a.getDateExpiration(), a.getDateFinDonnees(), a.getDateEmission(),
+                a.getApplicationMeta(), a.getApplicationMeta() == null ? List.of() : droits(p.getId()))).orElse(null);
         return new PageInfo(p.getId(), p.getFbPageId(), p.getNomOfficiel(), p.getAlias(), p.getTypeCode(),
                 types.findById(p.getTypeCode()).map(TypeRattachement::getLibelle).orElse(p.getTypeCode()),
                 p.getDateCreation(), p.getDateDerniereUtilisation(),
                 brutes.countByRattachementId(p.getId()), modeles.countByRattachementId(p.getId()), etat);
+    }
+
+    private List<PermissionInfo> droits(UUID pageId) {
+        List<String> accordes = acces.permissions(pageId);
+        return permissions.findAllByOrderByOrdre().stream()
+                .map(p -> new PermissionInfo(p.getCode(), p.getLibelle(), accordes.contains(p.getCode()))).toList();
     }
 
     private RattachementPage verrouiller(UUID compteId, UUID pageId) {
@@ -359,6 +462,11 @@ public class DefaultPageService implements PageService {
 
     private static CompteException introuvable() {
         return new CompteException(HttpStatus.NOT_FOUND, "PAGE_INTROUVABLE", "Cette page est introuvable.");
+    }
+
+    private static CompteException controleIncomplet() {
+        return new CompteException(HttpStatus.SERVICE_UNAVAILABLE, "META_INDISPONIBLE",
+                "Contrôle incomplet : Meta n'a pas pu répondre. L'état précédent est conservé.");
     }
 
     private static CompteException dejaEnregistree() {
