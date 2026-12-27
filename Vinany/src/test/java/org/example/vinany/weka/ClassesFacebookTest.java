@@ -59,4 +59,20 @@ class ClassesFacebookTest {
             assertEquals(ClassesFacebook.NON_APPLICABLE, e.getReactionsClasse());
         }
     }
+
+    @Test
+    void lesTranchesEnregistreesRedonnentLesMemesClasses() {
+        for (double seuil : new double[]{0, 1, 16.5}) {
+            for (double v = 0; v < 40; v++) {
+                assertEquals(FacebookEncoder.classifierReactions(v, seuil),
+                        FacebookEncoder.classerSelonTranches(v, FacebookEncoder.decrireReactions(seuil)));
+            }
+        }
+        for (List<Long> seuils : List.of(List.<Long>of(), List.of(1L), List.of(1L, 2L), List.of(10L, 25L))) {
+            for (double v = 0; v < 40; v++) {
+                assertEquals(FacebookEncoder.classifierVues(v, seuils),
+                        FacebookEncoder.classerSelonTranches(v, FacebookEncoder.decrireVues(seuils)));
+            }
+        }
+    }
 }
