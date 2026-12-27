@@ -21,7 +21,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         disabledReason = "DB_TEST_URL doit désigner une base dont le nom contient « test »")
 class ComptesIntegrationTest {
 
-    private static final String MDP = "phrase-de-passe-1";
+    private static final String MDP = Navigateur.MDP;
     private static final String COLONNES = "/api/config/columns/donneesFacebookBrute/list";
 
     @Autowired MockMvc mvc;
@@ -62,44 +61,24 @@ class ComptesIntegrationTest {
     @AfterEach
     void nettoyer() {
         sql.update("DELETE FROM preference_colonnes WHERE utilisateur_id IN (SELECT id FROM utilisateur WHERE identifiant LIKE 'it-%')");
-        sql.update("DELETE FROM rattachement_page WHERE utilisateur_id IN (SELECT id FROM utilisateur WHERE identifiant LIKE 'it-%')");
+        effacerLesPages();
         sql.update("DELETE FROM utilisateur WHERE identifiant LIKE 'it-%'");
     }
 
-    /** Navigateur simulé : garde sa session et demande un jeton CSRF avant chaque écriture. */
-    private class Navigateur {
-        MockHttpSession session = new MockHttpSession();
-
-        ResultActions lire(String url) throws Exception {
-            return garder(mvc.perform(get(url).session(session)));
-        }
-
-        ResultActions ecrire(HttpMethod methode, String url, Object corps) throws Exception {
-            JsonNode csrf = json.readTree(lire("/auth/csrf").andReturn().getResponse().getContentAsString());
-            MockHttpServletRequestBuilder r = request(methode, url).session(session)
-                    .header(csrf.get("enTete").asText(), csrf.get("jeton").asText());
-            if (corps != null) r.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(corps));
-            return garder(mvc.perform(r));
-        }
-
-        ResultActions inscrire(String identifiant) throws Exception {
-            return ecrire(HttpMethod.POST, "/auth/inscription", Map.of("identifiant", identifiant, "motDePasse", MDP));
-        }
-
-        ResultActions connecter(String identifiant, String motDePasse) throws Exception {
-            return ecrire(HttpMethod.POST, "/auth/connexion", Map.of("identifiant", identifiant, "motDePasse", motDePasse));
-        }
-
-        private ResultActions garder(ResultActions r) {
-            MockHttpSession suivante = (MockHttpSession) r.andReturn().getRequest().getSession(false);
-            session = suivante == null || suivante.isInvalid() ? new MockHttpSession() : suivante;
-            return r;
-        }
-    }
-
+    /** Page reprise, comme après 03_reprise_controlee.sql. */
     private void rattacherUnePage(String identifiant) {
         sql.update("INSERT INTO rattachement_page (utilisateur_id, fb_page_id, type_code) "
                 + "SELECT id, '1', 'NON_ENREGISTREE' FROM utilisateur WHERE identifiant = ?", identifiant);
+        sql.update("INSERT INTO execution (rattachement_id, type_code, etat_code, date_debut, date_fin) "
+                + "SELECT r.id, 'REPRISE', 'TERMINE', now(), now() FROM rattachement_page r "
+                + "JOIN utilisateur u ON u.id = r.utilisateur_id WHERE u.identifiant = ?", identifiant);
+    }
+
+    private void effacerLesPages() {
+        String pages = "(SELECT r.id FROM rattachement_page r JOIN utilisateur u ON u.id = r.utilisateur_id "
+                + "WHERE u.identifiant LIKE 'it-%')";
+        sql.update("DELETE FROM execution WHERE rattachement_id IN " + pages);
+        sql.update("DELETE FROM rattachement_page WHERE id IN " + pages);
     }
 
     @ParameterizedTest
@@ -111,7 +90,9 @@ class ComptesIntegrationTest {
             "GET,/modelesclassificationfacebooks/1", "GET,/api/config/columns/donneesFacebookBrute/list",
             "GET,/adresse-inconnue",
             "POST,/collecte/lancer", "POST,/collecte/lancer-async", "POST,/collecte/reinitialiser",
-            "PUT,/configuration/facebook", "POST,/entrainement/lancer", "POST,/simulation/predire",
+            "PUT,/configuration/facebook", "GET,/pages", "POST,/pages",
+            "GET,/pages/00000000-0000-0000-0000-000000000000", "DELETE,/pages/00000000-0000-0000-0000-000000000000",
+            "PUT,/pages/00000000-0000-0000-0000-000000000000/acces", "POST,/entrainement/lancer", "POST,/simulation/predire",
             "POST,/simulation/simuler", "POST,/recommandation", "POST,/recommandation/recommander",
             "POST,/recommandation/suggerer", "POST,/donneesfacebookbrutes/export/csv",
             "POST,/donneesfacebookencodeds/export/csv", "POST,/modelesclassificationfacebooks/export/csv",
@@ -119,7 +100,7 @@ class ComptesIntegrationTest {
             "POST,/auth/mot-de-passe", "DELETE,/auth/moi"
     })
     void refuseTouteRouteSansSession(String methode, String url) throws Exception {
-        Navigateur visiteur = new Navigateur();
+        Navigateur visiteur = new Navigateur(mvc, json);
         ResultActions r = "GET".equals(methode) ? visiteur.lire(url)
                 : visiteur.ecrire(HttpMethod.valueOf(methode), url, Map.of());
         r.andExpect(status().isUnauthorized()).andExpect(jsonPath("$.errors.code").value("SESSION_REQUISE"));
@@ -127,11 +108,10 @@ class ComptesIntegrationTest {
 
     @Test
     void inscritConnecteEtDeconnecte() throws Exception {
-        Navigateur n = new Navigateur();
+        Navigateur n = new Navigateur(mvc, json);
         MvcResult r = n.inscrire("  " + alice.toUpperCase() + " ").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.identifiant").value(alice))
-                .andExpect(jsonPath("$.motDePasseAChanger").value(false))
-                .andExpect(jsonPath("$.accesDonnees").value(false)).andReturn();
+                .andExpect(jsonPath("$.motDePasseAChanger").value(false)).andReturn();
         assertThat(r.getResponse().getContentAsString()).doesNotContain(MDP).doesNotContain("argon2");
         assertThat(sql.queryForObject("SELECT empreinte_mot_de_passe FROM utilisateur WHERE identifiant = ?",
                 String.class, alice)).startsWith("$argon2id$");
@@ -150,10 +130,10 @@ class ComptesIntegrationTest {
 
     @Test
     void refuseUnDoublonEtDesChampsNonConformes() throws Exception {
-        new Navigateur().inscrire(alice).andExpect(status().isCreated());
-        new Navigateur().inscrire(alice).andExpect(status().isConflict())
+        new Navigateur(mvc, json).inscrire(alice).andExpect(status().isCreated());
+        new Navigateur(mvc, json).inscrire(alice).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errors.code").value("IDENTIFIANT_DEJA_UTILISE"));
-        MvcResult r = new Navigateur().ecrire(HttpMethod.POST, "/auth/inscription",
+        MvcResult r = new Navigateur(mvc, json).ecrire(HttpMethod.POST, "/auth/inscription",
                         Map.of("identifiant", "a b", "motDePasse", "trop-court"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.identifiant").exists())
@@ -163,9 +143,9 @@ class ComptesIntegrationTest {
 
     @Test
     void donneLaMemeReponsePourUnCompteInconnuEtUnMauvaisMotDePasse() throws Exception {
-        new Navigateur().inscrire(alice);
+        new Navigateur(mvc, json).inscrire(alice);
         for (String identifiant : new String[]{alice, bruno}) {
-            new Navigateur().connecter(identifiant, "mauvais-mot-de-passe").andExpect(status().isUnauthorized())
+            new Navigateur(mvc, json).connecter(identifiant, "mauvais-mot-de-passe").andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.errors.code").value("IDENTIFIANTS_INVALIDES"))
                     .andExpect(jsonPath("$.message").value("Identifiant ou mot de passe incorrect."));
         }
@@ -173,9 +153,9 @@ class ComptesIntegrationTest {
 
     @Test
     void temporiseApresCinqEchecs() throws Exception {
-        new Navigateur().inscrire(alice);
-        for (int i = 0; i < 5; i++) new Navigateur().connecter(alice, "mauvais").andExpect(status().isUnauthorized());
-        new Navigateur().connecter(alice, MDP).andExpect(status().isTooManyRequests());
+        new Navigateur(mvc, json).inscrire(alice);
+        for (int i = 0; i < 5; i++) new Navigateur(mvc, json).connecter(alice, "mauvais").andExpect(status().isUnauthorized());
+        new Navigateur(mvc, json).connecter(alice, MDP).andExpect(status().isTooManyRequests());
     }
 
     @Test
@@ -183,7 +163,7 @@ class ComptesIntegrationTest {
         mvc.perform(post("/auth/inscription").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("identifiant", alice, "motDePasse", MDP))))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.errors.code").value("CSRF_INVALIDE"));
-        Navigateur n = new Navigateur();
+        Navigateur n = new Navigateur(mvc, json);
         JsonNode ancien = json.readTree(n.lire("/auth/csrf").andReturn().getResponse().getContentAsString());
         n.inscrire(alice);
         mvc.perform(post("/auth/deconnexion").session(n.session)
@@ -193,9 +173,9 @@ class ComptesIntegrationTest {
 
     @Test
     void changeLeMotDePasseEtFermeLesAutresSessions() throws Exception {
-        Navigateur poste = new Navigateur();
+        Navigateur poste = new Navigateur(mvc, json);
         poste.inscrire(alice);
-        Navigateur autre = new Navigateur();
+        Navigateur autre = new Navigateur(mvc, json);
         autre.connecter(alice, MDP).andExpect(status().isOk());
 
         poste.ecrire(HttpMethod.POST, "/auth/mot-de-passe",
@@ -208,48 +188,47 @@ class ComptesIntegrationTest {
                 Map.of("ancienMotDePasse", MDP, "nouveauMotDePasse", "phrase-de-passe-2")).andExpect(status().isOk());
         poste.lire("/auth/moi").andExpect(status().isOk());
         autre.lire("/auth/moi").andExpect(status().isUnauthorized());
-        new Navigateur().connecter(alice, MDP).andExpect(status().isUnauthorized());
-        new Navigateur().connecter(alice, "phrase-de-passe-2").andExpect(status().isOk());
+        new Navigateur(mvc, json).connecter(alice, MDP).andExpect(status().isUnauthorized());
+        new Navigateur(mvc, json).connecter(alice, "phrase-de-passe-2").andExpect(status().isOk());
     }
 
     @Test
     void imposeLeRemplacementApresReinitialisation() throws Exception {
-        Navigateur ouvert = new Navigateur();
+        Navigateur ouvert = new Navigateur(mvc, json);
         ouvert.inscrire(alice);
         rattacherUnePage(alice);
         String provisoire = comptes.reinitialiserMotDePasse(alice);
         ouvert.lire("/auth/moi").andExpect(status().isUnauthorized());
 
-        Navigateur n = new Navigateur();
+        Navigateur n = new Navigateur(mvc, json);
         n.connecter(alice, provisoire).andExpect(status().isOk())
-                .andExpect(jsonPath("$.motDePasseAChanger").value(true))
-                .andExpect(jsonPath("$.accesDonnees").value(false));
-        for (String url : new String[]{"/collecte/progression", COLONNES, "/v3/api-docs"}) {
+                .andExpect(jsonPath("$.motDePasseAChanger").value(true));
+        for (String url : new String[]{"/collecte/progression", "/pages", "/pages/" + UUID.randomUUID(), COLONNES, "/v3/api-docs"}) {
             n.lire(url).andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.errors.code").value("MOT_DE_PASSE_A_CHANGER"));
         }
         n.ecrire(HttpMethod.POST, "/auth/mot-de-passe",
                         Map.of("ancienMotDePasse", provisoire, "nouveauMotDePasse", "phrase-de-passe-2"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.accesDonnees").value(true));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.motDePasseAChanger").value(false));
         n.lire("/collecte/progression").andExpect(status().isOk());
     }
 
     @Test
     void activeUnCompteReprisSansMotDePasse() throws Exception {
         sql.update("INSERT INTO utilisateur (identifiant, statut_code, mot_de_passe_a_changer) VALUES (?, 'DESACTIVE', TRUE)", alice);
-        new Navigateur().connecter(alice, MDP).andExpect(status().isUnauthorized());
-        new Navigateur().connecter(alice, comptes.reinitialiserMotDePasse(alice)).andExpect(status().isOk());
+        new Navigateur(mvc, json).connecter(alice, MDP).andExpect(status().isUnauthorized());
+        new Navigateur(mvc, json).connecter(alice, comptes.reinitialiserMotDePasse(alice)).andExpect(status().isOk());
         // Un compte désactivé volontairement le reste.
         sql.update("UPDATE utilisateur SET statut_code = 'DESACTIVE' WHERE identifiant = ?", alice);
-        new Navigateur().connecter(alice, comptes.reinitialiserMotDePasse(alice)).andExpect(status().isUnauthorized());
+        new Navigateur(mvc, json).connecter(alice, comptes.reinitialiserMotDePasse(alice)).andExpect(status().isUnauthorized());
     }
 
     @Test
     void reserveLesDonneesAuCompteQuiPossedeUnePage() throws Exception {
-        Navigateur a = new Navigateur();
+        Navigateur a = new Navigateur(mvc, json);
         a.inscrire(alice);
         rattacherUnePage(alice);
-        Navigateur b = new Navigateur();
+        Navigateur b = new Navigateur(mvc, json);
         b.inscrire(bruno);
         for (String url : new String[]{"/donneesfacebookbrutes", "/modelesclassificationfacebooks",
                 "/configuration/facebook", "/collecte/progression", "/entrainement/dernier-resultat"}) {
@@ -265,9 +244,9 @@ class ComptesIntegrationTest {
     @Test
     void regleLesColonnesParCompte() throws Exception {
         byte[] fichier = Files.readAllBytes(Path.of(fichierColonnes));
-        Navigateur a = new Navigateur();
+        Navigateur a = new Navigateur(mvc, json);
         a.inscrire(alice);
-        Navigateur b = new Navigateur();
+        Navigateur b = new Navigateur(mvc, json);
         b.inscrire(bruno);
         String parDefaut = json.readTree(b.lire(COLONNES).andReturn().getResponse().getContentAsString()).get("data").toString();
         assertThat(parDefaut).contains("longueurMessage");
@@ -293,13 +272,13 @@ class ComptesIntegrationTest {
 
     @Test
     void supprimeUnCompteSansPage() throws Exception {
-        Navigateur a = new Navigateur();
+        Navigateur a = new Navigateur(mvc, json);
         a.inscrire(alice);
         a.ecrire(HttpMethod.PUT, COLONNES, new String[]{"id"});
         a.ecrire(HttpMethod.DELETE, "/auth/moi", Map.of("motDePasse", "faux")).andExpect(status().isUnprocessableEntity());
         rattacherUnePage(alice);
         a.ecrire(HttpMethod.DELETE, "/auth/moi", Map.of("motDePasse", MDP)).andExpect(status().isConflict());
-        sql.update("DELETE FROM rattachement_page WHERE utilisateur_id = (SELECT id FROM utilisateur WHERE identifiant = ?)", alice);
+        effacerLesPages();
         a.ecrire(HttpMethod.DELETE, "/auth/moi", Map.of("motDePasse", MDP)).andExpect(status().isNoContent());
         a.lire("/auth/moi").andExpect(status().isUnauthorized());
         assertThat(sql.queryForObject("SELECT count(*) FROM utilisateur WHERE identifiant = ?", Integer.class, alice)).isZero();
