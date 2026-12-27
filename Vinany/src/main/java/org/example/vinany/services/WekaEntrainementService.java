@@ -2,12 +2,15 @@ package org.example.vinany.services;
 
 import org.example.vinany.dto.EntrainementResultat;
 import org.example.vinany.models.DonneesFacebookEncoded;
+import org.example.vinany.repositories.DonneesFacebookBruteRepository;
 import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
 import org.example.vinany.weka.ClassesFacebook;
 import org.example.vinany.weka.FacebookEncoder;
 import org.example.vinany.weka.ModelQuality;
 import org.example.vinany.weka.NiveauPage;
 import org.example.vinany.weka.PartageTemporel;
+import org.example.vinany.weka.StyleTexte;
+import org.example.vinany.weka.TextesProches;
 import org.example.vinany.weka.WekaFacebookClassification;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -19,7 +22,9 @@ import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -45,9 +50,12 @@ public class WekaEntrainementService {
     };
 
     private final DonneesFacebookEncodedRepository encodedRepo;
+    private final DonneesFacebookBruteRepository bruteRepo;
 
-    public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo) {
+    public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo,
+                                   DonneesFacebookBruteRepository bruteRepo) {
         this.encodedRepo = encodedRepo;
+        this.bruteRepo = bruteRepo;
     }
 
     // Credentials PostgreSQL pour le pipeline Weka
@@ -98,7 +106,7 @@ public class WekaEntrainementService {
             System.out.printf("[WekaEntrainement] Génération automatique du CSV %s depuis %d lignes en base...%n",
                     fichier, instancesDb.size());
             try {
-                genererCsvEncoded(instancesDb, fichier);
+                genererCsvEncoded(instancesDb, bruteRepo.textesParPublication(), fichier);
             } catch (Exception e) {
                 System.err.println("[WekaEntrainement] Attention, échec de la génération automatique du CSV : " + e.getMessage());
             }
@@ -255,7 +263,8 @@ public class WekaEntrainementService {
     // Génération automatique du CSV encodé à partir des entités de la BD
     // ------------------------------------------------------------------
 
-    public static void genererCsvEncoded(List<DonneesFacebookEncoded> instances, String cheminFichier) throws IOException {
+    public static void genererCsvEncoded(List<DonneesFacebookEncoded> instances, Map<String, String> textes,
+                                         String cheminFichier) throws IOException {
         if (instances == null || instances.isEmpty()) {
             return;
         }
@@ -279,13 +288,18 @@ public class WekaEntrainementService {
                     "ratio_image", "nb_photos_album", "duree_video", "longueur_titre_video",
                     "jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi",
                     "heure_publication", "jours_depuis_dernier_post", "nb_posts_7j", "nb_posts_30j"));
+            colonnes.addAll(List.of("reel", "sans_texte"));
+            colonnes.addAll(StyleTexte.COLONNES);
+            colonnes.add("sponsorisee");
             colonnes.addAll(NiveauPage.colonnes());
+            colonnes.addAll(TextesProches.colonnes());
             colonnes.addAll(List.of("rang_post", ModelQuality.ATTR_RESERVE,
                     "vues", "reactions", "commentaires",
                     "reactions_classe", "commentaires_classe", "vues_classe"));
             writer.println(String.join(",", colonnes));
 
             NiveauPage niveau = new NiveauPage(instances);
+            TextesProches proches = new TextesProches(instances, textes, niveau);
             LocalDateTime debutReserve = PartageTemporel.debutReserve(instances);
             int rang = 0;
             for (DonneesFacebookEncoded e : instances) {
@@ -322,7 +336,14 @@ public class WekaEntrainementService {
                 line.add(fmt(FacebookEncoder.encoderJoursDepuisDernierPost(e.getJoursDepuisDernierPost())));
                 line.add(fmt(e.getNbPosts7j()));
                 line.add(fmt(e.getNbPosts30j()));
+                for (Double v : Arrays.asList(e.getReel(), e.getSansTexte(), e.getNbEmojis(),
+                        e.getNbSautsLigne(), e.getNbExclamations(), e.getPartMajuscules(), e.getNbChiffres(),
+                        e.getSponsorisee())) {
+                    line.add(v == null ? "?" : String.valueOf(v)); // pas encore collecté : absent, jamais 0
+                }
                 niveau.a(e.getDatePublication()).variables(NiveauPage.type(e)).values()
+                        .forEach(v -> line.add(v.isNaN() ? "?" : String.valueOf(v)));
+                proches.a(e.getDatePublication(), e.getFbPostId() == null ? null : textes.get(e.getFbPostId())).values()
                         .forEach(v -> line.add(v.isNaN() ? "?" : String.valueOf(v)));
                 // Position chronologique (les lignes arrivent triées du plus ancien au plus récent).
                 line.add(String.valueOf(rang));

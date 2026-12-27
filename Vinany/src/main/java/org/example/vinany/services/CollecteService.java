@@ -141,6 +141,7 @@ public class CollecteService {
             try {
                 // Tout l'historique en ordre chronologique (et pas seulement cette collecte).
                 WekaEntrainementService.genererCsvEncoded(encodedRepo.findAllChronologique(),
+                        bruteRepo.textesParPublication(),
                         csvOutputDir + "/features_facebook_encoded.csv");
                 System.out.println("[CollecteService] CSV encodé Weka généré : " + csvOutputDir + "/features_facebook_encoded.csv");
             } catch (Exception e) {
@@ -240,7 +241,8 @@ public class CollecteService {
                 "contient_lien_externe","contient_emoji","contient_question",
                 "type_post","ratio_image","nb_photos_album","duree_video","longueur_titre_video",
                 "jour_semaine","heure_publication","jours_depuis_dernier_post",
-                "nb_posts_7j","nb_posts_30j","vues","reactions","commentaires","date_insertion");
+                "nb_posts_7j","nb_posts_30j","vues","reactions","commentaires","date_insertion",
+                "reel","vues_sponsorisees");
     }
 
     private static String bruteToCsvLine(DonneesFacebookBrute b) {
@@ -266,6 +268,8 @@ public class CollecteService {
         vals.add(csv(b.getReactions()));
         vals.add(csv(b.getCommentaires()));
         vals.add(csvStr(b.getDateInsertion() != null ? b.getDateInsertion().toString() : null));
+        vals.add(csv(b.getReel()));
+        vals.add(csv(b.getVuesSponsorisees()));
         return String.join(",", vals);
     }
 
@@ -278,7 +282,9 @@ public class CollecteService {
                 "jour_lundi","jour_mardi","jour_mercredi","jour_jeudi","jour_vendredi","jour_samedi",
                 "heure_publication","jours_depuis_dernier_post","nb_posts_7j","nb_posts_30j",
                 "vues","reactions","commentaires",
-                "reactions_classe","commentaires_classe","vues_classe","date_insertion");
+                "reactions_classe","commentaires_classe","vues_classe","date_insertion",
+                "reel","sans_texte","nb_emojis","nb_sauts_ligne","nb_exclamations","part_majuscules","nb_chiffres",
+                "sponsorisee");
     }
 
     private static String encodedToCsvLine(DonneesFacebookEncoded e) {
@@ -316,6 +322,14 @@ public class CollecteService {
         vals.add(csvStr(e.getCommentairesClasse()));
         vals.add(csvStr(e.getVuesClasse()));
         vals.add(csvStr(e.getDateInsertion() != null ? e.getDateInsertion().toString() : null));
+        vals.add(csv(e.getReel()));
+        vals.add(csv(e.getSansTexte()));
+        vals.add(csv(e.getNbEmojis()));
+        vals.add(csv(e.getNbSautsLigne()));
+        vals.add(csv(e.getNbExclamations()));
+        vals.add(csv(e.getPartMajuscules()));
+        vals.add(csv(e.getNbChiffres()));
+        vals.add(csv(e.getSponsorisee()));
         return String.join(",", vals);
     }
 
