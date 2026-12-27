@@ -15,8 +15,8 @@ Projet réalisé pendant un stage chez Akademia Fanamby (août à décembre 2026
 | Page | Ce qu'elle fait |
 |---|---|
 | Collecte | Connecte la page Facebook (identifiant et token de Page, vérifiés auprès de Meta), collecte les publications sur une période, les encode et les enregistre dans PostgreSQL et dans deux fichiers CSV |
-| Entraînement | Entraîne un modèle par cible (réactions, commentaires, vues), choisit le meilleur algorithme, le compare à une référence naïve et indique s'il est fiable |
-| Prédiction | Prédit la tranche de chaque cible pour une publication décrite dans un formulaire, avec un pourcentage de confiance |
+| Entraînement | Entraîne un modèle par cible (réactions, commentaires, vues), choisit le meilleur algorithme, le compare à une référence naïve, le mesure sur les trois derniers mois et indique s'il est fiable, à confirmer ou non fiable |
+| Prédiction | Prédit la tranche de chaque cible pour une publication décrite dans un formulaire, à partir de son texte et de son format, avec la probabilité et le niveau de confiance |
 | Recommandation | Mode « Recommander » : profils des publications qui atteignent les classes visées. Mode « Suggérer » : améliorations proposées pour un brouillon |
 | Données | Listes des données brutes, des données encodées et des modèles, avec filtres, pagination et export CSV |
  
@@ -54,6 +54,10 @@ Créer la base `vinany` et ses tables avec `create.sql` (par exemple depuis
 pgAdmin : exécuter `CREATE DATABASE vinany;`, puis se connecter à la base
 `vinany` et exécuter les `CREATE TABLE`).
  
+Sur une base déjà installée, exécuter à la place les migrations de `Vinany/sql/`,
+dans l'ordre des dates. La dernière est
+`migration_2026-12-28_texte_reel_sponsorisee.sql`.
+
 Le schéma n'est pas généré par Hibernate (`ddl-auto: none`). Les tables sont :
  
 | Table | Contenu |
@@ -124,6 +128,10 @@ L'interface est sur `http://localhost:5173`. Elle appelle l'API sur
 Pour renouveler un token expiré ou changer de page, il suffit de saisir les
 nouvelles valeurs dans le même bloc de la page Collecte.
  
+Les classes faible, moyen et élevé situent une publication par rapport au niveau
+récent de la page. Leur calcul, le test final et la mise à niveau d'une ancienne
+installation sont décrits dans [changements_modeles.md](changements_modeles.md).
+
 ## Principales routes de l'API
  
 | Méthode | Route | Rôle |
