@@ -24,6 +24,9 @@ CREATE TABLE donnees_facebook_brutes (
     date_insertion            TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fb_post_id                VARCHAR(64),
     date_publication          TIMESTAMP,
+    message                   TEXT,
+    reel                      BOOLEAN,
+    vues_sponsorisees         DOUBLE PRECISION,
     CONSTRAINT ux_brutes_fb_post_id UNIQUE (fb_post_id)
 );
 
@@ -63,6 +66,14 @@ CREATE TABLE donnees_facebook_encoded (
     vues_classe               VARCHAR(50),
     fb_post_id                VARCHAR(64),
     date_publication          TIMESTAMP,
+    reel                      DOUBLE PRECISION,
+    sans_texte                DOUBLE PRECISION,
+    nb_emojis                 DOUBLE PRECISION,
+    nb_sauts_ligne            DOUBLE PRECISION,
+    nb_exclamations           DOUBLE PRECISION,
+    part_majuscules           DOUBLE PRECISION,
+    nb_chiffres               DOUBLE PRECISION,
+    sponsorisee               DOUBLE PRECISION,
     CONSTRAINT ux_encoded_fb_post_id UNIQUE (fb_post_id)
 );
 
