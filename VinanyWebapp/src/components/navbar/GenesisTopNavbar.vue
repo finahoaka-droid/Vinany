@@ -70,6 +70,7 @@
         >
           <GearIcon class="h-5 w-5" />
         </router-link>
+        <MenuCompte />
         <router-link
           to="/simulation"
           class="btn btn-primary hidden md:inline-flex"
@@ -144,6 +145,7 @@ import { useRoute } from 'vue-router'
 import navigations from '@/config/navigations.ts'
 import GearIcon from '@/components/icons/GearIcon.vue'
 import AppLogo from '@/components/AppLogo.vue'
+import MenuCompte from '@/components/compte/MenuCompte.vue'
 import LanguageSwitcherButton from '@/components/switcher/LanguageSwitcherButton.vue'
 
 interface NavItem {

@@ -395,6 +395,123 @@ const french = {
       },
     },
 
+    accueil: {
+      titre: 'Vos publications',
+      titreFin: 'entrent en jeu.',
+      texte:
+        "Vinany estime les réactions, les commentaires et les vues d'une publication Facebook avant sa mise en ligne, à partir de l'historique de votre page.",
+      etapes: 'Comment ça marche',
+      collecte: {
+        titre: 'Collecte',
+        texte: "Vinany lit les publications d'une page Facebook que vous gérez.",
+      },
+      entrainement: {
+        titre: 'Entraînement',
+        texte: 'Des modèles apprennent sur vos publications et indiquent s’ils sont fiables.',
+      },
+      prediction: {
+        titre: 'Prédiction',
+        texte: "Vous décrivez un brouillon et obtenez une estimation de l'accueil attendu.",
+      },
+      conseils: {
+        titre: 'Conseils',
+        texte: 'Vinany compare le brouillon à vos publications qui ont le mieux marché.',
+      },
+    },
+
+    columns: {
+      reset: 'Rétablir par défaut',
+    },
+
+    compte: {
+      navigation: 'Accès au compte',
+      identifiant: 'Identifiant',
+      motDePasse: 'Mot de passe',
+      motDePasseActuel: 'Mot de passe actuel',
+      motDePasseProvisoire: 'Mot de passe provisoire',
+      nouveauMotDePasse: 'Nouveau mot de passe',
+      confirmation: 'Confirmation du mot de passe',
+      afficher: 'Afficher le mot de passe',
+      masquer: 'Masquer le mot de passe',
+      creer: 'Créer un compte',
+      seConnecter: 'Se connecter',
+      seDeconnecter: 'Se déconnecter',
+      ouvrirEspace: 'Ouvrir mon espace',
+      monCompte: 'Mon compte',
+      changer: 'Changer le mot de passe',
+      sansDonnees: {
+        titre: 'Votre compte est prêt',
+        texte:
+          'Aucune page Facebook n’y est encore rattachée. La collecte, les prédictions et les conseils s’ouvriront avec la gestion des pages.',
+      },
+      connexion: {
+        titre: 'Connexion',
+        sansCompte: 'Pas encore de compte ?',
+        oubli:
+          'Mot de passe oublié ? Demandez un mot de passe provisoire au responsable du pilote.',
+        expiree: 'Votre session a pris fin. Connectez-vous pour reprendre.',
+      },
+      inscription: {
+        sousTitre: 'Indépendant de votre compte Facebook',
+        aide: 'Identifiant : 3 à 50 caractères, lettres sans accent, chiffres, point, tiret ou tiret bas. Mot de passe : 12 caractères minimum.',
+        dejaCompte: 'Déjà inscrit ?',
+      },
+      provisoire: {
+        titre: 'Nouveau mot de passe',
+        sousTitre: 'Remplacez le mot de passe provisoire pour continuer',
+      },
+      changement: {
+        sousTitre: 'Ferme vos autres sessions',
+        succes: 'Mot de passe changé. Vos autres sessions sont fermées.',
+      },
+      suppression: {
+        titre: 'Suppression du compte',
+        sousTitre: 'Définitive, sans retour possible',
+        avecDonnees:
+          'Votre compte possède des données Facebook. Il ne peut pas encore être supprimé depuis cet écran. Adressez-vous au responsable du pilote.',
+        confirmer: 'Je veux supprimer mon compte et mes préférences',
+        action: 'Supprimer mon compte',
+      },
+      erreurs: {
+        requis: 'Ce champ est obligatoire.',
+        identifiant:
+          '3 à 50 caractères : lettres sans accent, chiffres, point, tiret ou tiret bas.',
+        longueur: '{min} caractères minimum.',
+        confirmation: 'Les deux mots de passe sont différents.',
+        serveur: 'Le serveur Vinany ne répond pas. Réessayez dans un instant.',
+        deconnexion: 'Échec, votre session est encore ouverte. Réessayez.',
+      },
+    },
+
+    donneesPersonnelles: {
+      titre: 'Données personnelles',
+      sousTitre: 'Ce que Vinany conserve et comment le faire effacer',
+      conservees: {
+        titre: 'Données conservées',
+        texte:
+          'Votre identifiant, une empreinte de votre mot de passe, vos réglages, et pour une page Facebook : ses caractéristiques de publication, ses mesures, les modèles entraînés et son jeton d’accès. Tout reste sur le poste où Vinany est installé.',
+      },
+      effacement: {
+        titre: 'Effacement',
+        texte:
+          'Depuis « Mon compte », vous pouvez supprimer votre compte et vos réglages. Si des données Facebook y sont rattachées, demandez leur effacement au responsable du pilote.',
+      },
+      sauvegardes: {
+        titre: 'Sauvegardes',
+        texte:
+          'Une sauvegarde faite avant l’effacement contient encore vos données. Précisez dans votre demande si vous voulez aussi les y faire effacer.',
+      },
+      facebook: {
+        titre: 'Autorisation Facebook',
+        texte:
+          'Effacer vos données dans Vinany ne retire pas l’accès accordé à une application. Vous pouvez le retirer dans les réglages de votre compte Facebook, rubrique applications et sites web.',
+      },
+      contact: {
+        titre: 'Contact',
+        texte: 'Adressez votre demande à la personne qui vous a donné accès à Vinany.',
+      },
+    },
+
     authentication: {
       title: 'Se connecter',
       login: 'Connexion',

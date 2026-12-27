@@ -20,7 +20,8 @@ const app = createApp(App)
 
 // Icônes du design system : Phosphor (les noms Font Awesome existants sont traduits)
 app.component('font-awesome-icon', PhosphorIcon)
-app.use(router)
-app.use(i18n)
+// Pinia d'abord : les gardes du routeur lisent la session
 app.use(pinia)
+app.use(i18n)
+app.use(router)
 app.mount('#app')

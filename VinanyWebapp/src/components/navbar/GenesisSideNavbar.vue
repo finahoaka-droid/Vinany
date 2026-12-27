@@ -27,6 +27,13 @@
             <GearIcon class="h-4 w-4" /> {{ $t('navbar.settings') }}
           </router-link>
         </li>
+        <li>
+          <router-link to="/compte" class="side-link" @click="emit('navigate')">
+            <font-awesome-icon icon="fas fa-user" />
+            <span class="truncate">{{ session.compte?.identifiant }}</span>
+          </router-link>
+        </li>
+        <li><BoutonDeconnexion class="side-link w-full" /></li>
       </ul>
 
       <div v-for="section in navigations" :key="section.sectionName" class="mt-6">
@@ -61,8 +68,11 @@ import navigations from '@/config/navigations.ts'
 import HomeIcon from '@/components/icons/HomeIcon.vue'
 import GearIcon from '@/components/icons/GearIcon.vue'
 import AppLogo from '@/components/AppLogo.vue'
+import BoutonDeconnexion from '@/components/compte/BoutonDeconnexion.vue'
+import { useSessionStore } from '@/stores/useSessionStore'
 
 const emit = defineEmits<{ navigate: [] }>()
+const session = useSessionStore()
 </script>
 
 <style scoped>

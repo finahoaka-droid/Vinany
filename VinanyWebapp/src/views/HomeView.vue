@@ -1,5 +1,12 @@
 <template>
   <div class="space-y-16 md:space-y-24">
+    <AlertBanner
+      v-if="!session.compte?.accesDonnees"
+      type="info"
+      :title="$t('compte.sansDonnees.titre')"
+      :message="$t('compte.sansDonnees.texte')"
+    />
+
     <section
       class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-16 lg:rounded-2xl lg:px-16 lg:py-20"
     >
@@ -132,12 +139,15 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import AlertBanner from '@/components/common/AlertBanner.vue'
 import FeatureCard from '@/components/common/FeatureCard.vue'
 import { useDonneesFacebookBrutes } from '@/composables/useDonneesFacebookBrutes'
 import { useDonneesFacebookEncodeds } from '@/composables/useDonneesFacebookEncodeds'
 import { useModelesClassificationFacebooks } from '@/composables/useModelesClassificationFacebooks'
+import { useSessionStore } from '@/stores/useSessionStore'
 
 const { t } = useI18n()
+const session = useSessionStore()
 
 const brutes = useDonneesFacebookBrutes()
 const encodeds = useDonneesFacebookEncodeds()
