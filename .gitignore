@@ -9,10 +9,9 @@ dist/
 .idea/
 *.iml
 
-# Environment / secrets
+# Environment / secrets (mot de passe de la base : voir Vinany/.env.example)
 .env
 .env.*
+!.env.example
 
-# Application configuration containing local credentials
-Vinany/src/main/resources/application.yml
 genesis-context.json

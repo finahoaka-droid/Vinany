@@ -1,5 +1,4 @@
 CREATE DATABASE vinany;
-\c vinany;
 
 CREATE TABLE donnees_facebook_brutes (
     id                        SERIAL PRIMARY KEY,
@@ -74,4 +73,12 @@ CREATE TABLE modeles_classification_facebook (
     accuracy          DOUBLE PRECISION,
     date_entrainement TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     modele_binaire    BYTEA
+);
+
+CREATE TABLE configuration_facebook (
+    id                INTEGER      PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    page_id           VARCHAR(64)  NOT NULL,
+    nom_page          VARCHAR(255),
+    access_token      TEXT         NOT NULL,
+    date_modification TIMESTAMP    NOT NULL DEFAULT now()
 );

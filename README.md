@@ -64,48 +64,27 @@ Le schéma n'est pas généré par Hibernate (`ddl-auto: none`). Les tables sont
 | `configuration_facebook` | Page connectée et token de Page |
  
 ### 2. Backend
- 
-Le fichier `Vinany/src/main/resources/application.yml` n'est pas versionné, car
-il contient les identifiants locaux. Le créer à partir de ce modèle :
- 
-```yaml
-spring:
-  application:
-    name: vinany
-  datasource:
-    url: jdbc:postgresql://localhost:5433/vinany
-    username: postgres
-    password: votre_mot_de_passe
-  jpa:
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
-    hibernate:
-      ddl-auto: none
-  jackson:
-    serialization:
-      write-dates-as-timestamps: false
- 
-server:
-  port: 9000
-  servlet:
-    context-path: /vinany
- 
-app:
-  config:
-    column-visibility:
-      file: ${user.dir}/config/column-visibility.json
-  collecte:
-    csv-output-dir: ${user.dir}/output
-    age-min-jours: 7
-    fuseau-horaire: Indian/Antananarivo
-  prediction:
-    db-url: ${PREDICTION_DB_URL:jdbc:postgresql://localhost:5433/vinany}
-    db-user: ${PREDICTION_DB_USER:postgres}
-    db-password: ${PREDICTION_DB_PASSWORD:votre_mot_de_passe}
+
+`Vinany/src/main/resources/application.yml` est versionné et ne contient aucun
+secret. Le mot de passe de la base, propre à chaque poste, se met dans un
+fichier `Vinany/.env` qui n'est jamais envoyé sur GitHub :
+
+```sh
+cp Vinany/.env.example Vinany/.env      # Windows : copy Vinany\.env.example Vinany\.env
 ```
- 
-Le token Facebook n'a pas sa place dans ce fichier : il se saisit dans
+
+Puis remplir `Vinany/.env` :
+
+```properties
+DB_URL=jdbc:postgresql://localhost:5433/vinany
+DB_USERNAME=postgres
+DB_PASSWORD=votre_mot_de_passe
+```
+
+Ces valeurs peuvent aussi être données en variables d'environnement. Le token
+Facebook ne se met ni dans ce fichier ni dans le code : il se saisit dans
 l'interface.
- 
+
 Lancer l'API :
  
 ```sh
@@ -166,7 +145,8 @@ Les listes de données (`/donneesfacebookbrutes`, `/donneesfacebookencodeds`,
 ## Sécurité
  
 - Le token n'est jamais écrit dans le code ni renvoyé en entier par l'API.
-- `application.yml` et les fichiers `.env` sont exclus du dépôt.
+- `application.yml` ne contient aucun secret ; le mot de passe de la base est dans
+  `Vinany/.env`, exclu du dépôt.
 - Prototype prévu pour un usage local : l'API n'a pas d'authentification et le
   token est stocké sans chiffrement. Ces deux points sont à traiter avant toute
   mise en production.

@@ -1,0 +1,56 @@
+# Configuration partagée : aucun secret ici.
+# Les valeurs propres à chaque poste (mot de passe de la base...) se mettent
+# dans le fichier Vinany/.env, à créer à partir de Vinany/.env.example.
+# Le token Facebook ne se met nulle part : il se saisit dans la page Collecte.
+
+spring:
+  application:
+    name: vinany
+
+  # Lit Vinany/.env, que l'application soit lancée depuis Vinany/ ou depuis la racine du dépôt.
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:Vinany/.env[.properties]
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/vinany}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate.format_sql: true
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${SERVER_PORT:9000}
+  servlet:
+    context-path: /vinany
+
+logging:
+  level:
+    root: INFO
+
+app:
+  config:
+    column-visibility:
+      file: ${user.dir}/config/column-visibility.json
+  collecte:
+    csv-output-dir: ${user.dir}/output
+    age-min-jours: 7
+    fuseau-horaire: Indian/Antananarivo
+  prediction:
+    db-url: ${DB_URL:jdbc:postgresql://localhost:5433/vinany}
+    db-user: ${DB_USERNAME:postgres}
+    db-password: ${DB_PASSWORD:}
+
+# Secours facultatif : la page et le token se saisissent dans la page Collecte.
+facebook:
+  access-token: ${FACEBOOK_ACCESS_TOKEN:}
+  page-id: ${FACEBOOK_PAGE_ID:}
