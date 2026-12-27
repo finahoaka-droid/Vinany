@@ -9,15 +9,6 @@
       <div class="flex flex-wrap items-center gap-3">
         <!-- Composant réutilisable pour le basculement de vue -->
         <LayoutSwitcher v-model="layoutMode" />
-
-        <!-- <GenesisButton
-          title="Create new modelesClassificationFacebook"
-          @click="goToCreateFormView"
-          class="btn-secondary h-auto min-h-10 w-full whitespace-normal sm:w-auto"
-        >
-          <PlusIcon />
-          {{ $t('button.addEntity', { entity: 'ModelesClassificationFacebook' }) }}
-        </GenesisButton> -->
       </div>
     </div>
 
@@ -47,15 +38,12 @@ import ModelesClassificationFacebookList from '@/entities/modelesClassificationF
 import EntityTable from '@/components/table/EntityTable.vue'
 import LayoutSwitcher from '@/components/button/LayoutSwitcher.vue'
 import { useModelesClassificationFacebooks } from '@/composables/useModelesClassificationFacebooks'
-import GenesisButton from '@/components/button/GenesisButton.vue'
-import PlusIcon from '@/components/icons/PlusIcon.vue'
 
 const {
   modelesClassificationFacebooks,
   searchModelesClassificationFacebooks,
   message,
   getPaginationData,
-  goToCreateFormView,
   exportModelesClassificationFacebooksToCsv,
   visibleListFields,
   loadColumnConfig,

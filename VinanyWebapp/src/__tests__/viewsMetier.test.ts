@@ -16,6 +16,7 @@ import CollecteView from '@/views/collecte/CollecteView.vue'
 vi.mock('@/services/CollecteService', () => ({
   CollecteService: {
     lancerCollecteAsync: vi.fn(),
+    lancerCollecteRapide: vi.fn(),
     testConnexion: vi.fn(),
     getProgression: async () => ({
       enCours: false,
@@ -130,22 +131,58 @@ const opts = () => ({
   },
 })
 
-async function monterCollecte(page: PageFacebook) {
-  vi.mocked(CollecteService.testConnexion).mockReset().mockResolvedValue({ id: page.fbPageId })
+async function monterCollecte(page?: PageFacebook) {
+  vi.mocked(CollecteService.testConnexion).mockReset().mockResolvedValue({ id: 'page' })
   const options = opts()
-  usePagesStore(options.global.plugins[0] as Pinia).definir('compte', [page])
+  usePagesStore(options.global.plugins[0] as Pinia).definir('compte', page ? [page] : [])
   const vue = mount(CollecteView, options)
   await flushPromises()
   return vue
 }
 
 describe('views métier', () => {
-  it('CollecteView demande un jeton pour une page non enregistrée', async () => {
+  it('CollecteView propose la collecte immédiate pour une page non enregistrée', async () => {
     const vue = await monterCollecte(pageFictive({ typeCode: 'NON_ENREGISTREE', acces: null }))
-    expect(vue.text()).toContain('Enregistrez un jeton pour lancer une collecte.')
-    expect(vue.find('input[type="date"]').exists()).toBe(false)
-    expect(vue.find('input[type="password"]').exists()).toBe(false)
+    expect(vue.text()).toContain('Aucun jeton n’est enregistré.')
+    expect(vue.get<HTMLInputElement>('#rapide-page').element.value).toBe('123456')
+    expect(vue.findAll('form')).toHaveLength(1)
     expect(CollecteService.testConnexion).not.toHaveBeenCalled()
+  })
+
+  it('CollecteView lance une première collecte sans page', async () => {
+    const progression = vi.spyOn(CollecteService, 'getProgression')
+    const lancer = vi
+      .mocked(CollecteService.lancerCollecteRapide)
+      .mockRejectedValueOnce(new Error('réseau'))
+      .mockResolvedValueOnce({ rattachementId: 'page-9', executionId: 'tache' })
+    const vue = await monterCollecte()
+    const choisir = vi.spyOn(usePagesStore(), 'choisir').mockResolvedValue()
+    expect(progression).not.toHaveBeenCalled()
+    expect(vue.text()).toContain('Le jeton sera oublié à la fin de la collecte.')
+
+    await vue.get('#rapide-debut').setValue('2026-02-01')
+    await vue.get('#rapide-fin').setValue('2026-01-01')
+    await vue.get('form').trigger('submit')
+    expect(vue.text()).toContain('La date de fin doit suivre la date de début.')
+    expect(lancer).not.toHaveBeenCalled()
+
+    await vue.get('#rapide-fin').setValue('2026-03-01')
+    await vue.get('#rapide-page').setValue(' 654321 ')
+    await vue.get('#rapide-jeton').setValue(' jeton ')
+    await vue.get('form').trigger('submit')
+    await flushPromises()
+    expect(choisir).not.toHaveBeenCalled()
+    await vue.get('form').trigger('submit')
+    await flushPromises()
+    expect(lancer).toHaveBeenLastCalledWith({
+      pageId: '654321',
+      accessToken: 'jeton',
+      since: '2026-02-01',
+      until: '2026-03-01',
+      enregistrer: false,
+    })
+    expect(vue.get<HTMLInputElement>('#rapide-jeton').element.value).toBe('')
+    expect(choisir).toHaveBeenCalledWith('page-9', '/collecte')
   })
 
   it('CollecteView affiche la page active et la progression de la collecte', async () => {

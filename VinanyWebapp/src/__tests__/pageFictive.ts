@@ -10,8 +10,8 @@ export function pageFictive(valeurs: Partial<PageFacebook> = {}): PageFacebook {
     typeLibelle: 'Enregistrée',
     dateCreation: '2026-12-28T08:00:00Z',
     dateDerniereUtilisation: null,
-    donneesDisponibles: true,
-    supprimable: false,
+    nbPublications: 120,
+    nbModeles: 3,
     acces: {
       etatCode: 'PARTIEL',
       etatLibelle: 'Diagnostic partiel',

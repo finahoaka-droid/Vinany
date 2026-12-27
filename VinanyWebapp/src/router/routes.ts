@@ -9,7 +9,7 @@ import donneesFacebookBruteRoutes from './entities/donneesFacebookBruteRoutes'
 import donneesFacebookEncodedRoutes from './entities/donneesFacebookEncodedRoutes'
 import modelesClassificationFacebookRoutes from './entities/modelesClassificationFacebookRoutes'
 
-/** Écrans qui lisent les publications, les modèles ou lancent un traitement. */
+/** Écrans qui lisent les publications ou les modèles de la page active. */
 const avecDonnees = (liste: RouteRecordRaw[]): RouteRecordRaw[] =>
   liste.map((route) => ({ ...route, meta: { ...route.meta, donnees: true } }))
 
@@ -58,12 +58,12 @@ const routes: Array<RouteRecordRaw> = [
     component: MainLayout,
     children: [
       { path: 'home', name: 'home', component: HomeView },
+      {
+        path: 'collecte',
+        name: 'collecte',
+        component: () => import('@/views/collecte/CollecteView.vue'),
+      },
       ...avecDonnees([
-        {
-          path: 'collecte',
-          name: 'collecte',
-          component: () => import('@/views/collecte/CollecteView.vue'),
-        },
         {
           path: 'entrainement',
           name: 'entrainement',

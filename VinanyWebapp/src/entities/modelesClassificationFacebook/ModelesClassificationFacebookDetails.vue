@@ -78,23 +78,6 @@
               }}</span>
             </div>
           </div>
-          <div>
-            <label
-              for="modelesClassificationFacebookModeleBinaire"
-              class="block text-sm font-medium mb-1"
-              >Modèle binaire</label
-            >
-            <div
-              id="modelesClassificationFacebookModeleBinaire"
-              class="input w-full bg-base-100 cursor-default"
-            >
-              <img
-                :src="getUrl(modelesClassificationFacebook.modeleBinaire)"
-                alt="Modèle binaire"
-                class="max-h-full max-w-full"
-              />
-            </div>
-          </div>
         </div>
         <div class="flex justify-end gap-3 mt-6">
           <GenesisButton
@@ -126,7 +109,6 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue'
-import { getUrl } from '@/composables/useImage'
 import type { ModelesClassificationFacebook } from '@/models/ModelesClassificationFacebookModel'
 import GenesisButton from '@/components/button/GenesisButton.vue'
 import { usePopup } from '@/composables/usePopup'

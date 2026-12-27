@@ -6,8 +6,11 @@ import type {
   FacebookConnexionInfo,
 } from '@/models/CollecteModel'
 
-/** @param jetonEnregistre faux pour une page sans jeton : la connexion à Meta n'est pas testée. */
-export function useCollecte(jetonEnregistre: () => boolean) {
+/**
+ * @param jetonEnregistre faux pour une page sans jeton : la connexion à Meta n'est pas testée.
+ * @param pageActive faux tant que le compte n'a pas de page : il n'y a aucune progression à lire.
+ */
+export function useCollecte(jetonEnregistre: () => boolean, pageActive: () => boolean) {
   // Formulaire de dates (format yyyy-MM-dd)
   const today = new Date().toISOString().slice(0, 10)
   const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -186,6 +189,7 @@ export function useCollecte(jetonEnregistre: () => boolean) {
   }
 
   onMounted(() => {
+    if (!pageActive()) return
     // Vérifie l'état au montage (au cas où une collecte tourne déjà)
     verifierProgression().then(() => {
       if (progression.value.enCours) {

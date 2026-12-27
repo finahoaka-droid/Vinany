@@ -138,11 +138,6 @@ export function useModelesClassificationFacebooks() {
     router.push({ path: '/modelesClassificationFacebooks' })
   }
 
-  /** Navigate to modelesClassificationFacebook create form */
-  const goToCreateFormView = () => {
-    router.push({ path: '/modelesClassificationFacebooks/create' })
-  }
-
   /** Navigate to modelesClassificationFacebook update form */
   const goToUpdateFormView = (modelesClassificationFacebook: ModelesClassificationFacebook) => {
     router.push({
@@ -165,25 +160,6 @@ export function useModelesClassificationFacebooks() {
       message.value = result.error
     }
     return result
-  }
-
-  /**
-   * Create a new modelesClassificationFacebook
-   * @param modelesClassificationFacebookFormDTO ModelesClassificationFacebook object to create
-   */
-  const createModelesClassificationFacebook = async (
-    modelesClassificationFacebookFormDTO: Partial<ModelesClassificationFacebookFormDTO>,
-  ) => {
-    const dto = new ModelesClassificationFacebookFormDTO(modelesClassificationFacebookFormDTO)
-    const modelesClassificationFacebook: Partial<ModelesClassificationFacebook> =
-      await dto.toEntity()
-    const { data, error, errors } = await modelesClassificationFacebookService.create(
-      modelesClassificationFacebook,
-    )
-    if (error) {
-      message.value = error
-    }
-    return { data, errors }
   }
 
   /**
@@ -323,10 +299,8 @@ export function useModelesClassificationFacebooks() {
     getModelesClassificationFacebookById,
     viewModelesClassificationFacebook,
     goToListView,
-    goToCreateFormView,
     goToUpdateFormView,
     deleteModelesClassificationFacebook,
-    createModelesClassificationFacebook,
     updateModelesClassificationFacebook,
   }
 }

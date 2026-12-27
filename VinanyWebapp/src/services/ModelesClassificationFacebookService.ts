@@ -64,13 +64,6 @@ export async function getById(id: number | string | undefined) {
   ) as DataResponse<ModelesClassificationFacebook>
 }
 
-export async function create(data: Partial<ModelesClassificationFacebook>) {
-  const response = await restApi.POST(BASE_URL, data)
-  return wrapModelesClassificationFacebook(
-    RestResponse.handleDataResponse<ModelesClassificationFacebook>(response),
-  ) as DataResponse<ModelesClassificationFacebook>
-}
-
 /** PUT update */
 export async function update(
   id: number | string | undefined,

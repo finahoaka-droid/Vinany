@@ -38,6 +38,13 @@
       :message="erreur"
     />
 
+    <AlertBanner
+      v-if="!pages.active"
+      type="info"
+      :title="$t('compte.sansPage.titre')"
+      :message="$t('compte.sansPage.texte')"
+    />
+
     <!-- Une seule colonne : formulaire, puis progression et résultat en dessous -->
     <section v-if="jetonEnregistre">
       <CollectePeriodForm
@@ -50,9 +57,23 @@
         @preset-default="setPeriodeDefaut"
         @test-connexion="testerConnexion"
       />
+      <button
+        v-if="!autrePage"
+        type="button"
+        class="btn btn-ghost btn-sm mt-3"
+        :disabled="isEnCours"
+        @click="autrePage = true"
+      >
+        {{ $t('collecte.rapide.autrePage') }}
+      </button>
     </section>
 
-    <section class="space-y-6">
+    <CollecteRapideForm
+      v-if="!isEnCours && (!jetonEnregistre || autrePage)"
+      :fb-page-id="jetonEnregistre ? undefined : pages.active?.fbPageId"
+    />
+
+    <section v-if="pages.active" class="space-y-6">
       <CollecteProgressCard
         :progression="progression"
         :progression-texte="progressionTexte"
@@ -66,12 +87,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import AlertBanner from '@/components/common/AlertBanner.vue'
 import GenesisButton from '@/components/button/GenesisButton.vue'
 import PageActiveCard from '@/components/page/PageActiveCard.vue'
 import CollectePeriodForm from '@/components/collecte/CollectePeriodForm.vue'
+import CollecteRapideForm from '@/components/collecte/CollecteRapideForm.vue'
 import CollecteProgressCard from '@/components/collecte/CollecteProgressCard.vue'
 import CollecteResultCard from '@/components/collecte/CollecteResultCard.vue'
 import { useCollecte } from '@/composables/useCollecte'
@@ -79,6 +101,7 @@ import { usePagesStore } from '@/stores/usePagesStore'
 
 const pages = usePagesStore()
 const jetonEnregistre = computed(() => !!pages.active?.acces)
+const autrePage = ref(false)
 
 const {
   since,
@@ -97,5 +120,13 @@ const {
   reinitialiser,
   setPeriode,
   setPeriodeDefaut,
-} = useCollecte(() => jetonEnregistre.value)
+} = useCollecte(
+  () => jetonEnregistre.value,
+  () => !!pages.active,
+)
+
+// Le nombre de publications de la page change à la fin d'une collecte.
+watch(isEnCours, (enCours) => {
+  if (!enCours) pages.actualiser().catch(() => {})
+})
 </script>

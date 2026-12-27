@@ -14,7 +14,6 @@ export const usePagesStore = defineStore('pages', () => {
   const activeId = ref<string | null>(null)
 
   const active = computed(() => pages.value.find((p) => p.id === activeId.value) ?? null)
-  const donneesOuvertes = computed(() => active.value?.donneesDisponibles ?? false)
 
   function definir(compte: string, liste: PageFacebook[]) {
     compteId.value = compte
@@ -69,7 +68,6 @@ export const usePagesStore = defineStore('pages', () => {
   return {
     pages,
     active,
-    donneesOuvertes,
     definir,
     charger,
     actualiser,

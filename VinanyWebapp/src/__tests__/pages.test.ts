@@ -24,8 +24,8 @@ const seconde = pageFictive({
   fbPageId: '654321',
   typeCode: 'NON_ENREGISTREE',
   typeLibelle: 'Non enregistrée',
-  donneesDisponibles: false,
-  supprimable: true,
+  nbPublications: 0,
+  nbModeles: 0,
   acces: null,
 })
 
@@ -70,7 +70,6 @@ describe('page active', () => {
 
     pages.definir('alice', [pageFictive(), seconde])
     expect(pages.active?.id).toBe('page-2')
-    expect(pages.donneesOuvertes).toBe(false)
     pages.definir('bruno', [pageFictive(), seconde])
     expect(pages.active?.id).toBe('page-1')
     pages.definir('alice', [pageFictive()])
@@ -131,7 +130,7 @@ describe('écrans des pages', () => {
     await flushPromises()
     expect(vue.text()).toContain('Contrôle incomplet.')
     expect(vue.text()).toContain('Ses droits et son échéance ne sont pas vérifiés.')
-    expect(vue.text()).toContain('Cette page possède un historique.')
+    expect(vue.text()).toContain('120 publication(s), 3 modèle(s)')
 
     const champ = vue.get<HTMLInputElement>('#nouveau-jeton')
     await champ.setValue('neuf')

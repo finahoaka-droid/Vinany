@@ -1,5 +1,7 @@
 import { creerClientHttp } from '@/services/http'
 import type {
+  CollecteLancee,
+  CollecteRapideRequest,
   CollecteRequest,
   CollecteResultat,
   CollecteProgression,
@@ -23,6 +25,14 @@ export const CollecteService = {
    */
   async lancerCollecteAsync(payload: CollecteRequest): Promise<CollecteProgression> {
     const response = await httpClient.post<CollecteProgression>('/collecte/lancer-async', payload)
+    return response.data
+  },
+
+  /**
+   * Lance une collecte avec un jeton saisi, sans page enregistrée.
+   */
+  async lancerCollecteRapide(payload: CollecteRapideRequest): Promise<CollecteLancee> {
+    const response = await httpClient.post<CollecteLancee>('/collecte/rapide', payload)
     return response.data
   },
 

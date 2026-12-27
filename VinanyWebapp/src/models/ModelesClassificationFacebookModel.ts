@@ -7,7 +7,6 @@ export interface IModelesClassificationFacebook {
   variableCible?: string
   accuracy?: number
   dateEntrainement?: Date
-  modeleBinaire?: Uint8Array
 }
 
 export class ModelesClassificationFacebook
@@ -19,7 +18,6 @@ export class ModelesClassificationFacebook
   variableCible?: string
   accuracy?: number
   dateEntrainement?: Date
-  modeleBinaire?: Uint8Array
 
   constructor(data?: Partial<IModelesClassificationFacebook>) {
     super()
@@ -28,7 +26,6 @@ export class ModelesClassificationFacebook
     this.variableCible = data?.variableCible
     this.accuracy = data?.accuracy
     this.dateEntrainement = data?.dateEntrainement
-    this.modeleBinaire = data?.modeleBinaire
   }
 
   static override getKey(): string {
@@ -105,14 +102,6 @@ export class ModelesClassificationFacebook
       showInTable: true,
       showInFilter: true,
     },
-    {
-      key: 'modeleBinaire',
-      label: 'Modèle binaire',
-      type: 'file',
-      sortable: true,
-      showInTable: false,
-      showInFilter: true,
-    },
   ]
 }
 
@@ -122,7 +111,6 @@ export class ModelesClassificationFacebookFormDTO {
   variableCible?: string
   accuracy?: number
   dateEntrainement?: Date
-  modeleBinaire?: Uint8Array
 
   constructor(data?: Partial<ModelesClassificationFacebookFormDTO>) {
     this.id = data?.id
@@ -130,7 +118,6 @@ export class ModelesClassificationFacebookFormDTO {
     this.variableCible = data?.variableCible
     this.accuracy = data?.accuracy
     this.dateEntrainement = data?.dateEntrainement
-    this.modeleBinaire = data?.modeleBinaire
   }
 
   static parse(
@@ -142,7 +129,6 @@ export class ModelesClassificationFacebookFormDTO {
     instance.variableCible = data?.variableCible
     instance.accuracy = data?.accuracy
     instance.dateEntrainement = data?.dateEntrainement
-    instance.modeleBinaire = data?.modeleBinaire
     return instance
   }
 
@@ -160,7 +146,6 @@ export class ModelesClassificationFacebookFormDTO {
       variableCible: this.variableCible,
       accuracy: this.accuracy,
       dateEntrainement: this.dateEntrainement,
-      modeleBinaire: this.modeleBinaire,
     })
 
     return entity

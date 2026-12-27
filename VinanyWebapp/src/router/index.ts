@@ -26,7 +26,7 @@ router.beforeEach(async (to) => {
       if (!(await codeErreur(erreur))) session.serveurInjoignable = true
     }
   }
-  return verifierAcces(to, session.compte, pages.donneesOuvertes)
+  return verifierAcces(to, session.compte, !!pages.active)
 })
 
 router.afterEach(() => {

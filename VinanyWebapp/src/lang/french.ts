@@ -147,6 +147,17 @@ const french = {
         traceEncoded: 'Fichier trace encodé',
         goModels: 'Aller aux modèles',
       },
+      rapide: {
+        titre: 'Collecte immédiate',
+        sousTitre: 'Avec un identifiant et un jeton de page, sans enregistrement obligatoire',
+        enregistrer: 'Enregistrer cette page',
+        conserve:
+          'Le jeton sera chiffré et conservé. Vous pourrez relancer une collecte sans le saisir.',
+        oublie:
+          'Le jeton sera oublié à la fin de la collecte. Les publications collectées restent dans votre compte.',
+        periodeInvalide: 'La date de fin doit suivre la date de début.',
+        autrePage: 'Collecter une autre page',
+      },
     },
 
     entrainement: {
@@ -427,7 +438,8 @@ const french = {
       changer: 'Changer le mot de passe',
       sansPage: {
         titre: 'Votre compte est prêt',
-        texte: 'Ajoutez une page Facebook que vous gérez pour commencer.',
+        texte:
+          'Lancez une première collecte avec l’identifiant et le jeton d’une page Facebook que vous gérez.',
       },
       connexion: {
         titre: 'Connexion',
@@ -452,9 +464,9 @@ const french = {
       suppression: {
         titre: 'Suppression du compte',
         sousTitre: 'Définitive, sans retour possible',
-        avecDonnees:
-          'Une de vos pages possède des publications ou des modèles. Le compte ne peut pas encore être supprimé depuis cet écran. Adressez-vous au responsable du pilote.',
-        confirmer: 'Je veux supprimer mon compte, mes préférences et mes pages',
+        texte:
+          'Vos pages, leurs jetons, leurs publications, leurs modèles et leurs fichiers seront effacés.',
+        confirmer: 'Je veux supprimer mon compte et toutes ses données',
         action: 'Supprimer mon compte',
       },
       erreurs: {
@@ -478,8 +490,7 @@ const french = {
       ouvrir: 'Ouvrir la fiche',
       utiliser: 'Utiliser cette page',
       introuvable: 'Page introuvable',
-      sansDonnees:
-        'La page est rattachée, mais la collecte et l’analyse ne sont pas encore ouvertes pour elle. Elles arriveront avec la séparation des données par page.',
+      sansPublication: 'Aucune publication collectée pour cette page. Lancez une collecte.',
       ajout: {
         titre: 'Ajouter une page',
         sousTitre: 'Avec son identifiant et son jeton',
@@ -494,6 +505,8 @@ const french = {
         nom: 'Nom officiel',
         id: 'Identifiant',
         ajout: 'Ajoutée le',
+        publications: 'Publications',
+        modeles: 'Modèles',
         alias: 'Nom dans Vinany',
         renommer: 'Renommer',
       },
@@ -503,7 +516,8 @@ const french = {
         etat: 'Jeton',
         absent:
           'Aucun jeton n’est enregistré. L’historique reste consultable, mais une collecte demande un jeton.',
-        requisPourCollecte: 'Enregistrez un jeton pour lancer une collecte.',
+        requisPourCollecte:
+          'Aucun jeton n’est enregistré. Saisissez-en un ci-dessous pour lancer une collecte.',
         controle: 'Dernier contrôle : {date}',
         verifier: 'Vérifier maintenant',
         gerer: 'Gérer le jeton',
@@ -526,8 +540,8 @@ const french = {
       },
       suppression: {
         titre: 'Suppression de la page',
-        avecDonnees:
-          'Cette page possède un historique. Sa suppression n’est pas encore disponible depuis cet écran. Adressez-vous au responsable du pilote.',
+        texte:
+          'Seront effacés : le jeton, {publications} publication(s), {modeles} modèle(s) et les fichiers de collecte. Rien ne change sur Facebook.',
         confirmer: 'Pour confirmer, saisissez : {nom}',
         action: 'Supprimer la page',
       },
@@ -544,7 +558,7 @@ const french = {
       effacement: {
         titre: 'Effacement',
         texte:
-          'La fiche d’une page permet d’oublier son jeton. Une page sans historique se supprime depuis sa fiche, et le compte entier depuis « Mon compte ». Pour une page qui possède des publications ou des modèles, demandez l’effacement au responsable du pilote.',
+          'La fiche d’une page permet d’oublier son jeton ou de supprimer la page avec ses publications, ses modèles et ses fichiers. Le compte entier se supprime depuis « Mon compte ». Un autre compte qui suit la même page garde ses propres données.',
       },
       sauvegardes: {
         titre: 'Sauvegardes',

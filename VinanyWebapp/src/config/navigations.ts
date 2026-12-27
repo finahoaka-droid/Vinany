@@ -39,10 +39,6 @@ const navigations = [
             navTitle: 'entities.modelesClassificationFacebook.nav.list',
             navLink: '/modelesClassificationFacebooks',
           },
-          {
-            navTitle: 'entities.modelesClassificationFacebook.nav.create',
-            navLink: '/modelesClassificationFacebooks/create',
-          },
         ],
       },
     ],

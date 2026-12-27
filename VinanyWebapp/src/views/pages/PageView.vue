@@ -19,7 +19,6 @@
       </template>
     </PageHeader>
     <AlertBanner v-if="erreurChangement" type="error" :message="erreurChangement" />
-    <AlertBanner v-if="!page.donneesDisponibles" type="info" :message="$t('pages.sansDonnees')" />
 
     <div class="grid items-start gap-6 lg:grid-cols-2">
       <JetonPageCard :key="page.id" :page="page" />
@@ -34,6 +33,10 @@
             <dd>{{ page.fbPageId }}</dd>
             <dt class="text-base-content/70">{{ $t('pages.identite.ajout') }}</dt>
             <dd>{{ formatDate(page.dateCreation) }}</dd>
+            <dt class="text-base-content/70">{{ $t('pages.identite.publications') }}</dt>
+            <dd>{{ page.nbPublications }}</dd>
+            <dt class="text-base-content/70">{{ $t('pages.identite.modeles') }}</dt>
+            <dd>{{ page.nbModeles }}</dd>
           </dl>
           <AlertBanner v-if="alias.erreur.value" type="error" :message="alias.erreur.value" />
           <form class="space-y-4" @submit.prevent="renommer">
@@ -60,8 +63,15 @@
           icon="fas fa-trash"
           tone="error"
         >
-          <p v-if="!page.supprimable" class="text-sm">{{ $t('pages.suppression.avecDonnees') }}</p>
-          <form v-else class="space-y-4" @submit.prevent="supprimer">
+          <p class="text-sm">
+            {{
+              $t('pages.suppression.texte', {
+                publications: page.nbPublications,
+                modeles: page.nbModeles,
+              })
+            }}
+          </p>
+          <form class="space-y-4" @submit.prevent="supprimer">
             <AlertBanner
               v-if="suppression.erreur.value"
               type="error"

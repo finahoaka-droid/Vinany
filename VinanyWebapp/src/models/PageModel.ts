@@ -16,9 +16,8 @@ export interface PageFacebook {
   typeLibelle: string
   dateCreation: string
   dateDerniereUtilisation: string | null
-  /** La collecte, les listes, les modèles et les conseils sont ouverts pour cette page. */
-  donneesDisponibles: boolean
-  supprimable: boolean
+  nbPublications: number
+  nbModeles: number
   acces: AccesPage | null
 }
 

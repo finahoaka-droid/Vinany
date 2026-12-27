@@ -12,16 +12,19 @@
       :message="$t('compte.sansPage.texte')"
     >
       <template #actions>
+        <router-link to="/collecte" class="btn btn-outline btn-sm">{{
+          $t('collecte.start')
+        }}</router-link>
         <router-link to="/pages" class="btn btn-primary btn-sm">{{
           $t('pages.ajouter')
         }}</router-link>
       </template>
     </AlertBanner>
     <AlertBanner
-      v-else-if="!pages.donneesOuvertes"
+      v-else-if="!pages.active.nbPublications"
       type="info"
       :title="pages.libelle(pages.active)"
-      :message="$t('pages.sansDonnees')"
+      :message="$t('pages.sansPublication')"
     />
 
     <section
@@ -255,7 +258,6 @@ const entities = [
     subtitle: 'ModelesClassificationFacebook',
     icon: 'fas fa-diagram-project',
     list: () => modeles.goToListView(),
-    create: () => modeles.goToCreateFormView(),
   },
 ]
 </script>

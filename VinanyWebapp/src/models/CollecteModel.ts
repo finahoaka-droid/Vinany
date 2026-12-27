@@ -3,6 +3,18 @@ export interface CollecteRequest {
   until: string // Format: yyyy-MM-dd
 }
 
+export interface CollecteRapideRequest extends CollecteRequest {
+  pageId: string
+  accessToken: string
+  /** Faux : le jeton est oublié à la fin de la collecte. */
+  enregistrer: boolean
+}
+
+export interface CollecteLancee {
+  rattachementId: string
+  executionId: string
+}
+
 export interface CollecteResultat {
   nbPublicationsCollectees: number
   nbLignesBrutes: number

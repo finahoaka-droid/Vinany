@@ -19,12 +19,6 @@ const modelesClassificationFacebookRoutes: Array<RouteRecordRaw> = [
     component: () =>
       import('@/views/modelesClassificationFacebook/ModelesClassificationFacebookUpdateView.vue'),
   },
-  {
-    path: 'modelesClassificationFacebooks/create',
-    name: 'modelesClassificationFacebookcreateview',
-    component: () =>
-      import('@/views/modelesClassificationFacebook/ModelesClassificationFacebookCreateView.vue'),
-  },
 ]
 
 export default modelesClassificationFacebookRoutes
