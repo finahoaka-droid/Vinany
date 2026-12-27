@@ -18,7 +18,7 @@ public interface CompteService {
     /** Remplace le mot de passe et ferme les autres sessions. */
     Utilisateur changerMotDePasse(UUID id, String ancien, String nouveau);
 
-    /** Efface le compte et ses préférences. Refuse tant qu'une page Facebook lui est rattachée. */
+    /** Efface le compte, ses préférences et ses pages. Refuse si l'une d'elles possède un historique. */
     void supprimer(UUID id, String motDePasse);
 
     /**

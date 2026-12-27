@@ -9,6 +9,7 @@ import org.example.vinany.models.Utilisateur;
 import org.example.vinany.repositories.PreferenceColonnesRepository;
 import org.example.vinany.repositories.UtilisateurRepository;
 import org.example.vinany.services.interfaces.CompteService;
+import org.example.vinany.services.interfaces.PageService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,6 +30,7 @@ public class DefaultCompteService implements CompteService {
 
     private final UtilisateurRepository utilisateurs;
     private final PreferenceColonnesRepository preferences;
+    private final PageService pages;
     private final PasswordEncoder encodeur;
     private final LimiteurTentatives limiteur;
     private final SecureRandom alea = new SecureRandom();
@@ -37,10 +39,12 @@ public class DefaultCompteService implements CompteService {
 
     public DefaultCompteService(UtilisateurRepository utilisateurs,
                                 PreferenceColonnesRepository preferences,
+                                PageService pages,
                                 PasswordEncoder encodeur,
                                 LimiteurTentatives limiteur) {
         this.utilisateurs = utilisateurs;
         this.preferences = preferences;
+        this.pages = pages;
         this.encodeur = encodeur;
         this.limiteur = limiteur;
         this.empreinteLeurre = encodeur.encode(motDePasseAleatoire());
@@ -88,8 +92,7 @@ public class DefaultCompteService implements CompteService {
     @Transactional(readOnly = true)
     public CompteInfo lire(UUID id) {
         Utilisateur u = utilisateurs.findById(id).orElseThrow(DefaultCompteService::compteInconnu);
-        return new CompteInfo(u.getId(), u.getIdentifiant(), u.isMotDePasseAChanger(),
-                !u.isMotDePasseAChanger() && utilisateurs.possedeUnePage(id));
+        return new CompteInfo(u.getId(), u.getIdentifiant(), u.isMotDePasseAChanger());
     }
 
     @Override
@@ -113,10 +116,7 @@ public class DefaultCompteService implements CompteService {
     public void supprimer(UUID id, String motDePasse) {
         Utilisateur u = utilisateurs.verrouiller(id).orElseThrow(DefaultCompteService::compteInconnu);
         verifierMotDePasse(u, motDePasse);
-        if (utilisateurs.possedeUnePage(id)) {
-            throw new CompteException(HttpStatus.CONFLICT, "COMPTE_AVEC_DONNEES",
-                    "Ce compte possède encore des données Facebook. Leur suppression n'est pas disponible pour l'instant.");
-        }
+        pages.supprimerToutes(id);
         preferences.supprimerDuCompte(id);
         utilisateurs.delete(u);
         log.info("Compte supprimé : {}", id);

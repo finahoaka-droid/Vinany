@@ -5,8 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Page Facebook analysée et token de Page, saisis depuis l'interface.
- * Une seule ligne (id = 1) : Vinany analyse une page à la fois.
+ * Ancienne configuration unique, avec un jeton en clair. Lue seulement pour reprendre ce jeton
+ * dans acces_facebook, puis effacée. Aucune écriture ne doit y être ajoutée.
  */
 @Setter
 @Getter

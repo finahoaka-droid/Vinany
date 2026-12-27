@@ -40,12 +40,13 @@ public class ReponseSecurite implements AuthenticationEntryPoint, AccessDeniedHa
             throws IOException {
         if (e instanceof CsrfException) {
             ecrire(response, HttpStatus.FORBIDDEN, "CSRF_INVALIDE", "La page a expiré. Rechargez-la puis réessayez.");
+        } else if (e instanceof RefusPage refus) {
+            ecrire(response, refus.getStatut(), refus.getCode(), refus.getMessage());
         } else if (possede(Droits.MOT_DE_PASSE_A_CHANGER)) {
             ecrire(response, HttpStatus.FORBIDDEN, Droits.MOT_DE_PASSE_A_CHANGER,
                     "Remplacez d'abord votre mot de passe provisoire.");
         } else {
-            ecrire(response, HttpStatus.FORBIDDEN, "DONNEES_INDISPONIBLES",
-                    "Aucune page Facebook n'est encore rattachée à votre compte.");
+            ecrire(response, HttpStatus.FORBIDDEN, "ACCES_REFUSE", "Cette action n'est pas autorisée.");
         }
     }
 

@@ -1,52 +1,57 @@
 package org.example.vinany.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import org.example.vinany.dto.ConfigurationFacebookInfo;
-import org.example.vinany.dto.ConfigurationFacebookRequest;
-import org.example.vinany.services.FacebookConfigService;
-import org.example.vinany.services.FacebookGraphApiService;
-import org.springframework.http.ResponseEntity;
+import org.example.vinany.dto.PageActive;
+import org.example.vinany.dto.PageInfo;
+import org.example.vinany.dto.RestResponse;
+import org.example.vinany.exception.CompteException;
+import org.example.vinany.models.TypeRattachement;
+import org.example.vinany.services.interfaces.PageService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-
-/**
- * Configuration de la page Facebook depuis l'interface.
- *
- * GET /configuration/facebook → page configurée et aperçu masqué du token
- * PUT /configuration/facebook → vérifie le token auprès de Meta, puis l'enregistre
- */
+/** Ancienne configuration unique du poste. Les jetons se gèrent maintenant par page, avec PagesController. */
 @RestController
 @RequestMapping("/configuration/facebook")
-@Tag(name = "Configuration Facebook", description = "Identifiant de la Page et token de Page saisis depuis l'interface")
+@Tag(name = "Configuration Facebook", description = "Lecture de la page active, conservée pour compatibilité")
 public class ConfigurationFacebookController {
 
-    private final FacebookConfigService   configService;
-    private final FacebookGraphApiService graphApi;
+    private final PageService pages;
 
-    public ConfigurationFacebookController(FacebookConfigService configService,
-                                           FacebookGraphApiService graphApi) {
-        this.configService = configService;
-        this.graphApi      = graphApi;
+    public ConfigurationFacebookController(PageService pages) {
+        this.pages = pages;
     }
 
-    @Operation(summary = "Lire la configuration (le token n'est jamais renvoyé en entier)")
+    @Operation(summary = "Lire la page active", description = "Le jeton n'est jamais renvoyé, même partiellement.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Page active"),
+            @ApiResponse(responseCode = "404", description = "Page inconnue ou d'un autre compte",
+                    content = @Content(schema = @Schema(implementation = RestResponse.class))),
+            @ApiResponse(responseCode = "422", description = "Plusieurs pages et aucun choix transmis",
+                    content = @Content(schema = @Schema(implementation = RestResponse.class)))
+    })
     @GetMapping
-    public ResponseEntity<ConfigurationFacebookInfo> lire() {
-        return ResponseEntity.ok(configService.getInfo());
+    public ConfigurationFacebookInfo lire(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive active) {
+        PageInfo page = pages.lire(active.compteId(), active.id());
+        boolean enregistree = TypeRattachement.ENREGISTREE.equals(page.typeCode());
+        return new ConfigurationFacebookInfo(enregistree, enregistree ? "INTERFACE" : "AUCUNE",
+                page.fbPageId(), page.nomOfficiel(), null, null);
     }
 
-    @Operation(summary = "Vérifier puis enregistrer l'identifiant et le token de la Page")
+    @Operation(summary = "Route retirée", description = "Utiliser POST /pages ou PUT /pages/{id}/acces.", deprecated = true)
+    @ApiResponse(responseCode = "410", description = "Route retirée",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
     @PutMapping
-    public ResponseEntity<?> enregistrer(@Valid @RequestBody ConfigurationFacebookRequest request) {
-        FacebookGraphApiService.VerificationToken verif =
-                graphApi.verifierTokenDePage(request.getPageId(), request.getAccessToken());
-        if (!verif.valide()) {
-            return ResponseEntity.badRequest().body(Map.of("message", verif.message()));
-        }
-        return ResponseEntity.ok(
-                configService.enregistrer(request.getPageId(), request.getAccessToken(), verif.nomPage()));
+    public void enregistrer() {
+        throw new CompteException(HttpStatus.GONE, "ROUTE_RETIREE",
+                "Les jetons s'enregistrent maintenant depuis « Mes pages ».");
     }
 }

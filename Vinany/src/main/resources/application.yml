@@ -1,7 +1,7 @@
 # Configuration partagée : aucun secret ici.
 # Les valeurs propres à chaque poste (mot de passe de la base...) se mettent
 # dans le fichier Vinany/.env, à créer à partir de Vinany/.env.example.
-# Le token Facebook ne se met nulle part : il se saisit dans la page Collecte.
+# Le jeton Facebook ne se met nulle part : il se saisit dans « Mes pages ».
 
 spring:
   application:
@@ -58,8 +58,11 @@ app:
     db-url: ${spring.datasource.url}
     db-user: ${spring.datasource.username}
     db-password: ${spring.datasource.password}
-
-# Secours facultatif : la page et le token se saisissent dans la page Collecte.
-facebook:
-  access-token: ${FACEBOOK_ACCESS_TOKEN:}
-  page-id: ${FACEBOOK_PAGE_ID:}
+  meta:
+    # Un serveur local n'est admis que pour les tests.
+    graph-url: ${META_GRAPH_URL:https://graph.facebook.com}
+    graph-version: ${META_GRAPH_VERSION:v27.0}
+  jetons:
+    # Clés de chiffrement des jetons de page, hors de la base. Voir Vinany/.env.example.
+    cle-active: ${VINANY_TOKEN_KEY_ID:}
+    cles: ${VINANY_TOKEN_KEYS:}

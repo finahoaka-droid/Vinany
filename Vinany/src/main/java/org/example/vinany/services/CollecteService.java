@@ -2,6 +2,7 @@ package org.example.vinany.services;
 
 import org.example.vinany.dto.CollecteRequest;
 import org.example.vinany.dto.CollecteResultat;
+import org.example.vinany.dto.PageActive;
 import org.example.vinany.models.DonneesFacebookBrute;
 import org.example.vinany.models.DonneesFacebookEncoded;
 import org.example.vinany.repositories.DonneesFacebookBruteRepository;
@@ -52,10 +53,11 @@ public class CollecteService {
         this.progressService = progressService;
     }
 
-    public void lancerAsync(CollecteRequest req) {
+    /** La page et son jeton sont fixés au lancement. Un changement de page ailleurs n'a pas d'effet ici. */
+    public void lancerAsync(CollecteRequest req, PageActive page, AccesPage acces) {
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
-                lancer(req);
+                lancer(req, page, acces);
             } catch (Exception e) {
                 System.err.println("[CollecteService] Erreur lors de la collecte asynchrone : " + e.getMessage());
                 progressService.echouer(e.getMessage());
@@ -64,7 +66,7 @@ public class CollecteService {
     }
 
     @Transactional
-    public CollecteResultat lancer(CollecteRequest req) {
+    public CollecteResultat lancer(CollecteRequest req, PageActive page, AccesPage acces) {
         String since = req.getSince();
         String until = req.getUntil();
 
@@ -72,7 +74,7 @@ public class CollecteService {
         System.out.printf("[CollecteService] Démarrage collecte : %s → %s%n", since, until);
 
         try {
-            FacebookGraphApiService.PostsResult postsResult = graphApi.getPosts(since, until);
+            FacebookGraphApiService.PostsResult postsResult = graphApi.getPosts(acces, since, until);
 
             if (!postsResult.isOk()) {
                 CollecteResultat res = new CollecteResultat();
@@ -100,7 +102,7 @@ public class CollecteService {
             progressService.setTotal(posts.size());
 
             List<String> avertissements = new ArrayList<>();
-            List<DonneesFacebookBrute> brutes = encoder.buildBruteEntities(posts, (actuel, total) -> {
+            List<DonneesFacebookBrute> brutes = encoder.buildBruteEntities(acces, posts, (actuel, total) -> {
                 progressService.mettreAJour(actuel, total, String.format("%d/%d publications", actuel, total));
             }, avertissements, ageMinJours);
             avertissements.forEach(a -> System.err.println("[CollecteService] " + a));
@@ -125,6 +127,9 @@ public class CollecteService {
             int nbMisesAJour = rattacherAuxLignesExistantes(brutes, encoded);
             List<DonneesFacebookBrute>   savedBrutes  = bruteRepo.saveAll(brutes);
             List<DonneesFacebookEncoded> savedEncoded = encodedRepo.saveAll(encoded);
+            List<String> publications = brutes.stream().map(DonneesFacebookBrute::getFbPostId).toList();
+            bruteRepo.rattacher(page.id(), publications);
+            encodedRepo.rattacher(page.id(), publications);
 
             // Les seuils des classes (faible / moyen / élevé) dépendent de tout l'historique : recalcul global.
             List<DonneesFacebookEncoded> historique = encodedRepo.findAllChronologique();

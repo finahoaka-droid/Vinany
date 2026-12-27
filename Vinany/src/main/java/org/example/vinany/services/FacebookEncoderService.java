@@ -54,16 +54,13 @@ public class FacebookEncoderService {
         return publication.atZoneSameInstant(fuseau);
     }
 
-    public List<DonneesFacebookBrute> buildBruteEntities(List<Map<String, Object>> posts) {
-        return buildBruteEntities(posts, null, new ArrayList<>(), 0);
-    }
-
     /**
      * @param avertissements reçoit une ligne par post ignoré, avec la raison (jamais de zéro silencieux)
      * @param ageMinJours    les posts publiés depuis moins de ce nombre de jours sont ignorés :
      *                       leurs réactions et leurs vues ne sont pas encore stabilisées
      */
-    public List<DonneesFacebookBrute> buildBruteEntities(List<Map<String, Object>> posts,
+    public List<DonneesFacebookBrute> buildBruteEntities(AccesPage acces,
+                                                         List<Map<String, Object>> posts,
                                                          java.util.function.BiConsumer<Integer, Integer> onProgress,
                                                          List<String> avertissements,
                                                          int ageMinJours) {
@@ -106,27 +103,28 @@ public class FacebookEncoderService {
                 continue;
             }
 
-            DonneesFacebookBrute brute = toBruteEntity(post, joursDepuisDernierPost, nbPosts7j, nbPosts30j, avertissements);
+            DonneesFacebookBrute brute = toBruteEntity(acces, post, joursDepuisDernierPost, nbPosts7j,
+                    nbPosts30j, avertissements);
             if (brute != null) result.add(brute);
         }
         return result;
     }
 
     /** Retourne {@code null} (et ajoute un avertissement) si une mesure n'a pas pu être lue. */
-    private DonneesFacebookBrute toBruteEntity(Map<String, Object> post, Integer joursDepuisDernierPost,
+    private DonneesFacebookBrute toBruteEntity(AccesPage acces, Map<String, Object> post, Integer joursDepuisDernierPost,
                                                int nbPosts7j, int nbPosts30j, List<String> avertissements) {
         String postId = text(post.get("id"), "");
         OffsetDateTime dt = OffsetDateTime.parse(text(post.get("created_time"), ""), DT_FMT);
         ZonedDateTime local = enHeureLocale(dt, fuseau);
         String message = text(post.get("message"), "");
 
-        ContentInfo content = analyzeContent(post);
+        ContentInfo content = analyzeContent(acces, post);
         if (content.erreur != null) {
             avertissements.add("Post " + postId + " ignoré : " + content.erreur);
             return null;
         }
 
-        FacebookGraphApiService.Insights insights = graphApi.getInsights(postId);
+        FacebookGraphApiService.Insights insights = graphApi.getInsights(acces, postId);
         if (!insights.reactionsDisponibles()) {
             avertissements.add("Post " + postId + " ignoré : réactions indisponibles"
                     + (insights.erreur() != null ? " (" + insights.erreur() + ")" : " (métrique absente)") + ".");
@@ -140,7 +138,7 @@ public class FacebookEncoderService {
             avertissements.add("Post " + postId + " ignoré : vues indisponibles pour un post " + content.typePost + ".");
             return null;
         }
-        Integer commentairesApi = graphApi.getCommentsCount(postId);
+        Integer commentairesApi = graphApi.getCommentsCount(acces, postId);
         if (commentairesApi == null) {
             avertissements.add("Post " + postId + " ignoré : nombre de commentaires indisponible "
                     + "(vérifier la permission pages_read_user_content).");
@@ -236,7 +234,7 @@ public class FacebookEncoderService {
         return e;
     }
 
-    private ContentInfo analyzeContent(Map<String, Object> post) {
+    private ContentInfo analyzeContent(AccesPage acces, Map<String, Object> post) {
         ContentInfo info = new ContentInfo();
         List<Object> data = arr(obj(post.get("attachments")).get("data"));
         if (data.isEmpty()) return info;
@@ -245,7 +243,7 @@ public class FacebookEncoderService {
         String mediaType = text(first.get("media_type"), "");
         switch (mediaType) {
             case "album" -> fillAlbumInfo(first, info);
-            case "video" -> { info.typePost = "video"; fillVideoInfo(first, info); }
+            case "video" -> { info.typePost = "video"; fillVideoInfo(acces, first, info); }
             case "photo" -> { info.typePost = "photo"; fillPhotoRatio(first, info); }
             case "link"  -> info.typePost = "lien";
             case "event" -> info.typePost = "evenement";
@@ -263,9 +261,9 @@ public class FacebookEncoderService {
         info.nbPhotosAlbum = nb;
     }
 
-    private void fillVideoInfo(Map<String, Object> attachment, ContentInfo info) {
+    private void fillVideoInfo(AccesPage acces, Map<String, Object> attachment, ContentInfo info) {
         String videoId = text(obj(attachment.get("target")).get("id"), null);
-        Map<String, Object> videoData = graphApi.getVideoInfo(videoId);
+        Map<String, Object> videoData = graphApi.getVideoInfo(acces, videoId);
         if (videoData.containsKey("error") || doubleOf(videoData.get("length")) == null) {
             info.erreur = "infos de la vidéo indisponibles ("
                     + text(obj(videoData.get("error")).get("message"), "durée absente") + ")";

@@ -3,9 +3,9 @@ package org.example.vinany.dto;
 import java.time.LocalDateTime;
 
 /**
- * Ce que l'interface peut afficher de la configuration : jamais le token entier.
+ * Page active, au format de l'ancienne configuration unique.
  *
- * source : "INTERFACE" (saisi dans Vinany), "ENVIRONNEMENT" (variables FACEBOOK_*) ou "AUCUNE".
+ * source : "INTERFACE" si un jeton est enregistré, sinon "AUCUNE". tokenApercu reste vide.
  */
 public record ConfigurationFacebookInfo(
         boolean configuree,

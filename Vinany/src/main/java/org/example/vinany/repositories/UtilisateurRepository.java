@@ -27,7 +27,4 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
     @Modifying
     @Query("UPDATE Utilisateur u SET u.dateDerniereConnexion = :date WHERE u.id = :id")
     void noterConnexion(@Param("id") UUID id, @Param("date") OffsetDateTime date);
-
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM rattachement_page WHERE utilisateur_id = :id)", nativeQuery = true)
-    boolean possedeUnePage(@Param("id") UUID id);
 }

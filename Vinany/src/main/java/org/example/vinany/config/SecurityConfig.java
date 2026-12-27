@@ -27,8 +27,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securite(HttpSecurity http, UtilisateurRepository utilisateurs,
-                                        ReponseSecurite reponses, SecurityContextRepository contextes,
-                                        CsrfTokenRepository jetonsCsrf) throws Exception {
+                                        ReponseSecurite reponses, AccesPageActive pageActive,
+                                        SecurityContextRepository contextes, CsrfTokenRepository jetonsCsrf) throws Exception {
         return http
                 .authorizeHttpRequests(regles -> regles
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
@@ -36,8 +36,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/inscription", "/auth/connexion").permitAll()
                         .requestMatchers("/auth/**").authenticated()
                         .requestMatchers("/", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
-                                "/v3/api-docs.yaml", "/api/config/columns/**").hasAuthority(Droits.COMPTE_PRET)
-                        .anyRequest().hasAuthority(Droits.ACCES_DONNEES))
+                                "/v3/api-docs.yaml", "/api/config/columns/**",
+                                "/pages").hasAuthority(Droits.COMPTE_PRET)
+                        .requestMatchers("/pages/{id}/**").access(pageActive.pageDuChemin())
+                        .requestMatchers("/configuration/facebook").access(pageActive.pageDuCompte())
+                        .anyRequest().access(pageActive.pageAvecDonnees()))
                 .csrf(csrf -> csrf.csrfTokenRepository(jetonsCsrf))
                 .securityContext(contexte -> contexte.securityContextRepository(contextes))
                 .addFilterAfter(new SessionCompteFilter(utilisateurs), SecurityContextHolderFilter.class)

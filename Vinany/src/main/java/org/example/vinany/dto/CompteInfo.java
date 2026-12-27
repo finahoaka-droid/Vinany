@@ -13,8 +13,5 @@ public record CompteInfo(
         String identifiant,
 
         @Schema(description = "Vrai si le mot de passe provisoire doit être remplacé avant toute autre action")
-        boolean motDePasseAChanger,
-
-        @Schema(description = "Vrai si le compte a accès aux publications, aux modèles et aux traitements")
-        boolean accesDonnees) {
+        boolean motDePasseAChanger) {
 }

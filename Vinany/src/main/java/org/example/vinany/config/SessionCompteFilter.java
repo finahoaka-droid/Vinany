@@ -50,12 +50,8 @@ public class SessionCompteFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private List<GrantedAuthority> droits(Utilisateur u) {
-        if (u.isMotDePasseAChanger()) {
-            return AuthorityUtils.createAuthorityList(Droits.MOT_DE_PASSE_A_CHANGER);
-        }
-        return utilisateurs.possedeUnePage(u.getId())
-                ? AuthorityUtils.createAuthorityList(Droits.COMPTE_PRET, Droits.ACCES_DONNEES)
-                : AuthorityUtils.createAuthorityList(Droits.COMPTE_PRET);
+    private static List<GrantedAuthority> droits(Utilisateur u) {
+        return AuthorityUtils.createAuthorityList(
+                u.isMotDePasseAChanger() ? Droits.MOT_DE_PASSE_A_CHANGER : Droits.COMPTE_PRET);
     }
 }

@@ -135,9 +135,9 @@ public class AuthController {
     }
 
     @Operation(summary = "Supprimer définitivement son compte",
-            description = "Refusé tant qu'une page Facebook est rattachée au compte.")
+            description = "Refusé si une page du compte possède des publications ou des modèles.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Compte et préférences effacés, session fermée"),
+            @ApiResponse(responseCode = "204", description = "Compte, préférences et pages effacés, session fermée"),
             @ApiResponse(responseCode = "401", description = "Aucune session active",
                     content = @Content(schema = @Schema(implementation = RestResponse.class))),
             @ApiResponse(responseCode = "403", description = "Jeton CSRF absent ou expiré",

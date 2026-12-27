@@ -1,5 +1,6 @@
 package org.example.vinany.services;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -18,20 +19,25 @@ import java.util.Map;
 @Service
 public class FacebookGraphApiService {
 
-    private static final String GRAPH_URL = "https://graph.facebook.com/v27.0";
+    /** Un jeton n'est envoyé qu'à Meta, ou à un serveur de test sur ce poste. */
+    private static final String SERVEURS_ADMIS = "https://graph\\.facebook\\.com|http://(localhost|127\\.0\\.0\\.1):\\d{1,5}";
 
-    private static final String MESSAGE_NON_CONFIGURE =
-            "Aucune page Facebook configurée : renseignez l'identifiant et le token de la Page dans la page Collecte.";
-
-    /** Identifiant de la Page et token : saisis dans l'interface (ou, à défaut, variables d'environnement). */
-    private final FacebookConfigService config;
+    /** Adresse et version de l'API Graph, par exemple https://graph.facebook.com/v27.0. */
+    private final String graphUrl;
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
-    public FacebookGraphApiService(FacebookConfigService config) {
-        this.config = config;
+    public FacebookGraphApiService(@Value("${app.meta.graph-url}") String serveur,
+                                   @Value("${app.meta.graph-version}") String version) {
+        if (!serveur.matches(SERVEURS_ADMIS)) {
+            throw new IllegalStateException("META_GRAPH_URL doit désigner https://graph.facebook.com ou un serveur local.");
+        }
+        if (!version.matches("v\\d{1,3}\\.\\d{1,2}")) {
+            throw new IllegalStateException("META_GRAPH_VERSION doit suivre le format vNN.N.");
+        }
+        this.graphUrl = serveur + "/" + version;
     }
 
     static class Json {
@@ -149,10 +155,10 @@ public class FacebookGraphApiService {
     private static final java.util.Set<Integer> CODES_TEMPORAIRES = java.util.Set.of(1, 2, 4, 17, 32, 613);
     private static final int MAX_TENTATIVES = 3;
 
-    private Map<String, Object> fetchJson(String url) {
+    private Map<String, Object> fetchJson(String url, AccesPage acces) {
         Map<String, Object> derniere = null;
         for (int tentative = 1; tentative <= MAX_TENTATIVES; tentative++) {
-            derniere = fetchJsonUneFois(url);
+            derniere = fetchJsonUneFois(url, acces.jeton());
             if (!derniere.containsKey("error") || !estTemporaire(derniere) || tentative == MAX_TENTATIVES) {
                 return derniere;
             }
@@ -173,7 +179,25 @@ public class FacebookGraphApiService {
         return !(code instanceof Double d) || CODES_TEMPORAIRES.contains(d.intValue());
     }
 
-    private Map<String, Object> fetchJsonUneFois(String url) {
+    private Map<String, Object> fetchJsonUneFois(String url, String jeton) {
+        Map<String, Object> reponse = lireUrl(url);
+        Object erreur = reponse.get("error");
+        if (erreur instanceof Map<?, ?> e && e.get("message") != null) {
+            obj(erreur).put("message", masquer(e.get("message").toString(), jeton));
+        }
+        return reponse;
+    }
+
+    /** Meta et le client HTTP citent parfois l'URL ou le jeton refusé dans leurs messages. */
+    static String masquer(String message, String jeton) {
+        String propre = message;
+        if (jeton != null && !jeton.isBlank()) {
+            propre = propre.replace(jeton, "…").replace(URLEncoder.encode(jeton, StandardCharsets.UTF_8), "…");
+        }
+        return propre.replaceAll("(?i)access_token=[^&\\s\"]+", "access_token=…").replaceAll("\\bEAA[A-Za-z0-9]{8,}", "…");
+    }
+
+    private Map<String, Object> lireUrl(String url) {
         try {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(url))
@@ -185,7 +209,7 @@ public class FacebookGraphApiService {
         } catch (Exception e) {
             Map<String, Object> err = new LinkedHashMap<>();
             Map<String, Object> msg = new LinkedHashMap<>();
-            msg.put("message", e.getMessage());
+            msg.put("message", e.getMessage() == null ? "Meta ne répond pas" : e.getMessage());
             err.put("error", msg);
             return err;
         }
@@ -202,12 +226,12 @@ public class FacebookGraphApiService {
         return query.isEmpty() ? base : base + "?" + query;
     }
 
-    private Map<String, String> withToken(String... keyValuePairs) {
+    private static Map<String, String> avecJeton(AccesPage acces, String... keyValuePairs) {
         Map<String, String> map = new LinkedHashMap<>();
         for (int k = 0; k < keyValuePairs.length; k += 2) {
             map.put(keyValuePairs[k], keyValuePairs[k + 1]);
         }
-        map.put("access_token", config.getAccessToken());
+        map.put("access_token", acces.jeton());
         return map;
     }
 
@@ -224,11 +248,10 @@ public class FacebookGraphApiService {
         public boolean isOk() { return erreur == null; }
     }
 
-    public PostsResult getPosts(String since, String until) {
-        if (!config.estConfiguree()) return PostsResult.err(MESSAGE_NON_CONFIGURE);
+    public PostsResult getPosts(AccesPage acces, String since, String until) {
         List<Map<String, Object>> posts = new ArrayList<>();
 
-        Map<String, String> params = withToken(
+        Map<String, String> params = avecJeton(acces,
                 "fields",
                 "id,created_time,message,message_tags,"
               + "attachments{media_type,url,title,media{image{height,width}},"
@@ -238,10 +261,10 @@ public class FacebookGraphApiService {
                 "limit", "50"
         );
 
-        String nextUrl = buildUrl(GRAPH_URL + "/" + config.getPageId() + "/posts", params);
+        String nextUrl = buildUrl(graphUrl + "/" + acces.fbPageId() + "/posts", params);
 
         while (nextUrl != null) {
-            Map<String, Object> resp = fetchJson(nextUrl);
+            Map<String, Object> resp = fetchJson(nextUrl, acces);
             if (resp.containsKey("error")) {
                 String detail = obj(resp.get("error")).getOrDefault("message", resp.get("error")).toString();
                 System.err.println("[FacebookGraphApiService] Erreur API posts : " + detail);
@@ -254,50 +277,50 @@ public class FacebookGraphApiService {
         return PostsResult.ok(posts);
     }
 
-    public Map<String, Object> testConnexion() {
-        if (!config.estConfiguree()) {
-            Map<String, Object> err = new LinkedHashMap<>();
-            err.put("error", Map.of("message", MESSAGE_NON_CONFIGURE));
-            return err;
-        }
-        Map<String, String> params = withToken("fields", "id,name");
-        return fetchJson(buildUrl(GRAPH_URL + "/me", params));
+    public Map<String, Object> testConnexion(AccesPage acces) {
+        return fetchJson(buildUrl(graphUrl + "/me", avecJeton(acces, "fields", "id,name")), acces);
     }
 
-    /** Résultat de la vérification d'un token avant de l'enregistrer. */
-    public record VerificationToken(boolean valide, String nomPage, String message) {}
+    /** Réponse de Meta sur un jeton. INDISPONIBLE ne dit rien du jeton : il ne faut pas l'invalider. */
+    public enum Verdict { VALIDE, AUTRE_PAGE, EXPIRE, REVOQUE, DROIT_MANQUANT, INDISPONIBLE }
 
     /**
-     * Vérifie, avant enregistrement, que le token est bien le token de la Page indiquée.
-     * Avec un token de Page, /me renvoie la Page elle-même : son id doit être pageId.
-     * Avec un token utilisateur, /me renvoie la personne : l'id ne correspond pas.
+     * @param nom        nom renvoyé par Meta, celui de l'autre page ou de la personne pour AUTRE_PAGE
+     * @param codeErreur code de Meta sans son message, par exemple META_190_463
      */
-    public VerificationToken verifierTokenDePage(String pageId, String token) {
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("fields", "id,name");
-        params.put("access_token", token);
-        Map<String, Object> resp = fetchJson(buildUrl(GRAPH_URL + "/me", params));
+    public record Verification(Verdict verdict, String nom, String codeErreur) {}
 
+    /**
+     * Vérifie que le jeton est bien celui de la page indiquée. Un seul essai : l'utilisateur attend la réponse.
+     * Avec un jeton de page, /me renvoie la page elle-même. Avec un jeton utilisateur, /me renvoie la personne.
+     */
+    public Verification verifier(AccesPage acces) {
+        Map<String, Object> resp = fetchJsonUneFois(
+                buildUrl(graphUrl + "/me", avecJeton(acces, "fields", "id,name")), acces.jeton());
         if (resp.containsKey("error")) {
-            String detail = text(obj(resp.get("error")).get("message"), "erreur inconnue");
-            return new VerificationToken(false, null,
-                    "Meta refuse ce token (" + detail + "). Vérifiez qu'il est complet et qu'il n'a pas expiré.");
+            Map<String, Object> erreur = obj(resp.get("error"));
+            int code = intOf(erreur.get("code"), 0);
+            int sousCode = intOf(erreur.get("error_subcode"), 0);
+            return new Verification(verdict(code, sousCode, estTemporaire(resp)), null,
+                    code == 0 ? null : "META_" + code + (sousCode == 0 ? "" : "_" + sousCode));
         }
-        String id  = text(resp.get("id"), "");
+        String id = text(resp.get("id"), "");
         String nom = text(resp.get("name"), null);
-        if (!pageId.equals(id)) {
-            return new VerificationToken(false, null,
-                    "Ce token n'est pas celui de la Page " + pageId + " : il appartient à « "
-                    + (nom == null ? id : nom) + " ». Copiez l'access_token du même groupe que l'id de la Page "
-                    + "(étape 7 du tutoriel), pas le token utilisateur.");
-        }
-        return new VerificationToken(true, nom, null);
+        if (id.isEmpty()) return new Verification(Verdict.INDISPONIBLE, null, null);
+        return new Verification(acces.fbPageId().equals(id) ? Verdict.VALIDE : Verdict.AUTRE_PAGE, nom, null);
     }
 
-    public Map<String, Object> getVideoInfo(String videoId) {
+    private static Verdict verdict(int code, int sousCode, boolean temporaire) {
+        if (temporaire) return Verdict.INDISPONIBLE;
+        if (code == 190) return sousCode == 463 ? Verdict.EXPIRE : Verdict.REVOQUE;
+        if (code == 10 || (code >= 200 && code <= 299)) return Verdict.DROIT_MANQUANT;
+        return Verdict.INDISPONIBLE;
+    }
+
+    public Map<String, Object> getVideoInfo(AccesPage acces, String videoId) {
         if (videoId == null) return new LinkedHashMap<>();
-        Map<String, String> params = withToken("fields", "length,title,live_status");
-        return fetchJson(buildUrl(GRAPH_URL + "/" + videoId, params));
+        Map<String, String> params = avecJeton(acces, "fields", "length,title,live_status");
+        return fetchJson(buildUrl(graphUrl + "/" + videoId, params), acces);
     }
 
     /**
@@ -308,9 +331,9 @@ public class FacebookGraphApiService {
         public boolean reactionsDisponibles() { return reactions != null; }
     }
 
-    public Insights getInsights(String postId) {
-        Map<String, String> params = withToken("metric", "post_media_view,post_reactions_by_type_total");
-        Map<String, Object> resp = fetchJson(buildUrl(GRAPH_URL + "/" + postId + "/insights", params));
+    public Insights getInsights(AccesPage acces, String postId) {
+        Map<String, String> params = avecJeton(acces, "metric", "post_media_view,post_reactions_by_type_total");
+        Map<String, Object> resp = fetchJson(buildUrl(graphUrl + "/" + postId + "/insights", params), acces);
 
         if (resp.containsKey("error")) {
             String detail = text(obj(resp.get("error")).get("message"), "erreur inconnue");
@@ -341,9 +364,9 @@ public class FacebookGraphApiService {
      * Nombre de commentaires (réponses incluses), ou {@code null} si l'API a échoué
      * (typiquement une permission manquante) : un échec n'est pas « 0 commentaire ».
      */
-    public Integer getCommentsCount(String postId) {
-        Map<String, String> params = withToken("summary", "true", "filter", "stream", "limit", "0");
-        Map<String, Object> resp = fetchJson(buildUrl(GRAPH_URL + "/" + postId + "/comments", params));
+    public Integer getCommentsCount(AccesPage acces, String postId) {
+        Map<String, String> params = avecJeton(acces, "summary", "true", "filter", "stream", "limit", "0");
+        Map<String, Object> resp = fetchJson(buildUrl(graphUrl + "/" + postId + "/comments", params), acces);
         if (resp.containsKey("error")) {
             System.err.println("[FacebookGraphApiService] Erreur commentaires " + postId + " : "
                     + text(obj(resp.get("error")).get("message"), "erreur inconnue"));
