@@ -6,7 +6,8 @@ import type {
   FacebookConnexionInfo,
 } from '@/models/CollecteModel'
 
-export function useCollecte() {
+/** @param jetonEnregistre faux pour une page sans jeton : la connexion à Meta n'est pas testée. */
+export function useCollecte(jetonEnregistre: () => boolean) {
   // Formulaire de dates (format yyyy-MM-dd)
   const today = new Date().toISOString().slice(0, 10)
   const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -192,8 +193,7 @@ export function useCollecte() {
         demarrerPolling()
       }
     })
-    // Teste la connexion
-    testerConnexion()
+    if (jetonEnregistre()) testerConnexion()
   })
 
   onUnmounted(() => {

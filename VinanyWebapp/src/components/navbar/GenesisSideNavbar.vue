@@ -16,10 +16,16 @@
     </div>
 
     <nav class="flex-1 overflow-y-auto px-4 pb-4">
+      <SelecteurPage integre class="mb-3" />
       <ul class="flex flex-col gap-1">
         <li>
           <router-link to="/home" class="side-link" @click="emit('navigate')">
             <HomeIcon class="h-4 w-4" /> {{ $t('navbar.home') }}
+          </router-link>
+        </li>
+        <li>
+          <router-link to="/pages" class="side-link" @click="emit('navigate')">
+            <font-awesome-icon icon="fas fa-flag" /> {{ $t('pages.titre') }}
           </router-link>
         </li>
         <li>
@@ -69,6 +75,7 @@ import HomeIcon from '@/components/icons/HomeIcon.vue'
 import GearIcon from '@/components/icons/GearIcon.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import BoutonDeconnexion from '@/components/compte/BoutonDeconnexion.vue'
+import SelecteurPage from '@/components/page/SelecteurPage.vue'
 import { useSessionStore } from '@/stores/useSessionStore'
 
 const emit = defineEmits<{ navigate: [] }>()

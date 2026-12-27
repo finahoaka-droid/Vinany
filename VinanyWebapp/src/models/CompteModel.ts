@@ -8,8 +8,6 @@ export interface Compte {
   identifiant: string
   /** Le mot de passe provisoire doit être remplacé avant toute autre action. */
   motDePasseAChanger: boolean
-  /** Le compte a accès aux publications, aux modèles et aux traitements. */
-  accesDonnees: boolean
 }
 
 export const MOT_DE_PASSE_MIN = 12

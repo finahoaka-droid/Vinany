@@ -1,10 +1,27 @@
 <template>
   <div class="space-y-16 md:space-y-24">
     <AlertBanner
-      v-if="!session.compte?.accesDonnees"
+      v-if="session.serveurInjoignable"
+      type="error"
+      :message="$t('compte.erreurs.serveur')"
+    />
+    <AlertBanner
+      v-else-if="!pages.active"
       type="info"
-      :title="$t('compte.sansDonnees.titre')"
-      :message="$t('compte.sansDonnees.texte')"
+      :title="$t('compte.sansPage.titre')"
+      :message="$t('compte.sansPage.texte')"
+    >
+      <template #actions>
+        <router-link to="/pages" class="btn btn-primary btn-sm">{{
+          $t('pages.ajouter')
+        }}</router-link>
+      </template>
+    </AlertBanner>
+    <AlertBanner
+      v-else-if="!pages.donneesOuvertes"
+      type="info"
+      :title="pages.libelle(pages.active)"
+      :message="$t('pages.sansDonnees')"
     />
 
     <section
@@ -145,9 +162,11 @@ import { useDonneesFacebookBrutes } from '@/composables/useDonneesFacebookBrutes
 import { useDonneesFacebookEncodeds } from '@/composables/useDonneesFacebookEncodeds'
 import { useModelesClassificationFacebooks } from '@/composables/useModelesClassificationFacebooks'
 import { useSessionStore } from '@/stores/useSessionStore'
+import { usePagesStore } from '@/stores/usePagesStore'
 
 const { t } = useI18n()
 const session = useSessionStore()
+const pages = usePagesStore()
 
 const brutes = useDonneesFacebookBrutes()
 const encodeds = useDonneesFacebookEncodeds()

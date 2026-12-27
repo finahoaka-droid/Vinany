@@ -8,7 +8,7 @@
       @click="ouvert = !ouvert"
     >
       <font-awesome-icon icon="fas fa-user" />
-      <span class="hidden max-w-32 truncate sm:inline">{{ session.compte?.identifiant }}</span>
+      <span class="hidden max-w-32 truncate sm:inline xl:hidden">{{ session.compte?.identifiant }}</span>
     </button>
     <div
       v-if="ouvert"
@@ -19,6 +19,9 @@
       </p>
       <router-link to="/compte" class="lien" @click="ouvert = false">
         <font-awesome-icon icon="fas fa-user" /> {{ $t('compte.monCompte') }}
+      </router-link>
+      <router-link to="/pages" class="lien" @click="ouvert = false">
+        <font-awesome-icon icon="fas fa-flag" /> {{ $t('pages.titre') }}
       </router-link>
       <BoutonDeconnexion class="lien" />
     </div>

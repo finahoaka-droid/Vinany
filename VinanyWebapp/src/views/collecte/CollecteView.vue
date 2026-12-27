@@ -28,13 +28,18 @@
       :message="`${$t('collecte.connexionOk')}${connexionInfo.name ? ' : ' + connexionInfo.name : ''}`"
     /> -->
 
-    <!-- Page Facebook et token : saisis ici, plus besoin de toucher au code -->
-    <section>
-      <CollecteConfigForm :disabled="isEnCours" @saved="testerConnexion" />
-    </section>
+    <PageActiveCard v-if="pages.active" :page="pages.active" />
+
+    <!-- Refus de lancement. Une erreur en cours de collecte s'affiche avec la progression. -->
+    <AlertBanner
+      v-if="erreur && !progression.erreur"
+      type="error"
+      :title="$t('collecte.errorTitle')"
+      :message="erreur"
+    />
 
     <!-- Une seule colonne : formulaire, puis progression et résultat en dessous -->
-    <section>
+    <section v-if="jetonEnregistre">
       <CollectePeriodForm
         v-model:since="since"
         v-model:until="until"
@@ -61,14 +66,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import AlertBanner from '@/components/common/AlertBanner.vue'
 import GenesisButton from '@/components/button/GenesisButton.vue'
-import CollecteConfigForm from '@/components/collecte/CollecteConfigForm.vue'
+import PageActiveCard from '@/components/page/PageActiveCard.vue'
 import CollectePeriodForm from '@/components/collecte/CollectePeriodForm.vue'
 import CollecteProgressCard from '@/components/collecte/CollecteProgressCard.vue'
 import CollecteResultCard from '@/components/collecte/CollecteResultCard.vue'
 import { useCollecte } from '@/composables/useCollecte'
+import { usePagesStore } from '@/stores/usePagesStore'
+
+const pages = usePagesStore()
+const jetonEnregistre = computed(() => !!pages.active?.acces)
 
 const {
   since,
@@ -87,5 +97,5 @@ const {
   reinitialiser,
   setPeriode,
   setPeriodeDefaut,
-} = useCollecte()
+} = useCollecte(() => jetonEnregistre.value)
 </script>

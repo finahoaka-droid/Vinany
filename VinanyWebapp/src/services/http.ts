@@ -6,13 +6,23 @@ export const URL_API: string = import.meta.env.VITE_APP_API_URL || '/vinany'
 
 const METHODES_SANS_CSRF = ['get', 'head', 'options']
 
+const EN_TETE_PAGE = 'X-Vinany-Rattachement'
+/** Ces routes désignent la page dans leur chemin ou n'en ont pas besoin. */
+const SANS_PAGE_ACTIVE = /^\/?(auth|pages)(\/|$)/
+
 type RequeteRejouable = AxiosRequestConfig & { dejaRejouee?: boolean }
-export type RaisonFin = 'SESSION_REQUISE' | 'MOT_DE_PASSE_A_CHANGER'
+export type RaisonFin = 'SESSION_REQUISE' | 'MOT_DE_PASSE_A_CHANGER' | 'PAGE_INTROUVABLE'
 
 let jeton: Promise<JetonCsrf> | null = null
+let pageActive: string | null = null
 let signalerFin: (raison: RaisonFin) => void = () => {}
 
-/** Appelé quand l'API refuse la session en cours. Le routeur s'y abonne au démarrage. */
+/** Page transmise avec chaque appel métier. L'API vérifie qu'elle appartient au compte. */
+export function definirPageActive(id: string | null) {
+  pageActive = id
+}
+
+/** Appelé quand l'API refuse la session ou la page en cours. Le routeur s'y abonne au démarrage. */
 export function surFinDeSession(action: (raison: RaisonFin) => void) {
   signalerFin = action
 }
@@ -63,6 +73,9 @@ export function creerClientHttp(config?: AxiosRequestConfig): AxiosInstance {
   })
 
   client.interceptors.request.use(async (requete) => {
+    if (pageActive && !SANS_PAGE_ACTIVE.test(requete.url ?? '')) {
+      requete.headers.set(EN_TETE_PAGE, pageActive)
+    }
     if (!METHODES_SANS_CSRF.includes((requete.method ?? 'get').toLowerCase())) {
       const { enTete, jeton: valeur } = await lireJetonCsrf()
       requete.headers.set(enTete, valeur)
@@ -81,6 +94,10 @@ export function creerClientHttp(config?: AxiosRequestConfig): AxiosInstance {
       }
     }
     if (code === 'SESSION_REQUISE' || code === 'MOT_DE_PASSE_A_CHANGER') signalerFin(code)
+    if (code === 'PAGE_INTROUVABLE' && axios.isAxiosError(erreur)) {
+      // La page active a été supprimée ailleurs. Sur une fiche, l'écran affiche lui-même le refus.
+      if (erreur.config?.headers?.[EN_TETE_PAGE]) signalerFin(code)
+    }
     throw erreur
   })
 

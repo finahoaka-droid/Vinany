@@ -49,19 +49,3 @@ export interface FacebookConnexionInfo {
     code?: number
   }
 }
-
-/** Configuration de la page Facebook, telle que l'API la renvoie (token masqué). */
-export interface ConfigurationFacebookInfo {
-  configuree: boolean
-  source: 'INTERFACE' | 'ENVIRONNEMENT' | 'AUCUNE'
-  pageId: string | null
-  nomPage: string | null
-  tokenApercu: string | null
-  dateModification: string | null
-}
-
-/** Identifiant et token saisis dans la page Collecte. */
-export interface ConfigurationFacebookRequest {
-  pageId: string
-  accessToken: string
-}

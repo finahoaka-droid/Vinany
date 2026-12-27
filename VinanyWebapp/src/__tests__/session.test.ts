@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
 import axios from 'axios'
-import { creerClientHttp, oublierJetonCsrf, surFinDeSession } from '@/services/http'
+import {
+  creerClientHttp,
+  definirPageActive,
+  oublierJetonCsrf,
+  surFinDeSession,
+} from '@/services/http'
 import { CompteService } from '@/services/CompteService'
 import { useSessionStore } from '@/stores/useSessionStore'
 import { verifierAcces } from '@/router/gardes'
@@ -18,7 +23,6 @@ const compte: Compte = {
   id: '1',
   identifiant: 'alice',
   motDePasseAChanger: false,
-  accesDonnees: true,
 }
 
 function erreurApi(status: number, code: string, config?: InternalAxiosRequestConfig) {
@@ -30,6 +34,7 @@ beforeEach(() => {
   vi.restoreAllMocks()
   vi.mocked(rechargerVers).mockReset()
   oublierJetonCsrf()
+  definirPageActive(null)
   setActivePinia(createPinia())
 })
 
@@ -79,6 +84,26 @@ describe('client HTTP', () => {
     recus.length = 0
     await expect(client.post('/b')).rejects.toThrow()
     expect(recus).toHaveLength(2)
+  })
+
+  it('transmet la page active aux appels métier et signale sa disparition', async () => {
+    definirPageActive('page-1')
+    const fin = vi.fn()
+    surFinDeSession(fin)
+    const recus: unknown[] = []
+    const client = creerClientHttp({
+      adapter: async (config) => {
+        recus.push(config.headers.get('X-Vinany-Rattachement') ?? null)
+        throw erreurApi(404, 'PAGE_INTROUVABLE', config)
+      },
+    })
+    for (const url of ['/auth/moi', '/pages', '/pages/page-2']) {
+      await expect(client.get(url)).rejects.toThrow()
+    }
+    expect(fin).not.toHaveBeenCalled()
+    await expect(client.get('/collecte/progression')).rejects.toThrow()
+    expect(recus).toEqual([null, null, null, 'page-1'])
+    expect(fin).toHaveBeenCalledWith('PAGE_INTROUVABLE')
   })
 
   it('signale la fin de session, même quand un fichier était attendu', async () => {
@@ -141,29 +166,31 @@ describe('gardes du routeur', () => {
   const visiteur = { publique: true, visiteur: true }
 
   it('demande une connexion et garde l’écran voulu', () => {
-    expect(verifierAcces(route('accueil', visiteur), null)).toBe(true)
-    expect(verifierAcces(route('simulation'), null)).toEqual({
+    expect(verifierAcces(route('accueil', visiteur), null, true)).toBe(true)
+    expect(verifierAcces(route('simulation'), null, true)).toEqual({
       name: 'connexion',
       query: { suite: '/simulation?a=1' },
     })
   })
 
   it('renvoie un compte connecté vers son espace', () => {
-    expect(verifierAcces(route('connexion', visiteur), compte)).toEqual({ name: 'home' })
-    expect(verifierAcces(route('donnees-personnelles', { publique: true }), compte)).toBe(true)
+    expect(verifierAcces(route('connexion', visiteur), compte, true)).toEqual({ name: 'home' })
+    expect(verifierAcces(route('donnees-personnelles', { publique: true }), compte, true)).toBe(
+      true,
+    )
   })
 
-  it('ferme les écrans de données à un compte sans page', () => {
-    const sansPage = { ...compte, accesDonnees: false }
-    expect(verifierAcces(route('collecte', { donnees: true }), sansPage)).toEqual({ name: 'home' })
-    expect(verifierAcces(route('collecte', { donnees: true }), compte)).toBe(true)
-    expect(verifierAcces(route('compte'), sansPage)).toBe(true)
+  it('ferme les écrans de données quand la page active n’y a pas droit', () => {
+    const collecte = route('collecte', { donnees: true })
+    expect(verifierAcces(collecte, compte, false)).toEqual({ name: 'home' })
+    expect(verifierAcces(collecte, compte, true)).toBe(true)
+    expect(verifierAcces(route('pages'), compte, false)).toBe(true)
   })
 
   it('impose le remplacement du mot de passe provisoire', () => {
     const provisoire = { ...compte, motDePasseAChanger: true }
-    expect(verifierAcces(route('home'), provisoire)).toEqual({ name: 'mot-de-passe' })
-    expect(verifierAcces(route('mot-de-passe'), provisoire)).toBe(true)
+    expect(verifierAcces(route('home'), provisoire, true)).toEqual({ name: 'mot-de-passe' })
+    expect(verifierAcces(route('mot-de-passe'), provisoire, true)).toBe(true)
   })
 
   it('refuse un retour vers un autre site', () => {

@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, type Pinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import i18n from '@/config/i18n'
-import CollecteConfigForm from '@/components/collecte/CollecteConfigForm.vue'
-import type { ConfigurationFacebookInfo } from '@/models/CollecteModel'
+import type { PageFacebook } from '@/models/PageModel'
+import { usePagesStore } from '@/stores/usePagesStore'
+import { pageFictive } from './pageFictive'
 import { CollecteService } from '@/services/CollecteService'
 import CollecteView from '@/views/collecte/CollecteView.vue'
 
 vi.mock('@/services/CollecteService', () => ({
   CollecteService: {
-    getConfiguration: vi.fn(),
-    enregistrerConfiguration: vi.fn(),
+    lancerCollecteAsync: vi.fn(),
     testConnexion: vi.fn(),
     getProgression: async () => ({
       enCours: false,
@@ -118,7 +118,10 @@ vi.mock('@/services/SimulationService', () => ({
 library.add(fas)
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: [{ path: '/:p(.*)*', component: { template: '<div/>' } }],
+  routes: [
+    { path: '/pages/:id', name: 'page', component: { template: '<div/>' } },
+    { path: '/:p(.*)*', component: { template: '<div/>' } },
+  ],
 })
 const opts = () => ({
   global: {
@@ -127,54 +130,29 @@ const opts = () => ({
   },
 })
 
-const sansPage: ConfigurationFacebookInfo = {
-  configuree: false,
-  source: 'AUCUNE',
-  pageId: null,
-  nomPage: null,
-  tokenApercu: null,
-  dateModification: null,
-}
-
-const pageConfiguree: ConfigurationFacebookInfo = {
-  configuree: true,
-  source: 'INTERFACE',
-  pageId: '123456',
-  nomPage: 'Ma Page',
-  tokenApercu: '••••',
-  dateModification: '2026-12-27T12:00:00',
-}
-
-async function monterCollecte(configuration: ConfigurationFacebookInfo) {
-  vi.mocked(CollecteService.getConfiguration).mockResolvedValueOnce(configuration)
-  vi.mocked(CollecteService.testConnexion).mockResolvedValue(
-    configuration.configuree
-      ? { id: '123456' }
-      : { error: { message: 'Aucune page Facebook configurée' } },
-  )
-  const vue = mount(CollecteView, opts())
+async function monterCollecte(page: PageFacebook) {
+  vi.mocked(CollecteService.testConnexion).mockReset().mockResolvedValue({ id: page.fbPageId })
+  const options = opts()
+  usePagesStore(options.global.plugins[0] as Pinia).definir('compte', [page])
+  const vue = mount(CollecteView, options)
   await flushPromises()
   return vue
 }
 
 describe('views métier', () => {
-  it('CollecteView affiche un formulaire vide sans page configurée', async () => {
-    const vue = await monterCollecte(sansPage)
-    const config = vue.getComponent(CollecteConfigForm)
-    expect(config.text()).toContain("Aucune page configurée pour l'instant.")
-    expect(config.get<HTMLInputElement>('input[type="text"]').element.value).toBe('')
-    expect(config.get<HTMLInputElement>('input[type="password"]').element.value).toBe('')
+  it('CollecteView demande un jeton pour une page non enregistrée', async () => {
+    const vue = await monterCollecte(pageFictive({ typeCode: 'NON_ENREGISTREE', acces: null }))
+    expect(vue.text()).toContain('Enregistrez un jeton pour lancer une collecte.')
+    expect(vue.find('input[type="date"]').exists()).toBe(false)
+    expect(vue.find('input[type="password"]').exists()).toBe(false)
+    expect(CollecteService.testConnexion).not.toHaveBeenCalled()
   })
 
-  it('CollecteView affiche la page configurée et la progression de la collecte', async () => {
-    const w = await monterCollecte(pageConfiguree)
-    const config = w.getComponent(CollecteConfigForm)
-    expect(config.get<HTMLInputElement>('input[type="text"]').element.value).toBe('123456')
-    expect(config.get<HTMLInputElement>('input[type="password"]').element.value).toBe('')
-    expect(config.text()).toContain('Mis à jour le')
+  it('CollecteView affiche la page active et la progression de la collecte', async () => {
+    const w = await monterCollecte(pageFictive())
     const t = w.text()
     expect(t).toContain('Collecte de Données Facebook')
-    expect(config.text()).toContain('Ma Page')
+    expect(t).toContain('Ma Page')
     expect(t).toContain('40/100 publications')
     expect(t).toContain('Collecte terminée avec succès')
     expect(w.findAll('svg').length).toBeGreaterThan(5)
@@ -184,26 +162,15 @@ describe('views métier', () => {
     await inputs[0].trigger('input')
     expect((inputs[0].element as HTMLInputElement).value).toBe('2025-01-01')
   })
-  it('CollecteView affiche le refus du jeton et conserve la page existante', async () => {
-    const message = 'Ce jeton ne correspond pas à la page indiquée.'
-    vi.mocked(CollecteService.enregistrerConfiguration).mockRejectedValueOnce({
-      isAxiosError: true,
-      response: { status: 400, data: { message } },
-    })
-    const vue = await monterCollecte(pageConfiguree)
-    const config = vue.getComponent(CollecteConfigForm)
-    await config.get('input[type="text"]').setValue('987654')
-    await config.get('input[type="password"]').setValue('jeton-fictif')
-    await config.get('form').trigger('submit')
-    await flushPromises()
 
-    expect(CollecteService.enregistrerConfiguration).toHaveBeenCalledWith({
-      pageId: '987654',
-      accessToken: 'jeton-fictif',
+  it('CollecteView affiche un lancement refusé', async () => {
+    vi.mocked(CollecteService.lancerCollecteAsync).mockRejectedValueOnce({
+      response: { data: { message: 'Le jeton enregistré est illisible.' } },
     })
-    expect(config.text()).toContain(message)
-    expect(config.text()).toContain('Ma Page')
-    expect(config.emitted('saved')).toBeUndefined()
+    const vue = await monterCollecte(pageFictive())
+    await vue.get('form').trigger('submit')
+    await flushPromises()
+    expect(vue.text()).toContain('Le jeton enregistré est illisible.')
   })
 
   it('EntrainementView', async () => {

@@ -83,6 +83,8 @@ const routes: Array<RouteRecordRaw> = [
         ...donneesFacebookEncodedRoutes,
         ...modelesClassificationFacebookRoutes,
       ]),
+      { path: 'pages', name: 'pages', component: () => import('@/views/pages/PagesView.vue') },
+      { path: 'pages/:id', name: 'page', component: () => import('@/views/pages/PageView.vue') },
       { path: 'settings', name: 'settings', component: SettingsView },
       {
         path: 'compte',

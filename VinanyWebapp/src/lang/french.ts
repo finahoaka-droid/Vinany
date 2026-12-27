@@ -108,20 +108,6 @@ const french = {
       viewBrute: 'Voir les données brutes',
       viewEncoded: 'Voir les données encodées',
       testConnexion: 'Tester la connexion',
-      config: {
-        title: 'Page Facebook et token',
-        hint: "Collez l'identifiant (id) et le token (access_token) de la Page obtenus avec le tutoriel. Vinany vérifie le token auprès de Meta avant de l'enregistrer.",
-        current: 'Page configurée :',
-        token: 'token',
-        fromEnv: "lus dans les variables d'environnement",
-        updated: 'Mis à jour le',
-        none: "Aucune page configurée pour l'instant.",
-        pageId: 'Identifiant de la Page (id)',
-        accessToken: 'Token de la Page (access_token)',
-        keepHint: 'Collez un nouveau token pour le remplacer',
-        save: 'Vérifier et enregistrer',
-        checking: 'Vérification auprès de Meta...',
-      },
       period: {
         title: 'Période de collecte',
         hint: "Sélectionnez l'intervalle de dates pour extraire les publications Facebook de la page configurée.",
@@ -439,10 +425,9 @@ const french = {
       ouvrirEspace: 'Ouvrir mon espace',
       monCompte: 'Mon compte',
       changer: 'Changer le mot de passe',
-      sansDonnees: {
+      sansPage: {
         titre: 'Votre compte est prêt',
-        texte:
-          'Aucune page Facebook n’y est encore rattachée. La collecte, les prédictions et les conseils s’ouvriront avec la gestion des pages.',
+        texte: 'Ajoutez une page Facebook que vous gérez pour commencer.',
       },
       connexion: {
         titre: 'Connexion',
@@ -468,8 +453,8 @@ const french = {
         titre: 'Suppression du compte',
         sousTitre: 'Définitive, sans retour possible',
         avecDonnees:
-          'Votre compte possède des données Facebook. Il ne peut pas encore être supprimé depuis cet écran. Adressez-vous au responsable du pilote.',
-        confirmer: 'Je veux supprimer mon compte et mes préférences',
+          'Une de vos pages possède des publications ou des modèles. Le compte ne peut pas encore être supprimé depuis cet écran. Adressez-vous au responsable du pilote.',
+        confirmer: 'Je veux supprimer mon compte, mes préférences et mes pages',
         action: 'Supprimer mon compte',
       },
       erreurs: {
@@ -483,18 +468,83 @@ const french = {
       },
     },
 
+    pages: {
+      titre: 'Mes pages',
+      sousTitre: 'Pages Facebook rattachées à votre compte, visibles de vous seul',
+      active: 'Page active',
+      ajouter: 'Ajouter une page',
+      changer: 'Changer de page',
+      gerer: 'Gérer mes pages',
+      ouvrir: 'Ouvrir la fiche',
+      utiliser: 'Utiliser cette page',
+      introuvable: 'Page introuvable',
+      sansDonnees:
+        'La page est rattachée, mais la collecte et l’analyse ne sont pas encore ouvertes pour elle. Elles arriveront avec la séparation des données par page.',
+      ajout: {
+        titre: 'Ajouter une page',
+        sousTitre: 'Avec son identifiant et son jeton',
+        identifiant: 'Identifiant de la page (id)',
+        identifiantInvalide: 'De 5 à 30 chiffres, sans espace.',
+        jeton: 'Jeton de la page (access_token)',
+        aide: 'Vinany demande à Meta si le jeton est bien celui de la page, puis le chiffre avant de l’enregistrer. Il ne sera plus jamais affiché.',
+        action: 'Vérifier et enregistrer',
+      },
+      identite: {
+        titre: 'Identité',
+        nom: 'Nom officiel',
+        id: 'Identifiant',
+        ajout: 'Ajoutée le',
+        alias: 'Nom dans Vinany',
+        renommer: 'Renommer',
+      },
+      jeton: {
+        titre: 'Jeton d’accès',
+        sousTitre: 'Nécessaire pour collecter des publications',
+        etat: 'Jeton',
+        absent:
+          'Aucun jeton n’est enregistré. L’historique reste consultable, mais une collecte demande un jeton.',
+        requisPourCollecte: 'Enregistrez un jeton pour lancer une collecte.',
+        controle: 'Dernier contrôle : {date}',
+        verifier: 'Vérifier maintenant',
+        gerer: 'Gérer le jeton',
+        enregistrer: 'Enregistrer un jeton',
+        renouveler: 'Remplacer le jeton',
+        oublier: 'Oublier le jeton',
+        oubliTexte:
+          'Le jeton sera effacé de Vinany. Les publications et les modèles restent. Une nouvelle collecte demandera un nouveau jeton.',
+        enregistre: 'Jeton vérifié et enregistré.',
+        controleFait: 'Contrôle terminé.',
+        oublie: 'Jeton effacé.',
+        etats: {
+          VALIDE: 'Meta a confirmé ce jeton et ses droits.',
+          PARTIEL:
+            'Meta a confirmé que ce jeton est celui de la page. Ses droits et son échéance ne sont pas vérifiés.',
+          EXPIRE: 'Ce jeton a expiré. Remplacez-le pour collecter à nouveau.',
+          REVOQUE: 'Meta refuse ce jeton. Remplacez-le pour collecter à nouveau.',
+          DROIT_MANQUANT: 'Ce jeton n’a pas les droits nécessaires pour lire la page.',
+        },
+      },
+      suppression: {
+        titre: 'Suppression de la page',
+        avecDonnees:
+          'Cette page possède un historique. Sa suppression n’est pas encore disponible depuis cet écran. Adressez-vous au responsable du pilote.',
+        confirmer: 'Pour confirmer, saisissez : {nom}',
+        action: 'Supprimer la page',
+      },
+    },
+
     donneesPersonnelles: {
       titre: 'Données personnelles',
       sousTitre: 'Ce que Vinany conserve et comment le faire effacer',
       conservees: {
         titre: 'Données conservées',
         texte:
-          'Votre identifiant, une empreinte de votre mot de passe, vos réglages, et pour une page Facebook : ses caractéristiques de publication, ses mesures, les modèles entraînés et son jeton d’accès. Tout reste sur le poste où Vinany est installé.',
+          'Votre identifiant, une empreinte de votre mot de passe, vos réglages, et pour une page Facebook : ses caractéristiques de publication, ses mesures, les modèles entraînés et son jeton d’accès, chiffré. Tout reste sur le poste où Vinany est installé.',
       },
       effacement: {
         titre: 'Effacement',
         texte:
-          'Depuis « Mon compte », vous pouvez supprimer votre compte et vos réglages. Si des données Facebook y sont rattachées, demandez leur effacement au responsable du pilote.',
+          'La fiche d’une page permet d’oublier son jeton. Une page sans historique se supprime depuis sa fiche, et le compte entier depuis « Mon compte ». Pour une page qui possède des publications ou des modèles, demandez l’effacement au responsable du pilote.',
       },
       sauvegardes: {
         titre: 'Sauvegardes',

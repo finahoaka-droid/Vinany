@@ -61,6 +61,7 @@
 
       <!-- Actions -->
       <div class="flex items-center gap-1 sm:gap-2">
+        <SelecteurPage class="hidden md:block" />
         <LanguageSwitcherButton class="hidden sm:block [&_.btn]:text-white" />
         <router-link
           to="/settings"
@@ -73,7 +74,7 @@
         <MenuCompte />
         <router-link
           to="/simulation"
-          class="btn btn-primary hidden md:inline-flex"
+          class="btn btn-primary hidden md:inline-flex xl:hidden"
           @click="closeAll"
         >
           {{ $t('navbar.cta') }}
@@ -99,6 +100,7 @@
         v-if="mobileOpen"
         class="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-navy px-4 pb-6 pt-3 sm:px-6 xl:hidden"
       >
+        <SelecteurPage integre class="mb-3 md:hidden" />
         <nav class="flex flex-col gap-1">
           <router-link
             v-for="item in mainLinks"
@@ -146,6 +148,7 @@ import navigations from '@/config/navigations.ts'
 import GearIcon from '@/components/icons/GearIcon.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import MenuCompte from '@/components/compte/MenuCompte.vue'
+import SelecteurPage from '@/components/page/SelecteurPage.vue'
 import LanguageSwitcherButton from '@/components/switcher/LanguageSwitcherButton.vue'
 
 interface NavItem {
@@ -213,7 +216,7 @@ onBeforeUnmount(() => {
 @reference '@/assets/styles/main.css';
 
 .nav-pill {
-  @apply rounded-md border border-transparent px-2 py-2 text-button whitespace-nowrap xl:px-3 2xl:px-4 text-white/75 transition-colors hover:text-white;
+  @apply rounded-md border border-transparent px-2 py-2 text-button whitespace-nowrap text-white/75 transition-colors hover:text-white;
 }
 .nav-pill--active {
   @apply border-white/30 bg-white/10 text-white;

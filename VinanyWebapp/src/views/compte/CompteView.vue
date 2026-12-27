@@ -34,7 +34,7 @@
         tone="error"
       >
         <AlertBanner v-if="erreur" type="error" :message="erreur" />
-        <p v-if="session.compte?.accesDonnees" class="text-sm">
+        <p v-if="possedeDesDonnees" class="text-sm">
           {{ $t('compte.suppression.avecDonnees') }}
         </p>
         <form v-else class="space-y-4" novalidate @submit.prevent="supprimer">
@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import AlertBanner from '@/components/common/AlertBanner.vue'
@@ -68,8 +68,11 @@ import ChampMotDePasse from '@/components/compte/ChampMotDePasse.vue'
 import ChangementMotDePasse from '@/components/compte/ChangementMotDePasse.vue'
 import { useFormulaireCompte } from '@/composables/useFormulaireCompte'
 import { useSessionStore } from '@/stores/useSessionStore'
+import { usePagesStore } from '@/stores/usePagesStore'
 
 const session = useSessionStore()
+const pages = usePagesStore()
+const possedeDesDonnees = computed(() => pages.pages.some((p) => !p.supprimable))
 const { enCours, erreur, violations, valider, requis, envoyer } = useFormulaireCompte()
 
 const champs = ref<InstanceType<typeof ChangementMotDePasse> | null>(null)

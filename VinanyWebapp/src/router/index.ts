@@ -3,7 +3,8 @@ import routes from './routes'
 import { verifierAcces } from './gardes'
 import { useFreezeScreenStore } from '@/stores/useFreezeScreenStore'
 import { useSessionStore } from '@/stores/useSessionStore'
-import { surFinDeSession } from '@/services/http'
+import { usePagesStore } from '@/stores/usePagesStore'
+import { codeErreur, surFinDeSession } from '@/services/http'
 import { rechargerVers } from '@/utils/navigation'
 
 const router = createRouter({
@@ -16,7 +17,16 @@ router.beforeEach(async (to) => {
   loading.freeze('Loading')
   const session = useSessionStore()
   await session.charger()
-  return verifierAcces(to, session.compte)
+  const pages = usePagesStore()
+  if (session.compte && !session.compte.motDePasseAChanger) {
+    try {
+      await pages.charger(session.compte.id)
+    } catch (erreur) {
+      // Sans code, l'API est arrêtée : la prochaine navigation réessaie.
+      if (!(await codeErreur(erreur))) session.serveurInjoignable = true
+    }
+  }
+  return verifierAcces(to, session.compte, pages.donneesOuvertes)
 })
 
 router.afterEach(() => {
@@ -31,6 +41,11 @@ surFinDeSession((raison) => {
   if (!useSessionStore().estConnecte) return
   if (raison === 'MOT_DE_PASSE_A_CHANGER') {
     rechargerVers('/mot-de-passe')
+    return
+  }
+  if (raison === 'PAGE_INTROUVABLE') {
+    usePagesStore().oublierChoix()
+    rechargerVers('/home')
     return
   }
   const suite = encodeURIComponent(router.currentRoute.value.fullPath)
