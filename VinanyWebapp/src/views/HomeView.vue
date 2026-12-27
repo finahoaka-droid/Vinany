@@ -3,7 +3,6 @@
     <section
       class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-16 lg:rounded-2xl lg:px-16 lg:py-20"
     >
-
       <div class="grid items-center gap-12 lg:grid-cols-12">
         <div class="min-w-0 lg:col-span-7">
           <span class="glass-dark pretitle inline-flex items-center gap-2 rounded-full px-3 py-2">

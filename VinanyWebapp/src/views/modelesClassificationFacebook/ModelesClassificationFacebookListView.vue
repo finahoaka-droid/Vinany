@@ -10,14 +10,14 @@
         <!-- Composant réutilisable pour le basculement de vue -->
         <LayoutSwitcher v-model="layoutMode" />
 
-        <GenesisButton
+        <!-- <GenesisButton
           title="Create new modelesClassificationFacebook"
           @click="goToCreateFormView"
           class="btn-secondary h-auto min-h-10 w-full whitespace-normal sm:w-auto"
         >
           <PlusIcon />
           {{ $t('button.addEntity', { entity: 'ModelesClassificationFacebook' }) }}
-        </GenesisButton>
+        </GenesisButton> -->
       </div>
     </div>
 

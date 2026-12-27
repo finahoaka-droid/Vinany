@@ -19,7 +19,7 @@
     />
 
     <!-- Groupes statistiques -->
-    <template v-if="!resultat.supportInsuffisant && groupesParDimension.size > 0">
+    <!-- <template v-if="!resultat.supportInsuffisant && groupesParDimension.size > 0">
       <p class="text-sm text-base-content/70 mb-3">{{ $t('recommandation.support.groupes') }}</p>
 
       <div v-for="[dimension, groupes] in groupesParDimension" :key="dimension" class="mb-4">
@@ -66,7 +66,7 @@
           </table>
         </div>
       </div>
-    </template>
+    </template> -->
   </SectionCard>
 </template>
 

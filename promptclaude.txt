@@ -1,0 +1,21 @@
+- Collecte :
+    - collecte des données des publications d'une page facebook par l'api GRAPH de Meta
+    - stockage des données brutes dans un csv
+    - encodage de ces données
+    - stockage des données encodés dans un csv
+    - stockage des données brutes et encodés dans la base
+- Entrainement :
+    - entrainement des modeles (weka)
+    - definition des classes
+    - stockage des classes dans le csv
+    - stockage de ces classes dans la base
+- Prédiction :
+    - simulation d'une publication
+    - résultat : deviner le nombre de réactions, commentaires et vues
+- Recommandation :
+    - sélectionner une classe de chaque modele
+    - résultat : il montre toutes les publications qui ont correspondent aux classes des modeles séléctionnées
+- Suggestion :
+    - simulation d'une publication
+    - sélectionner une classe de chaque modele
+    - résultat : il donne des suggestions pour qu'il ait plus de chance de parvenir aux objectifs qu'il a séléctionnés

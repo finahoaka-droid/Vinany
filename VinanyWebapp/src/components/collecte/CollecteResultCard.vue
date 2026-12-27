@@ -59,12 +59,12 @@
         :label="$t('collecte.viewEncoded')"
         @click="router.push('/donneesFacebookEncodeds')"
       />
-      <GenesisButton
+      <!-- <GenesisButton
         class="btn-sm btn-primary"
         icon="fas fa-robot"
         :label="$t('collecte.result.goModels')"
         @click="router.push('/modelesClassificationFacebooks')"
-      />
+      /> -->
     </div>
   </SectionCard>
 </template>

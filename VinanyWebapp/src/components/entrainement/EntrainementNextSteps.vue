@@ -11,12 +11,12 @@
           :label="$t('entrainement.predict')"
           @click="router.push('/simulation')"
         />
-        <GenesisButton
+        <!-- <GenesisButton
           class="btn-sm btn-outline btn-secondary"
           icon="fas fa-microchip"
           :label="$t('entrainement.viewEncoded')"
           @click="router.push('/donneesFacebookEncodeds')"
-        />
+        /> -->
       </div>
     </div>
   </div>

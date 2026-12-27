@@ -1,0 +1,72 @@
+- Accueil :
+    - Lien vers la page de collecte
+    - Lien pour aller vers la page de prédiction
+    - Présentation de toutes les fonctionnalités avec le lien pour accéder a chacune de ces pages
+    - Lien vers la liste des données brutes, données encodées et les modeles
+    - Lien direct vers la page pour la recommandation
+
+- Collecte :
+    - Message pour la vérification de l'API Graph
+    - Formulaire :
+        - Date début de la collecte
+        - Date de fin
+    - Bouton pour commencer la collecte
+    - Progression de la collecte avec les étapes et status affichés
+    - Les résultats apres la collecte :
+        - Le nombre de publications collecté
+        - Le chemin qui mene vers les csv
+        - Lien vers la liste des données colléctées (brute, encodé)
+
+- Entrainement :
+    - Bouton pour lancer l'entrainement des modeles
+    - Progression
+    - Les résultats apres l'entrainement :
+        - Le nombre de modeles entrainé
+        - Le nombre de variable cible
+        - Le nombre de modeles fiables
+        - Le nombre de modele stocké en base
+        - Résultats détaillés par cibles :
+            - Nom de la cible
+            - Algorithme retenu
+            - Volume d'entrainement
+            - Accuracy
+            - Baseline
+            - Gain par rapport a la baseline
+            - Contenu de chaque classe
+            - La fiabilité
+            - Stocké en base ou non
+            - Le rapport weka
+            - Lien vers la prédiction
+
+- Prédiction :
+    - Il y a deja des valeurs par défauts sans avoir besoin de le faire manuellement dans le formulaire
+    - Formulaire :
+        - Contenu du message et résumé (hashtags, emoji, question, lien externe)
+        - On peut ajouter manuellement les métriques du texte
+        - Type de publication avec son format
+        - Jour et heure de publication
+        - Jour depuis dernier post (post sur 7 jours et sur 30 jours)
+    - Bouton pour prédire
+    - Les résultats de la prédicton :
+        - Tranche prédite pour chaque modele avec le pourcentage
+
+- Recommandation :
+    - Séléction du mode Recommander
+    - Séléction des classes cibles voulues
+    - Bouton pour lancer le cacul des recommandations
+    - Résultats apres le calcul :
+        - Nombre de publications qui correspondent
+        - Liste des profils (toutes les publications qui correspondent) avec leur score
+        - Message en cas de données insuffisantes
+
+- Suggerer :
+    - Séléction du mode Suggerer
+    - Séléction des classes cibles voulues
+    - Remplir le formulaire de simulation de publication (meme formulaire que pour prédiction)
+    - Bouton pour lancer le cacul des recommandations
+    - Résultats apres le calcul :
+        - Nombre de publications qui correspondent
+        - Suggestions d'amélioration (score actuel, score de référence, score si tout est appliqué)
+        - Suggestions qui améliorent le score
+        - Autres suggestions globales
+        - Message en cas de données insuffisantes

@@ -87,6 +87,11 @@ const french = {
         recommandation: 'Recommandation & Suggestion',
         data: 'Données',
       },
+      dataLinks: {
+        donneesFacebookBrute: 'Données brutes',
+        donneesFacebookEncoded: 'Données encodées',
+        modelesClassificationFacebook: 'Modèles entraînés',
+      },
       cta: 'Simuler un post',
       menu: 'Menu',
     },

@@ -21,7 +21,7 @@
           {{ $t(item.short) }}
         </router-link>
 
-        <!-- Données (entités) -->
+        <!-- Données -->
         <div ref="dataMenuRef" class="relative">
           <button
             type="button"
@@ -41,27 +41,19 @@
           <transition name="drop">
             <div
               v-if="dataOpen"
-              class="absolute right-0 top-[calc(100%+12px)] w-[min(92vw,560px)] rounded-2xl border border-base-300 bg-base-100 p-3 text-base-content shadow-2xl shadow-navy/30"
+              class="absolute right-0 top-[calc(100%+12px)] w-64 rounded-xl border border-base-300 bg-base-100 p-2 text-base-content shadow-2xl shadow-navy/30"
             >
-              <div class="grid gap-2 sm:grid-cols-3">
-                <div
-                  v-for="group in entityGroups"
-                  :key="group.navTitle"
-                  class="rounded-xl bg-base-200 p-3"
-                >
-                  <p class="pretitle mb-2 text-base-content/60">{{ $t(group.navTitle) }}</p>
-                  <router-link
-                    v-for="child in group.navChilds"
-                    :key="child.navLink"
-                    :to="child.navLink ?? '/'"
-                    class="flex items-center justify-between rounded-lg px-2 py-2 text-sm font-medium hover:bg-base-100"
-                    @click="closeAll"
-                  >
-                    {{ $t(child.navTitle) }}
-                    <font-awesome-icon icon="fas fa-arrow-right" class="text-pretitle opacity-50" />
-                  </router-link>
-                </div>
-              </div>
+              <router-link
+                v-for="link in dataLinks"
+                :key="link.to"
+                :to="link.to"
+                class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium hover:bg-base-200"
+                active-class="bg-base-200"
+                @click="closeAll"
+              >
+                {{ $t(link.label) }}
+                <font-awesome-icon icon="fas fa-arrow-right" class="text-pretitle opacity-50" />
+              </router-link>
             </div>
           </transition>
         </div>
@@ -121,24 +113,19 @@
         </nav>
 
         <p class="pretitle mb-2 mt-5 px-4 text-white/50">{{ $t('navbar.short.data') }}</p>
-        <div class="grid gap-2 sm:grid-cols-3">
-          <div
-            v-for="group in entityGroups"
-            :key="group.navTitle"
-            class="glass-dark rounded-xl p-3"
+        <nav class="flex flex-col gap-1">
+          <router-link
+            v-for="link in dataLinks"
+            :key="link.to"
+            :to="link.to"
+            class="flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold text-white/80 hover:bg-white/5"
+            active-class="!bg-white/10 !text-white"
+            @click="closeAll"
           >
-            <p class="mb-1 text-sm font-semibold text-white">{{ $t(group.navTitle) }}</p>
-            <router-link
-              v-for="child in group.navChilds"
-              :key="child.navLink"
-              :to="child.navLink ?? '/'"
-              class="block rounded-lg px-2 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"
-              @click="closeAll"
-            >
-              {{ $t(child.navTitle) }}
-            </router-link>
-          </div>
-        </div>
+            {{ $t(link.label) }}
+            <font-awesome-icon icon="fas fa-arrow-right" class="text-xs opacity-50" />
+          </router-link>
+        </nav>
 
         <div class="mt-5 flex items-center gap-3">
           <router-link to="/simulation" class="btn btn-primary flex-1" @click="closeAll">
@@ -174,6 +161,14 @@ const entitiesSection = navigations.find((s) => s.sectionName === 'navbar.entiti
 const viewsSection = navigations.find((s) => s.sectionName === 'navbar.views')
 
 const entityGroups = (entitiesSection?.navChilds ?? []) as NavItem[]
+
+/** Dropdown « Données » : un lien direct vers la liste de chaque jeu de données */
+const dataLinks = entityGroups
+  .filter((g) => g.navChilds?.[0]?.navLink)
+  .map((g) => ({
+    to: g.navChilds![0].navLink as string,
+    label: `navbar.dataLinks.${g.navTitle.split('.')[1]}`,
+  }))
 
 /** Liens principaux + libellés courts (ex. « Prédiction » pour /simulation) */
 const mainLinks = ((viewsSection?.navChilds ?? []) as NavItem[])
