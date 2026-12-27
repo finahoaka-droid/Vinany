@@ -1,6 +1,6 @@
 Dans la version pilote de Vinany, chacun crée son compte et se connecte avant d’utiliser l’application. Un identifiant de page Facebook et un jeton suffisent pour lancer une première collecte. L’utilisateur peut ensuite enregistrer ses pages pour ne plus ressaisir ces informations.
 
-Le périmètre général est validé. La [conception technique](Conception%20technique%20de%20Vinany.md) détaille les huit volets, les diagrammes et les critères de recette. La phase 0 est terminée et les données de VDFI sont [reprises dans le nouveau modèle](Conception%20technique%20de%20Vinany.md#bilan-de-la-phase-0). Les écrans et l’API restent à développer. Le pilote fonctionne en local, sans déploiement prévu pour l’instant.
+Le périmètre général est validé. La [conception technique](Conception%20technique%20de%20Vinany.md) détaille les huit volets, les diagrammes et les critères de recette. Les phases 0 à 3 sont réalisées : reprise des données de VDFI, comptes, pages et jetons, puis [collecte et données séparées par page](Conception%20technique%20de%20Vinany.md#bilan-de-la-phase-3). Le choix des modèles et la connexion Facebook restent à développer. Le pilote fonctionne en local, sans déploiement prévu pour l’instant.
 
 # Parcours d’accès
 
@@ -65,7 +65,7 @@ Un clic sur le nom de la page ouvre la liste des pages du compte, enregistrées 
 
 # Isolation des données
 
-Aujourd’hui, Vinany conserve une seule configuration Facebook et sélectionne le dernier modèle par cible. La progression, le rapport, le CSV d’entraînement et le réglage des colonnes sont également communs.
+Depuis la phase 3, les publications, les modèles, la progression, les rapports et les fichiers sont propres à chaque page d’un compte. Le réglage des colonnes est propre au compte.
 
 **Pages non enregistrées (décision validée).** Chaque identifiant Facebook différent crée sa propre entrée non enregistrée. Saisir une autre page ne mélange donc jamais les publications ni les modèles. Une nouvelle collecte sur une page déjà connue du compte réutilise la même page et son historique. Une page non enregistrée reste disponible jusqu’à sa suppression par l’utilisateur, sans purge automatique.
 

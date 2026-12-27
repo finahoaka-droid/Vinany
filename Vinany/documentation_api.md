@@ -66,9 +66,11 @@ Ces endpoints permettent de collecter les publications Facebook via l'API Graph.
 **Réponse 200 :**
 ```json
 {
-  "nbPublications": 42,
-  "nbLignesBase": 42,
-  "cheminCsv": "output/features_facebook_encoded.csv"
+  "nbPublicationsCollectees": 42,
+  "nbLignesCreees": 40,
+  "nbLignesMisesAJour": 2,
+  "message": "Collecte terminée avec succès.",
+  "erreurApi": null
 }
 ```
 
@@ -96,9 +98,24 @@ Ces endpoints permettent de collecter les publications Facebook via l'API Graph.
 
 ---
 
+### `POST /collecte/rapide`
+
+**Description :** Lance une collecte avec un jeton saisi. La page est créée dans le compte si elle n'existe pas. Sans `enregistrer`, le jeton reste en mémoire le temps de la collecte.
+
+| Champ | Type | Obligatoire | Description |
+|---|---|---|---|
+| `pageId` | String | ✅ | Identifiant Facebook de la page |
+| `accessToken` | String | ✅ | Jeton de cette page, vérifié auprès de Meta |
+| `since`, `until` | String | ✅ | Période (format `yyyy-MM-dd`) |
+| `enregistrer` | Boolean | | Chiffre et conserve le jeton |
+
+**Réponse 202 :** `rattachementId`, à transmettre dans `X-Vinany-Rattachement`, et `executionId`. Une tâche déjà active sur la page donne 409 (`TACHE_EN_COURS`).
+
+---
+
 ### `GET /collecte/progression`
 
-**Description :** Retourne en temps réel la progression de la collecte (nombre de publications traitées ex: 24/100, pourcentage, étape courante, message, résultat final ou erreur).
+**Description :** Retourne en temps réel la progression de la collecte de la page active (nombre de publications traitées ex: 24/100, pourcentage, étape courante, message, résultat final ou erreur).
 
 **Pas de corps de requête.**
 
@@ -124,7 +141,7 @@ Ces endpoints permettent de collecter les publications Facebook via l'API Graph.
 
 ### `POST /collecte/reinitialiser`
 
-**Description :** Réinitialise l'état de la progression à `EN_ATTENTE`.
+**Description :** Renvoie un état vide pour effacer l'affichage. La collecte en cours continue.
 
 **Pas de corps de requête.**
 
@@ -266,7 +283,7 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 **Description :** Lance le pipeline complet d'entraînement des modèles de classification.
 
 **Opérations effectuées :**
-1. Lit le fichier `output/features_facebook_encoded.csv`
+1. Lit les publications encodées de la page active
 2. Évalue les modèles candidats (J48, Random Forest) par validation croisée stratifiée (5 plis × 10 répétitions)
 3. Sélectionne le meilleur modèle pour chaque cible
 4. Entraîne sur toutes les données
@@ -333,15 +350,15 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 
 **Préfixe URL :** `/modelesclassificationfacebooks`
 
-Gestion CRUD de la table `modeles_classification_facebook` (lecture, modification manuelle des entrées).
+Consultation, renommage et suppression des modèles de la page active. Le binaire n'est ni renvoyé, ni accepté, ni exporté.
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | `GET` | `/modelesclassificationfacebooks` | Liste paginée |
 | `POST` | `/modelesclassificationfacebooks/search` | Recherche paginée avec filtre |
 | `GET` | `/modelesclassificationfacebooks/{id}` | Récupère par ID |
-| `POST` | `/modelesclassificationfacebooks` | Créer un enregistrement |
-| `PUT` | `/modelesclassificationfacebooks/{id}` | Mettre à jour |
+| `POST` | `/modelesclassificationfacebooks` | Retirée (410) : seul l'entraînement crée un modèle |
+| `PUT` | `/modelesclassificationfacebooks/{id}` | Renommer (`nomModele`) |
 | `DELETE` | `/modelesclassificationfacebooks/{id}` | Supprimer |
 | `POST` | `/modelesclassificationfacebooks/export/csv` | Exporter en CSV |
 

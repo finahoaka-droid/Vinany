@@ -6,7 +6,7 @@ Le backend Spring Boot collecte les publications Facebook, calcule leurs caract�
 
 Suivez le [guide d'installation](../README.md#installation-locale) pour préparer PostgreSQL et le JDK 21. La base par défaut est `vinany` sur `localhost:5432`. Si elle existe déjà avec ses quatre tables, ne relancez pas le script de création.
 
-Depuis ce dossier, copiez [.env.example](.env.example) vers `.env` si le fichier est absent, puis renseignez `DB_PASSWORD`. Adaptez `DB_URL` et `DB_USERNAME` si nécessaire. [application.yml](src/main/resources/application.yml) charge ces paramètres pour Spring Data et Weka. Gardez le mot de passe dans le fichier local ignoré par Git.
+Depuis ce dossier, copiez [.env.example](.env.example) vers `.env` si le fichier est absent, puis renseignez `DB_PASSWORD`. Adaptez `DB_URL` et `DB_USERNAME` si nécessaire. [application.yml](src/main/resources/application.yml) charge ces paramètres. Gardez le mot de passe dans le fichier local ignoré par Git.
 
 ## Démarrage du serveur
 
@@ -42,7 +42,7 @@ Exemple de réponse partielle
   "nbPublicationsCollectees": 101,
   "nbLignesBrutes": 101,
   "nbLignesEncoded": 101,
-  "cheminCsvTrace": ".../output/trace_collecte_2024-10-01_2026-07-14_20261014_182542.csv",
+  "cheminCsvTrace": ".../output/<id de la page>/trace_collecte_2024-10-01_2026-07-14_20261014_182542.csv",
   "since": "2024-10-01",
   "until": "2026-07-14",
   "message": "Collecte terminée avec succès.",
@@ -70,6 +70,8 @@ contient aucune publication, la réponse l'indique et la base reste intacte.
 | POST | `/export/csv` | Export CSV |
 | POST / PUT / DELETE | `/`, `/{id}` | Création, modification, suppression |
 
+Toutes ces routes se limitent à la page active. Pour les modèles, la création est retirée (410) et la modification ne change que le nom : seul l'entraînement produit un modèle.
+
 La route `/api/config/columns/{entity}/{componentType}` (GET/PUT) gère la
 visibilité des colonnes côté interface (`config/column-visibility.json`).
 
@@ -84,15 +86,16 @@ visibilité des colonnes côté interface (`config/column-visibility.json`).
 
 L'encodage convertit les booléens en 0 ou 1. Les indicateurs de type et de jour prennent le texte et le dimanche comme références. Le format d'image devient `log(largeur / hauteur)` ou 0 si le format est absent.
 
-La collecte écrit deux traces horodatées (`trace_collecte_*.csv` et `trace_encoded_*.csv`) et régénère `features_facebook_encoded.csv`. Le dossier par défaut est `output/`. La variable `CSV_OUTPUT_DIR` permet de le changer.
+La collecte écrit deux traces horodatées (`trace_collecte_*.csv` et `trace_encoded_*.csv`) et régénère `features_facebook_encoded.csv`. Chaque page a son dossier, `output/<id de la page>/`. La variable `CSV_OUTPUT_DIR` change le dossier racine. Les traces contiennent `fb_post_id` et l'identifiant Facebook de la page.
 
 ## Règles de collecte
 
 - La collecte conserve l'historique et met à jour les publications déjà connues par `fb_post_id`. Les classes sont recalculées sur tout l'historique.
 - Un post sans réactions mesurables ou sans décompte de commentaires est ignoré. Les vues sont obligatoires pour les vidéos et albums. Pour les autres formats, les vues manquantes restent à `NULL` et la classe `non_applicable` exclut cette ligne de l'entraînement pour cette cible.
-- Les compteurs à 7 et 30 jours dépendent de la période demandée. La première publication de cette période n'a pas de délai antérieur connu. Une nouvelle collecte sur une période courte remplace ces valeurs par des valeurs calculées sans le contexte précédent.
+- Le délai et les compteurs à 7 et 30 jours tiennent compte des publications des 32 jours qui précèdent la période, dont seules les dates sont lues. Si la page est restée silencieuse plus longtemps, le délai part de la dernière publication connue en base.
+- Une seule tâche est active par page. L'état et le bilan sont conservés dans `execution`. Une tâche sans signe de vie depuis deux minutes est abandonnée et ne peut plus écrire.
 - Le jour et l'heure sont calculés dans le fuseau `app.collecte.fuseau-horaire` (par défaut `Indian/Antananarivo`, UTC+3). La date `date_publication` reste en UTC.
-- Chaque publication entraîne plusieurs appels à Meta. Pour les longues périodes, privilégiez la [collecte asynchrone](../README.md#repères-api).
+- Chaque publication entraîne plusieurs appels à Meta. Pour les longues périodes, privilégiez la [collecte asynchrone](../README.md#repères-api). `POST /collecte/rapide` lance la même collecte avec un jeton saisi, sans l'enregistrer.
 
 ## Structure du projet
 

@@ -320,7 +320,7 @@ Les traces ne contiennent ni `fb_post_id` ni identifiant de page. Elles ne suffi
 
 1. Vérifier qu’aucun traitement n’est actif et relever de nouveau cet état. Constituer une sauvegarde protégée de la base et des CSV et éprouver sa restauration hors de la base de travail. Relever les décomptes, doublons, dates, cibles, verdicts, empreintes et prédictions de référence.
 
-2. Préparer dans `Vinany/sql/` des migrations numérotées, avec préconditions et journal de reprise. Ajouter les nouvelles tables et les liens d’abord facultatifs. Pour une installation neuve, exécuter `create.sql`, puis 01 et 02. Ne pas rejouer la création sur une base existante.
+2. Préparer dans `Vinany/sql/` des migrations numérotées, avec préconditions et journal de reprise. Ajouter les nouvelles tables et les liens d’abord facultatifs. Pour une installation neuve, exécuter `create.sql`, puis 01, 02 et 04. Ne pas rejouer la création sur une base existante.
 
 3. Faire désigner le compte destinataire par l’opérateur et confirmer la page via Facebook. Ne jamais donner l’historique au premier inscrit. Recouper chaque publication avec les preuves disponibles. Le préfixe d’un ID, l’ordre des lignes et la page courante ne suffisent pas à eux seuls. Relire auprès de Meta un échantillon des publications avec le jeton de la page confirme leur appartenance.
 
@@ -339,7 +339,7 @@ Les traces ne contiennent ni `fb_post_id` ni identifiant de page. Elles ne suffi
 | `01_comptes_et_pages.sql` | Créer et remplir leurs tables de référence, puis créer les comptes, les rattachements, les accès et les préférences de colonnes. Permettre la validation du destinataire avec les fonctions historiques bloquées. |
 | `02_executions_et_liens.sql` | Créer et remplir les autres tables de référence, puis créer exécutions, fichiers et journal de reprise, puis ajouter les colonnes facultatives. Maintenir les contraintes historiques pendant la préparation. |
 | `03_reprise_controlee.sql` | Rattacher les paires et les modèles au compte désigné, consigner les exceptions et vérifier les totaux. Confier le chiffrement à une commande Spring hors ligne, sans secret dans le SQL. |
-| `04_contraintes_et_bascule.sql` | Vérifier les préconditions, imposer les liens, retirer les anciennes unicités et neutraliser le stockage global. Valider avant réouverture. |
+| `04_contraintes_et_bascule.sql` | Vérifier les préconditions, imposer les liens et remplacer les anciennes unicités par des unicités par page. Applicable aussi après 02 sur une base neuve. |
 
 ## Bilan de la phase 0
 
@@ -347,7 +347,7 @@ Réalisée le 27 décembre 2026. La sauvegarde (base et 31 CSV) a été restaur�
 
 **Collecte de contrôle en v27.0.** Du 1er septembre au 27 décembre 2026, sur une copie de la base. Les 105 publications de la période sont retrouvées sans doublon, avec les mêmes types et sans mesure absente. Les vues, réactions et commentaires n’ont fait qu’augmenter. Les refus `(#10)` sur certaines vidéos existaient déjà en v21.0.
 
-**Écart à corriger en phase 3.** Une collecte partielle recalcule `nb_posts_7j`, `nb_posts_30j` et `jours_depuis_dernier_post` à partir des seules publications de la période demandée. Sur ce contrôle, `nb_posts_30j` est devenu faux pour 42 publications sur 105. Calculer ces compteurs avec les publications déjà en base. D’ici là, ne lancer que des collectes complètes sur la base de travail.
+**Écart corrigé en phase 3.** Une collecte partielle recalcule `nb_posts_7j`, `nb_posts_30j` et `jours_depuis_dernier_post` à partir des seules publications de la période demandée. Sur ce contrôle, `nb_posts_30j` est devenu faux pour 42 publications sur 105. Calculer ces compteurs avec les publications déjà en base.
 
 **Migration de la base `vinany`.** Les scripts 01 à 03 sont appliqués. Les 1 545 paires et les 3 modèles sont rattachés à VDFI, sans ligne isolée. Les données d’origine et les prédictions de référence sont identiques avant et après. L’application actuelle fonctionne sur ce schéma.
 
@@ -419,7 +419,7 @@ Réalisée le 28 décembre 2026 : rattachements, jetons chiffrés, « Mes pages 
 
 Vérifié par 102 tests Java et 22 tests Vue, puis dans le navigateur avec un serveur Meta simulé. Essai réel en lecture seule avec les pages e-Fanamby et VDFI, sur des bases de test : ajout, refus du jeton de l’autre page et d’un jeton abîmé, contrôle, deux collectes identiques sans doublon. Aucun jeton dans les réponses ni dans les journaux.
 
-**À traiter en phase 3.** Une collecte sur une période courte recalcule le délai et les compteurs à 7 et 30 jours sans les publications qui précèdent, puis remplace les valeurs déjà enregistrées. Récupérer le contexte antérieur avant de calculer ces variables.
+**Corrigé en [phase 3](#bilan-de-la-phase-3).** Une collecte sur une période courte recalculait le délai et les compteurs à 7 et 30 jours sans les publications qui précèdent, puis remplaçait les valeurs déjà enregistrées.
 
 ## Transition depuis le tutoriel
 
@@ -537,6 +537,26 @@ Si Meta refuse HTTP, refaire l’essai en HTTPS local avec un certificat de dév
  Aucun secret dans les variables `VITE_*`.
 
 # 5. Services et modèles Weka
+
+## Bilan de la phase 3
+
+Réalisée le 28 décembre 2026 : données, fichiers et tâches séparés par page, démarrage rapide, suppression complète.
+
+| Choix | Effet |
+| - | - |
+| Accès aux données | Chaque lecture, écriture, export et suppression filtre par rattachement. La restriction de la phase 2 est levée. |
+| Démarrage rapide | `POST /collecte/rapide`. Le jeton non enregistré reste en mémoire et disparaît avec la tâche. |
+| Compteurs à 7 et 30 jours | Calculés avec les dates des 32 jours précédents, puis la dernière publication connue en base. Une période courte donne les mêmes valeurs qu’une période complète. |
+| Suivi des tâches | Table `execution`, lue par `GET /collecte/progression` pour la page active. `GET /executions/{id}` n’a pas été nécessaire. |
+| Double lancement | Un index unique n’autorise qu’une tâche active par page, sinon 409. Il remplace la clé d’idempotence. |
+| Interruption | Sans signe de vie pendant deux minutes, la tâche est abandonnée et ne peut plus écrire. |
+| Fichiers | Un dossier par page, `output/{rattachement}/`, avec un nom horodaté par collecte plutôt qu’un dossier par exécution. |
+| Modèles | Rattachés à la page et à l’exécution, avancés de la phase 4. Création par l’API retirée, modification limitée au nom, programme autonome `WekaFacebookClassification` supprimé. |
+| Migration 04 | Rejouable, valable aussi pour une installation neuve. Elle ne touche plus à `configuration_facebook`, vidée à l’enregistrement d’un jeton. |
+
+Vérifié par 113 tests Java et 23 tests Vue, puis dans le navigateur avec un serveur Meta simulé. Sur une copie de la base de travail, les 1 545 publications gardent la même empreinte après 04, et les prédictions et conseils essayés sont identiques à ceux de la phase 2. Essai réel en lecture seule sur VDFI, du 12 novembre au 5 décembre 2026 : 16 publications relues, aucune ligne créée, compteurs inchangés, aucun jeton dans le journal ni dans les tables utilisées.
+
+Restent en phase 4 : l’entraînement en tâche de fond et le choix des versions par cible.
 
 ## Traitements par page
 

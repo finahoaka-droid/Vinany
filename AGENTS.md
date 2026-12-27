@@ -16,7 +16,7 @@ Le code Java se trouve dans `Vinany/src/main/java/org/example/vinany/`, le code 
 | --- | --- | --- |
 | Comptes et session | `views/public`, `views/compte`, `useSessionStore`, `router/gardes.ts`, `services/http.ts` | `AuthController`, `DefaultCompteService`, `SessionCompteService`, `SecurityConfig` |
 | Pages et jetons | `views/pages`, `components/page`, `usePagesStore`, `useChangementPage` | `PagesController`, `DefaultPageService`, `ChiffrementJetons`, `AccesPageActive` |
-| Collecte | `views/collecte`, `useCollecte`, `CollecteService.ts` | `CollecteController`, `FacebookGraphApiService`, `CollecteService`, `CollecteProgressService` |
+| Collecte | `views/collecte`, `useCollecte`, `CollecteService.ts` | `CollecteController`, `FacebookGraphApiService`, `CollecteService`, `ExecutionService`, `FichiersPage` |
 | Encodage et apprentissage | `views/entrainement`, `useEntrainement` | `FacebookEncoderService`, `ClassesFacebook`, `WekaEntrainementService`, `ModelQuality`, `VerdictFiabilite` |
 | Prédiction | `views/simulation`, `useSimulation` | `SimulationRequest.toRawMap`, `FacebookEncoder.encodeRow`, `SimulationService` |
 | Conseils | `views/recommandation`, `useRecommandation` | `RecommandationService`, `FacebookSupportAnalysis`, `FacebookInverseOptimizer`, `FacebookSuggestionEngine` |
@@ -60,7 +60,7 @@ Côté Vue :
 
 ## Commandes de référence
 
-Configurer PostgreSQL et `application.yml` selon le [README](README.md). Le test `VinanyApplicationTests` charge Spring et nécessite une connexion. Utiliser une base dédiée et vérifier que `spring.datasource` et `app.prediction` la ciblent toutes les deux.
+Configurer PostgreSQL et `application.yml` selon le [README](README.md). Le test `VinanyApplicationTests` charge Spring et nécessite une connexion. Utiliser une base dédiée, désignée par `DB_TEST_URL`. Les tests de comptes, de pages et de données y écrivent, avec Meta simulé (`MetaSimulee`).
 
 | Répertoire | Action | Commande |
 | --- | --- | --- |
@@ -89,23 +89,23 @@ Rapporter séparément les résultats des tests, les parcours simulés et les ap
 
 ## Limites connues
 
-Constats sur la révision `7a7c7f5`, à réévaluer après modification.
+Constats à réévaluer après modification.
 
-- `npx eslint .` signale 45 erreurs anciennes, surtout des imports inutilisés dans les écrans générés. Ne pas en ajouter.
-- `RecommandationService` charge deux listes sans tri garanti. `FacebookSupportAnalysis` les associe par position. Vérifier le cas de lignes désordonnées ou manquantes avant de se fier aux statistiques par groupe.
+- `npx eslint .` signale 39 erreurs anciennes, surtout des imports inutilisés dans les écrans générés. Ne pas en ajouter.
+- Le lancement de l'entraînement est synchrone. La prédiction utilise toujours le dernier modèle de la page pour chaque cible. Le choix des versions est prévu en phase 4.
 - La simulation peut prédire des vues pour une photo. L'optimisation inverse restreint l'objectif de vues aux vidéos et albums. Clarifier la règle métier avant de l'uniformiser.
-- La progression de collecte et le dernier rapport sont partagés en mémoire. Un changement de page ne sépare pas les historiques. Éviter les collectes simultanées pendant la recette.
+- Une tâche interrompue par un arrêt du serveur ne reprend pas. Elle est abandonnée après deux minutes sans signe de vie.
 
 ## Sécurité des accès
 
 Signaler toute nouvelle faille à Nomena et convenir avec lui du traitement.
 
 - `SecurityConfig` refuse toute route par défaut. Les droits sont relus en base à chaque requête par `SessionCompteFilter`. Déclarer explicitement toute nouvelle route publique et l'ajouter aux tests de `ComptesIntegrationTest`. `CommandesLocales` regroupe les commandes du responsable. `CompteParDefaut` crée `admin` / `vinany`, un mot de passe public : ne pas ouvrir l'API au réseau tant que ce compte l'utilise.
-- `AccesPageActive` vérifie que la page de l'en-tête `X-Vinany-Rattachement` appartient au compte, sinon 404. Les listes, les modèles et les traitements lisent encore toutes les lignes : ils ne sont ouverts qu'à la page reprise, tant qu'aucune autre page n'a de lignes (`detientLesDonnees`). Ne lever cette restriction qu'après avoir filtré chaque requête par rattachement.
+- `AccesPageActive` vérifie que la page de l'en-tête `X-Vinany-Rattachement` appartient au compte, sinon 404. Toute requête sur les publications, les modèles ou les exécutions doit filtrer par `rattachement_id`, et toute méthode de service reçoit l'identifiant de la page. Ajouter chaque nouvelle lecture à `DonneesParPageIntegrationTest`. Passer par `ExecutionService` pour une tâche longue et appeler `exigerActive` dans la transaction qui enregistre.
 - Transmettre un `AccesPage` à chaque appel vers Meta. Ne pas garder de page ou de jeton dans un service partagé.
 - Côté Vue, passer par `services/http.ts` pour tout appel, afin de garder le jeton CSRF, la page active et la fin de session. Déclarer une route `donnees` si elle lit des publications ou des modèles. Conserver une écoute locale pour les essais.
 - Les jetons sont chiffrés dans `acces_facebook`, avec une clé lue dans `VINANY_TOKEN_KEYS`. Ne jamais les renvoyer, même partiellement, ni les écrire dans un message ou un journal. Sur une ancienne base, `configuration_facebook.access_token` reste en clair jusqu'à la commande `--reprendre-jeton`. Exclure secrets, journaux sensibles et sauvegardes des commits et des captures.
-- Les opérations d'écriture sur les modèles acceptent `modeleBinaire`. `ModelQuality.deserialiser` relit ces objets Java depuis la base. Réserver les essais aux modèles produits par une source de confiance.
+- `ModelQuality.deserialiser` relit des objets Java depuis la base. Les modèles viennent uniquement de l'entraînement : l'API n'accepte, ne renvoie et n'exporte aucun binaire. Conserver cette règle et réserver les essais aux modèles produits par une source de confiance.
 
 ## Style des échanges
 
