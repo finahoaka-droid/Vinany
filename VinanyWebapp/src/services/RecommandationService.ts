@@ -1,10 +1,7 @@
-import axios from 'axios'
+import { creerClientHttp } from '@/services/http'
 import type { RecommandationRequest, RecommandationResultat } from '@/models/RecommandationModel'
 
-const httpClient = axios.create({
-  baseURL: import.meta.env.VITE_APP_API_URL || 'http://localhost:9000/vinany',
-  headers: { 'Content-Type': 'application/json' },
-})
+const httpClient = creerClientHttp()
 
 export const RecommandationService = {
   /** Récupère les classes disponibles par variable cible depuis les derniers modèles entraînés. */

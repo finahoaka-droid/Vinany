@@ -15,5 +15,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Une seule origine pour l'interface et l'API : le cookie de session SameSite=Lax est envoyé.
+    proxy: {
+      '/vinany': { target: process.env.VINANY_API_ORIGIN || 'http://127.0.0.1:9000' },
+    },
   },
 })

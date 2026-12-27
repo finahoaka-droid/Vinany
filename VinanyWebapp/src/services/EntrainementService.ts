@@ -1,11 +1,7 @@
-import axios from 'axios'
+import { creerClientHttp } from '@/services/http'
 import type { EntrainementResultat } from '@/models/EntrainementModel'
 
-const httpClient = axios.create({
-  baseURL: import.meta.env.VITE_APP_API_URL || 'http://localhost:9000/vinany',
-  headers: {
-    'Content-Type': 'application/json',
-  },
+const httpClient = creerClientHttp({
   timeout: 120000, // 2 minutes pour laisser le temps à la validation croisée 50-plis Weka
 })
 

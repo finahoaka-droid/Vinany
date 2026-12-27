@@ -1,12 +1,8 @@
 import type { AxiosRequestConfig } from 'axios'
-import axios, { AxiosError } from 'axios'
+import type { AxiosError } from 'axios'
+import { creerClientHttp } from '@/services/http'
 import RestResponse from '@/models/api/RestResponseModel.ts'
-const instance = axios.create({
-  baseURL: import.meta.env.VITE_APP_API_URL || 'http://localhost:9000/vinany',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+const instance = creerClientHttp()
 export default function api<T>() {
   async function request(config: AxiosRequestConfig): Promise<RestResponse<T>> {
     try {

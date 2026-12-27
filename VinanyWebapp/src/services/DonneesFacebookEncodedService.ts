@@ -1,4 +1,5 @@
 import api from '@/services/api'
+import { creerClientHttp } from '@/services/http'
 import { getFilenameFromHeaders, triggerFileDownload } from '@/utils/download.ts'
 import RestResponse from '@/models/api/RestResponseModel'
 import { type IPageResponse } from '@/models/api/PageResponseModel'
@@ -12,6 +13,7 @@ import type { DataResponse, PagedDataResponse } from '@/models/api/DataResponseM
 
 const restApiWithPage = api<IPageResponse<DonneesFacebookEncoded>>()
 const restApi = api<DonneesFacebookEncoded>()
+const httpClient = creerClientHttp()
 const BASE_URL = '/donneesfacebookencodeds'
 
 /** Helper to wrap response data in DonneesFacebookEncoded instances */
@@ -91,23 +93,16 @@ export async function remove(id: number | string | undefined) {
 export async function exportCsv(
   donneesFacebookEncodeds: Partial<DonneesFacebookEncoded[]>,
 ): Promise<{ success: boolean; error: string | null }> {
-  const url = import.meta.env.VITE_APP_API_URL + BASE_URL + '/export/csv'
-
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    const response = await httpClient.post<Blob>(
+      BASE_URL + '/export/csv',
+      donneesFacebookEncodeds,
+      {
+        responseType: 'blob',
       },
-      body: JSON.stringify(donneesFacebookEncodeds),
-    })
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('CSV Export Failed - Server Error:', response.status, errorText)
-      throw new Error(`CSV export failed: . Status: .`)
-    }
-    const blob = await response.blob()
-    const contentDisposition = response.headers.get('content-disposition')
+    )
+    const blob = response.data
+    const contentDisposition = response.headers['content-disposition']
     triggerFileDownload(
       blob,
       getFilenameFromHeaders(contentDisposition, 'DonneesFacebookEncoded.csv'),
