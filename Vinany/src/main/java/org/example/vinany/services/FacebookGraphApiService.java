@@ -23,6 +23,7 @@ public class FacebookGraphApiService {
     /** Un jeton n'est envoyé qu'à Meta, ou à un serveur de test sur ce poste. */
     private static final String SERVEURS_ADMIS = "https://graph\\.facebook\\.com|http://(localhost|127\\.0\\.0\\.1):\\d{1,5}";
 
+    private final String serveur;
     /** Adresse et version de l'API Graph, par exemple https://graph.facebook.com/v27.0. */
     private final String graphUrl;
 
@@ -38,7 +39,32 @@ public class FacebookGraphApiService {
         if (!version.matches("v\\d{1,3}\\.\\d{1,2}")) {
             throw new IllegalStateException("META_GRAPH_VERSION doit suivre le format vNN.N.");
         }
+        this.serveur = serveur;
         this.graphUrl = serveur + "/" + version;
+    }
+
+    /** Appel unique, hors collecte. Lève RefusMeta sans reprendre le message de Meta, qui peut citer un secret. */
+    Map<String, Object> appeler(String chemin, Map<String, String> params) {
+        return exigerReponse(lireUrl(buildUrl(graphUrl + chemin, params)));
+    }
+
+    /** Page suivante d'une liste. Son adresse contient un jeton : elle doit rester chez Meta. */
+    Map<String, Object> appelerSuite(String url) {
+        if (!url.startsWith(serveur + "/")) throw new RefusMeta("SUITE_INATTENDUE", false);
+        return exigerReponse(lireUrl(url));
+    }
+
+    private static Map<String, Object> exigerReponse(Map<String, Object> reponse) {
+        if (reponse.containsKey("error")) {
+            throw new RefusMeta(codeErreur(obj(reponse.get("error"))), estTemporaire(reponse));
+        }
+        return reponse;
+    }
+
+    private static String codeErreur(Map<String, Object> erreur) {
+        int code = intOf(erreur.get("code"), 0);
+        int sousCode = intOf(erreur.get("error_subcode"), 0);
+        return code == 0 ? null : "META_" + code + (sousCode == 0 ? "" : "_" + sousCode);
     }
 
     static class Json {
@@ -205,7 +231,7 @@ public class FacebookGraphApiService {
         if (jeton != null && !jeton.isBlank()) {
             propre = propre.replace(jeton, "…").replace(URLEncoder.encode(jeton, StandardCharsets.UTF_8), "…");
         }
-        return propre.replaceAll("(?i)access_token=[^&\\s\"]+", "access_token=…").replaceAll("\\bEAA[A-Za-z0-9]{8,}", "…");
+        return propre.replaceAll("(?i)(access_token|input_token|fb_exchange_token|client_secret|code)=[^&\\s\"]+", "$1=…").replaceAll("\\bEAA[A-Za-z0-9]{8,}", "…");
     }
 
     private Map<String, Object> lireUrl(String url) {
@@ -316,8 +342,7 @@ public class FacebookGraphApiService {
             Map<String, Object> erreur = obj(resp.get("error"));
             int code = intOf(erreur.get("code"), 0);
             int sousCode = intOf(erreur.get("error_subcode"), 0);
-            return new Verification(verdict(code, sousCode, estTemporaire(resp)), null,
-                    code == 0 ? null : "META_" + code + (sousCode == 0 ? "" : "_" + sousCode));
+            return new Verification(verdict(code, sousCode, estTemporaire(resp)), null, codeErreur(erreur));
         }
         String id = text(resp.get("id"), "");
         String nom = text(resp.get("name"), null);
