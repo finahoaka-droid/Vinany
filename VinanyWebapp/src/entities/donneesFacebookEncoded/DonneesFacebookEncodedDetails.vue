@@ -436,6 +436,123 @@
             </div>
           </div>
           <div>
+            <label for="donneesFacebookEncodedReel" class="block text-sm font-medium mb-1"
+              >Reel</label
+            >
+            <div id="donneesFacebookEncodedReel" class="input w-full bg-base-100 cursor-default">
+              <span>{{
+                donneesFacebookEncoded.reel != null
+                  ? $n(donneesFacebookEncoded.reel, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookEncodedSansTexte" class="block text-sm font-medium mb-1"
+              >Sans texte</label
+            >
+            <div
+              id="donneesFacebookEncodedSansTexte"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookEncoded.sansTexte != null
+                  ? $n(donneesFacebookEncoded.sansTexte, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookEncodedNbEmojis" class="block text-sm font-medium mb-1"
+              >Nb emojis</label
+            >
+            <div
+              id="donneesFacebookEncodedNbEmojis"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookEncoded.nbEmojis != null
+                  ? $n(donneesFacebookEncoded.nbEmojis, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookEncodedNbSautsLigne" class="block text-sm font-medium mb-1"
+              >Nb retours à la ligne</label
+            >
+            <div
+              id="donneesFacebookEncodedNbSautsLigne"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookEncoded.nbSautsLigne != null
+                  ? $n(donneesFacebookEncoded.nbSautsLigne, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookEncodedNbExclamations" class="block text-sm font-medium mb-1"
+              >Nb points d'exclamation</label
+            >
+            <div
+              id="donneesFacebookEncodedNbExclamations"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookEncoded.nbExclamations != null
+                  ? $n(donneesFacebookEncoded.nbExclamations, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookEncodedPartMajuscules" class="block text-sm font-medium mb-1"
+              >Part de majuscules</label
+            >
+            <div
+              id="donneesFacebookEncodedPartMajuscules"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookEncoded.partMajuscules != null
+                  ? $n(donneesFacebookEncoded.partMajuscules, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookEncodedNbChiffres" class="block text-sm font-medium mb-1"
+              >Nb chiffres</label
+            >
+            <div
+              id="donneesFacebookEncodedNbChiffres"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookEncoded.nbChiffres != null
+                  ? $n(donneesFacebookEncoded.nbChiffres, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookEncodedSponsorisee" class="block text-sm font-medium mb-1"
+              >Sponsorisée</label
+            >
+            <div
+              id="donneesFacebookEncodedSponsorisee"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookEncoded.sponsorisee != null
+                  ? $n(donneesFacebookEncoded.sponsorisee, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
+          <div>
             <label for="donneesFacebookEncodedDateInsertion" class="block text-sm font-medium mb-1"
               >Date insertion</label
             >
