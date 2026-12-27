@@ -354,7 +354,7 @@ Réalisée le 27 décembre 2026. La sauvegarde (base et 31 CSV) a été restaur�
 | Point en attente | Traitement |
 | - | - |
 | Compte `nomena` | Créé désactivé et sans mot de passe. L’activer avec la commande de réinitialisation livrée en phase 1. |
-| Jeton de VDFI | Toujours en clair dans `configuration_facebook`. Le chiffrer en phase 2, puis passer la page en `ENREGISTREE`. |
+| Jeton de VDFI | En clair dans `configuration_facebook` jusqu’à la commande `--reprendre-jeton` livrée en phase 2, qui le chiffre, passe la page en `ENREGISTREE` et efface l’ancienne valeur. |
 | Lignes ajoutées par l’application actuelle | Elles arrivent sans rattachement. Rejouer 03 avant la bascule. |
 | `04_contraintes_et_bascule.sql` | Éprouvé sur une copie. À exécuter avec la version qui gère les comptes et les pages. |
 
@@ -403,6 +403,22 @@ Dès la première phase, restreindre l’accès aux routes métier encore global
 Garder l’API sur `127.0.0.1`. L’hébergement, le nom de domaine et le HTTPS feront l’objet d’une étude distincte avant toute ouverture.
 
 # 4. Jetons et Facebook Login
+
+## Bilan de la phase 2
+
+Réalisée le 28 décembre 2026 : rattachements, jetons chiffrés, « Mes pages », fiche, sélecteur et contrôle de la page à chaque requête.
+
+| Choix | Effet |
+| - | - |
+| Accès aux données | Les requêtes métier lisent encore toutes les lignes. Elles sont ouvertes à la seule page reprise, tant qu’aucune autre page ne possède de lignes. Lever cette restriction en phase 3, après le filtrage par rattachement. |
+| État du jeton | Un contrôle réussi donne `PARTIEL` : l’identité est confirmée, pas les droits ni l’échéance. `VALIDE` attend le diagnostic de la phase 5. |
+| Panne de Meta | L’état précédent et l’ancien jeton sont conservés. |
+| Suppression | Page sans historique uniquement, après saisie de son nom. Un compte se supprime si aucune de ses pages n’a d’historique. |
+| Lignes collectées | Rattachées à la page dès l’enregistrement. Les modèles entraînés le seront en phase 4. |
+
+Vérifié par 101 tests Java et 22 tests Vue, puis dans le navigateur avec un serveur Meta simulé. Essai réel en lecture seule avec les pages e-Fanamby et VDFI, sur des bases de test : ajout, refus du jeton de l’autre page et d’un jeton abîmé, contrôle, deux collectes identiques sans doublon. Aucun jeton dans les réponses ni dans les journaux.
+
+**À traiter en phase 3.** Une collecte sur une période courte recalcule le délai et les compteurs à 7 et 30 jours sans les publications qui précèdent, puis remplace les valeurs déjà enregistrées. Récupérer le contexte antérieur avant de calculer ces variables.
 
 ## Transition depuis le tutoriel
 

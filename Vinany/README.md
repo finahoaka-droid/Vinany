@@ -14,14 +14,13 @@ Depuis `Vinany/`, utilisez `sh ./mvnw spring-boot:run` sous macOS ou Linux, ou `
 
 ## Connexion Facebook
 
-Dans [Collecte](http://localhost:5173/collecte), saisissez l'identifiant et le jeton de la page. Vinany vérifie auprès de Meta que le jeton appartient à cette page, puis enregistre la configuration dans `configuration_facebook`. L'API affiche uniquement un aperçu masqué. Pour renouveler le jeton, utilisez le même formulaire.
+Créez d'abord la [clé de chiffrement](../README.md#clé-de-chiffrement-des-jetons). Dans [Mes pages](http://localhost:5173/pages), saisissez ensuite l'identifiant et le jeton de la page. Vinany vérifie auprès de Meta que le jeton appartient à cette page, puis le chiffre dans `acces_facebook`. L'API ne le renvoie jamais. Les variables `FACEBOOK_ACCESS_TOKEN` et `FACEBOOK_PAGE_ID` ne sont plus lues.
 
-Tant que rien n'a été saisi dans l'interface, Vinany utilise les variables
-`FACEBOOK_ACCESS_TOKEN` et `FACEBOOK_PAGE_ID` si elles sont définies.
+`META_GRAPH_VERSION` choisit la version de l'API Graph, `v27.0` par défaut.
 
 ## Exemple de collecte
 
-Ouvrez d'abord une [session en ligne de commande](../README.md#session-en-ligne-de-commande) dans le même terminal, puis vérifiez la connexion à Meta avec la page configurée.
+Ouvrez d'abord une [session en ligne de commande](../README.md#session-en-ligne-de-commande) dans le même terminal, puis vérifiez la connexion à Meta avec la page active. Si le compte a plusieurs pages, ajoutez `-H "X-Vinany-Rattachement: <id>"` à chaque appel, avec l'`id` lu dans `GET /pages`.
 
 ```sh
 curl -b "$SESSION" "$API/collecte/test-connexion"
@@ -91,7 +90,7 @@ La collecte écrit deux traces horodatées (`trace_collecte_*.csv` et `trace_enc
 
 - La collecte conserve l'historique et met à jour les publications déjà connues par `fb_post_id`. Les classes sont recalculées sur tout l'historique.
 - Un post sans réactions mesurables ou sans décompte de commentaires est ignoré. Les vues sont obligatoires pour les vidéos et albums. Pour les autres formats, les vues manquantes restent à `NULL` et la classe `non_applicable` exclut cette ligne de l'entraînement pour cette cible.
-- Les compteurs à 7 et 30 jours dépendent de la période demandée. La première publication de cette période n'a pas de délai antérieur connu.
+- Les compteurs à 7 et 30 jours dépendent de la période demandée. La première publication de cette période n'a pas de délai antérieur connu. Une nouvelle collecte sur une période courte remplace ces valeurs par des valeurs calculées sans le contexte précédent.
 - Le jour et l'heure sont calculés dans le fuseau `app.collecte.fuseau-horaire` (par défaut `Indian/Antananarivo`, UTC+3). La date `date_publication` reste en UTC.
 - Chaque publication entraîne plusieurs appels à Meta. Pour les longues périodes, privilégiez la [collecte asynchrone](../README.md#repères-api).
 
@@ -99,8 +98,8 @@ La collecte écrit deux traces horodatées (`trace_collecte_*.csv` et `trace_enc
 
 ```
 src/main/java/org/example/vinany/
-├── config/          Sécurité, sessions, redirection Swagger
-├── controllers/     Endpoints REST (comptes, collecte, consultation, colonnes)
+├── config/          Sécurité, sessions, page active, commandes locales
+├── controllers/     Endpoints REST (comptes, pages, collecte, consultation, colonnes)
 ├── dto/             Requête et résultat de la collecte
 ├── exception/       Gestion centralisée des erreurs
 ├── models/          Entités JPA et DTO de recherche

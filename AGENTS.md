@@ -15,7 +15,8 @@ Le code Java se trouve dans `Vinany/src/main/java/org/example/vinany/`, le code 
 | Parcours | Interface | Backend |
 | --- | --- | --- |
 | Comptes et session | `views/public`, `views/compte`, `useSessionStore`, `router/gardes.ts`, `services/http.ts` | `AuthController`, `DefaultCompteService`, `SessionCompteService`, `SecurityConfig` |
-| Page et collecte | `views/collecte`, `useConfigurationFacebook`, `useCollecte`, `CollecteService.ts` | `ConfigurationFacebookController`, `FacebookConfigService`, `FacebookGraphApiService`, `CollecteService`, `CollecteProgressService` |
+| Pages et jetons | `views/pages`, `components/page`, `usePagesStore`, `useChangementPage` | `PagesController`, `DefaultPageService`, `ChiffrementJetons`, `AccesPageActive` |
+| Collecte | `views/collecte`, `useCollecte`, `CollecteService.ts` | `CollecteController`, `FacebookGraphApiService`, `CollecteService`, `CollecteProgressService` |
 | Encodage et apprentissage | `views/entrainement`, `useEntrainement` | `FacebookEncoderService`, `ClassesFacebook`, `WekaEntrainementService`, `ModelQuality`, `VerdictFiabilite` |
 | Prédiction | `views/simulation`, `useSimulation` | `SimulationRequest.toRawMap`, `FacebookEncoder.encodeRow`, `SimulationService` |
 | Conseils | `views/recommandation`, `useRecommandation` | `RecommandationService`, `FacebookSupportAnalysis`, `FacebookInverseOptimizer`, `FacebookSuggestionEngine` |
@@ -99,10 +100,11 @@ Constats sur la révision `7a7c7f5`, à réévaluer après modification.
 
 Signaler toute nouvelle faille à Nomena et convenir avec lui du traitement.
 
-- `SecurityConfig` refuse toute route par défaut. Les droits sont relus en base à chaque requête par `SessionCompteFilter`. Déclarer explicitement toute nouvelle route publique et l'ajouter aux tests de `ComptesIntegrationTest`.
-- Le droit `ACCES_DONNEES` ouvre toutes les données dès qu'un compte possède une page. Il ne suffit plus dès que d'autres comptes peuvent rattacher une page : le remplacer alors par un contrôle par page.
-- Côté Vue, passer par `services/http.ts` pour tout appel, afin de garder le jeton CSRF et la fin de session. Déclarer une route `donnees` si elle lit des publications ou des modèles. Conserver une écoute locale pour les essais.
-- `configuration_facebook.access_token` contient le jeton en clair. L'API de configuration masque sa valeur à la lecture. Exclure secrets, journaux sensibles et sauvegardes des commits et des captures.
+- `SecurityConfig` refuse toute route par défaut. Les droits sont relus en base à chaque requête par `SessionCompteFilter`. Déclarer explicitement toute nouvelle route publique et l'ajouter aux tests de `ComptesIntegrationTest`. `CommandesLocales` regroupe les commandes du responsable.
+- `AccesPageActive` vérifie que la page de l'en-tête `X-Vinany-Rattachement` appartient au compte, sinon 404. Les listes, les modèles et les traitements lisent encore toutes les lignes : ils ne sont ouverts qu'à la page reprise, tant qu'aucune autre page n'a de lignes (`detientLesDonnees`). Ne lever cette restriction qu'après avoir filtré chaque requête par rattachement.
+- Transmettre un `AccesPage` à chaque appel vers Meta. Ne pas garder de page ou de jeton dans un service partagé.
+- Côté Vue, passer par `services/http.ts` pour tout appel, afin de garder le jeton CSRF, la page active et la fin de session. Déclarer une route `donnees` si elle lit des publications ou des modèles. Conserver une écoute locale pour les essais.
+- Les jetons sont chiffrés dans `acces_facebook`, avec une clé lue dans `VINANY_TOKEN_KEYS`. Ne jamais les renvoyer, même partiellement, ni les écrire dans un message ou un journal. Sur une ancienne base, `configuration_facebook.access_token` reste en clair jusqu'à la commande `--reprendre-jeton`. Exclure secrets, journaux sensibles et sauvegardes des commits et des captures.
 - Les opérations d'écriture sur les modèles acceptent `modeleBinaire`. `ModelQuality.deserialiser` relit ces objets Java depuis la base. Réserver les essais aux modèles produits par une source de confiance.
 
 ## Style des échanges

@@ -2,7 +2,7 @@
 
 Vinany est un prototype destiné aux community managers qui préparent une publication Facebook. À partir de l'historique d'une page, l'application estime les tranches de réactions, de commentaires et de vues d'un brouillon. Elle peut aussi rechercher des profils de publications adaptés à un objectif ou proposer des changements au brouillon. Elle ne publie rien sur Facebook.
 
-L'accès demande un compte Vinany, indépendant du compte Facebook. La gestion des pages n'est pas encore livrée : seul un compte auquel des publications ont été rattachées par la [reprise des données](#nouvelle-base-postgresql) ouvre la collecte, l'entraînement, la prédiction et les conseils. Sur une base neuve, on peut s'inscrire et se connecter, mais ces écrans restent fermés.
+L'accès demande un compte Vinany, indépendant du compte Facebook. Chaque compte rattache ses pages Facebook et choisit la page active. La collecte et l'analyse ne sont ouvertes, pour l'instant, qu'à la page reçue par la [reprise des données](#nouvelle-base-postgresql). Les autres pages peuvent être ajoutées et leur jeton contrôlé, mais leurs écrans de données restent fermés jusqu'à la séparation des données par page.
 
 ## Démarrage rapide
 
@@ -59,7 +59,8 @@ psql -X -d vinany -c '\dt'
 | `donnees_facebook_brutes` | Publications collectées, avant encodage |
 | `donnees_facebook_encoded` | Variables encodées et classes calculées |
 | `modeles_classification_facebook` | Modèles Weka entraînés |
-| `configuration_facebook` | Page connectée et token de Page |
+| `configuration_facebook` | Ancienne configuration unique, vidée par la [reprise du jeton](#clé-de-chiffrement-des-jetons) |
+| `rattachement_page` et `acces_facebook` | Pages de chaque compte et jetons chiffrés |
 
 Hibernate laisse le schéma intact (`ddl-auto: none`). Pour une ancienne installation, comparez le schéma existant aux [migrations](Vinany/sql/) avant d'appliquer les changements nécessaires.
 
@@ -112,16 +113,42 @@ sh ./mvnw -q spring-boot:run -Dspring-boot.run.arguments=--reinitialiser-mot-de-
 
 La même commande active un compte créé sans mot de passe par la reprise des données. Un compte désactivé volontairement le reste.
 
+### Clé de chiffrement des jetons
+
+Les jetons de page sont chiffrés avec une clé gardée dans `Vinany/.env`, jamais en base. Sans clé, Vinany démarre mais refuse d'enregistrer un jeton. Créez-la une seule fois, depuis `Vinany/`.
+
+```sh
+grep -q '^VINANY_TOKEN_KEYS=' .env || printf '\nVINANY_TOKEN_KEY_ID=cle1\nVINANY_TOKEN_KEYS=cle1:%s\n' "$(openssl rand -base64 32)" >> .env
+```
+
+Gardez une copie de la clé hors du dépôt et séparée des sauvegardes de la base. Si elle est perdue, il faut saisir à nouveau les jetons.
+
+Une installation antérieure conserve encore son jeton en clair dans `configuration_facebook`. Cette commande le vérifie auprès de Meta, le chiffre pour la page du compte indiqué et efface l'ancienne valeur. Si Meta le refuse, rien ne change : enregistrez alors un nouveau jeton depuis la fiche de la page, ce qui efface aussi l'ancien.
+
+```sh
+sh ./mvnw -q spring-boot:run -Dspring-boot.run.arguments=--reprendre-jeton=identifiant
+```
+
+Pour changer de clé, ajoutez la nouvelle à `VINANY_TOKEN_KEYS` (séparées par une virgule), désignez-la dans `VINANY_TOKEN_KEY_ID`, puis lancez la même commande avec `--rechiffrer-jetons`. Retirez l'ancienne clé ensuite.
+
 ## Parcours métier
+
+### Pages Facebook
+
+[Mes pages](http://localhost:5173/pages) liste les pages du compte. Pour en ajouter une, saisissez son identifiant et son jeton. Le serveur demande à Meta si le jeton est celui de cette page avant de le chiffrer. Deux comptes peuvent rattacher la même page, chacun avec son jeton, sans se voir.
+
+La fiche d'une page permet de contrôler, remplacer ou oublier son jeton et de lui donner un nom. Un remplacement refusé par Meta conserve l'ancien jeton. Une page « Non enregistrée » n'a pas de jeton : son historique reste consultable, mais elle ne peut pas collecter. Seule une page sans historique peut être supprimée.
+
+Le sélecteur de la barre de navigation change la page active et recharge l'écran. Le choix est propre à l'onglet.
 
 ### Collecte Facebook
 
-1. Sur [Collecte](http://localhost:5173/collecte), saisissez l'identifiant et le jeton de la page obtenus auprès de Meta, puis cliquez sur « Vérifier et enregistrer ». Pour renouveler le jeton, utilisez le même formulaire. Le serveur vérifie l'identité de la page auprès de Meta avant d'enregistrer la configuration unique. Elle prime sur `FACEBOOK_PAGE_ID` et `FACEBOOK_ACCESS_TOKEN`.
-2. Choisissez une période. Le serveur parcourt les résultats paginés de l’API Graph de Meta (v27.0), trie les publications et calcule les caractéristiques du texte, du média, de l'horaire et de la fréquence de publication. Les compteurs à 7 et 30 jours dépendent de la période récupérée.
+1. Sur [Collecte](http://localhost:5173/collecte), vérifiez la page active. Elle doit avoir un jeton enregistré, sinon l'écran renvoie vers sa fiche. La page et son jeton sont fixés au lancement, même si vous changez de page ensuite.
+2. Choisissez une période. Le serveur parcourt les résultats paginés de l’API Graph de Meta (v27.0), trie les publications et calcule les caractéristiques du texte, du média, de l'horaire et de la fréquence de publication. Les compteurs à 7 et 30 jours dépendent de la période récupérée : collecter à nouveau une période courte les recalcule sans les publications qui la précèdent.
 3. Vérifiez les créations, mises à jour et avertissements. Par défaut, la collecte écarte les publications de moins de sept jours et celles dont les réactions ou les commentaires sont indisponibles. Les vues sont obligatoires pour les vidéos et les albums. Une mesure absente reste distincte de zéro.
 4. Comparez les listes brutes et encodées. Les premières contiennent les caractéristiques extraites, les secondes leurs valeurs numériques. Le service retrouve chaque publication par `fb_post_id`, recalcule les classes sur l'historique et écrit les traces du lot ainsi que `features_facebook_encoded.csv`.
 
-La date de publication est enregistrée en UTC. Le jour et l'heure utilisés pour prédire sont calculés dans le fuseau `Indian/Antananarivo` par défaut. Un changement de page conserve l'historique et les modèles. Utilisez des bases distinctes pour isoler les pages.
+La date de publication est enregistrée en UTC. Le jour et l'heure utilisés pour prédire sont calculés dans le fuseau `Indian/Antananarivo` par défaut.
 
 ### Entraînement Weka
 
@@ -150,7 +177,8 @@ Les chemins suivants sont relatifs à `http://127.0.0.1:9000/vinany`. Toutes les
 | Fonction | Requêtes principales |
 | --- | --- |
 | Compte | `GET /auth/csrf`, `POST /auth/inscription`, `POST /auth/connexion`, `GET /auth/moi`, `POST /auth/mot-de-passe`, `POST /auth/deconnexion`, `DELETE /auth/moi` |
-| Page Facebook | `GET` et `PUT /configuration/facebook`, `GET /collecte/test-connexion` |
+| Pages | `GET` et `POST /pages`, `GET`, `PATCH` et `DELETE /pages/{id}`, `PUT /pages/{id}/active`, `PUT` et `DELETE /pages/{id}/acces`, `POST /pages/{id}/verifier` |
+| Page active | `GET /configuration/facebook`, `GET /collecte/test-connexion`. `PUT /configuration/facebook` est retiré (410). |
 | Collecte | `POST /collecte/lancer-async` avec `since` et `until` au format `AAAA-MM-JJ`, puis `GET /collecte/progression`. Variante synchrone `POST /collecte/lancer`. |
 | Modèles | `POST /entrainement/lancer`, `GET /entrainement/dernier-resultat` |
 | Simulation | `POST /simulation/predire` ou `POST /simulation/simuler` |
@@ -161,6 +189,8 @@ Les chemins suivants sont relatifs à `http://127.0.0.1:9000/vinany`. Toutes les
 Les écrans `/donneesFacebookBrutes`, `/donneesFacebookEncodeds` et `/modelesClassificationFacebooks` utilisent les mêmes chemins en minuscules côté API. Chaque ressource propose liste, détail, création, modification, suppression, recherche (`POST /search`) et export de la liste transmise (`POST /export/csv`).
 
 Une écriture doit porter l'en-tête `X-CSRF-TOKEN`. Les refus donnent un code dans `errors.code` : `SESSION_REQUISE` (401), `CSRF_INVALIDE`, `MOT_DE_PASSE_A_CHANGER` ou `DONNEES_INDISPONIBLES` (403).
+
+Les routes métier lisent la page dans l'en-tête `X-Vinany-Rattachement`, facultatif si le compte n'a qu'une page. La page d'un autre compte et une page inconnue donnent la même réponse, `PAGE_INTROUVABLE` (404). Les autres refus sont `PAGE_REQUISE` et `JETON_REQUIS` (422), et `DONNEES_PAGE_INDISPONIBLES` (403).
 
 ### Session en ligne de commande
 
@@ -192,7 +222,7 @@ curl -sS -b "$SESSION" "$API/simulation/predire" \
 
 Utilisez une base de test et les paramètres précédents. Depuis `Vinany/`, `sh ./mvnw test` exécute les tests et `sh ./mvnw package` produit le JAR avec les tests. Depuis `VinanyWebapp/`, `npm run test:unit -- --run` lance Vitest une fois et `npm run build` contrôle les types et produit `dist/`.
 
-Les tests de comptes écrivent en base. Ils sont ignorés tant que `DB_TEST_URL` n'est pas défini, et refusent une base dont le nom ne contient pas `test`. Créez-la avec `create.sql` (à partir des `CREATE TABLE`), puis les scripts 01 et 02.
+Les tests de comptes et de pages écrivent en base. Meta y est remplacé par un serveur local, défini par `META_GRAPH_URL`, qui n'accepte que l'adresse officielle ou ce poste. Ils sont ignorés tant que `DB_TEST_URL` n'est pas défini, et refusent une base dont le nom ne contient pas `test`. Créez-la avec `create.sql` (à partir des `CREATE TABLE`), puis les scripts 01 et 02.
 
 ```sh
 DB_TEST_URL=jdbc:postgresql://localhost:5432/vinany_test sh ./mvnw test
@@ -206,14 +236,16 @@ Pour éviter d'écraser le CSV suivi par Git, définissez `CSV_OUTPUT_DIR` sur u
 | --- | --- |
 | Connexion PostgreSQL refusée | Contrôlez le port, le rôle et la base dans `Vinany/.env`, puis redémarrez l'API. Vérifiez aussi les variables définies dans votre IDE. |
 | « Le serveur Vinany ne répond pas » | Vérifiez que l'API est démarrée dans sa version actuelle, que `VITE_APP_API_URL` est absent ou vaut `/vinany`, puis redémarrez Vite. |
-| Connexion réussie, écrans de données fermés | Le compte n'a aucune page rattachée. Voir la [reprise des données](#nouvelle-base-postgresql). |
+| Connexion réussie, écrans de données fermés | La page active n'a pas reçu la [reprise des données](#nouvelle-base-postgresql). Changez de page si le compte en a plusieurs. |
+| « Aucune clé de chiffrement n'est configurée » | Créez la [clé](#clé-de-chiffrement-des-jetons), puis redémarrez l'API. |
+| Démarrage arrêté sur `VINANY_TOKEN_KEYS` | La clé doit suivre le format `identifiant:clé` avec 32 octets en Base64, et l'identifiant actif doit y figurer. |
 | Modèles présents, aucune observation | Vérifiez si l'entraînement a utilisé le CSV seul. La recommandation exploite les deux tables de publications. |
 
 ## Sécurité locale
 
-Le fichier `Vinany/.env` est exclu de Git. Partagez uniquement le modèle `.env.example`. Ne placez aucun secret dans les variables `VITE_*`, accessibles au navigateur. Les mots de passe des comptes sont conservés sous forme d'empreinte Argon2id. Une page web d'une autre origine ne peut pas lire l'API. Le jeton de page est masqué à la lecture mais stocké en clair dans PostgreSQL.
+Le fichier `Vinany/.env` est exclu de Git. Partagez uniquement le modèle `.env.example`. Ne placez aucun secret dans les variables `VITE_*`, accessibles au navigateur. Les mots de passe des comptes sont conservés sous forme d'empreinte Argon2id. Une page web d'une autre origine ne peut pas lire l'API. Les jetons de page sont chiffrés (AES-256-GCM) et ne sont jamais renvoyés par l'API. Une installation antérieure garde le sien en clair jusqu'à la [reprise du jeton](#clé-de-chiffrement-des-jetons). Ses anciennes sauvegardes le contiennent aussi.
 
-Les [consignes de contribution](AGENTS.md) détaillent les contrôles navigateur, les limites connues et les points de sécurité. Gardez l'API en local : les échanges se font en HTTP et l'accès aux données n'est pas encore contrôlé page par page.
+Les [consignes de contribution](AGENTS.md) détaillent les contrôles navigateur, les limites connues et les points de sécurité. Gardez l'API en local : les échanges se font en HTTP.
 
 ## Auteur du projet
 
