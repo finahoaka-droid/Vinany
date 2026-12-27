@@ -249,7 +249,7 @@ Pour éviter d'écraser le CSV suivi par Git, définissez `CSV_OUTPUT_DIR` sur u
 | « Aucune clé de chiffrement n'est configurée » | Créez la [clé](#clé-de-chiffrement-des-jetons), puis redémarrez l'API. |
 | Démarrage arrêté sur `VINANY_TOKEN_KEYS` | La clé doit suivre le format `identifiant:clé` avec 32 octets en Base64, et l'identifiant actif doit y figurer. |
 | Listes vides | Vérifiez la page active dans la barre de navigation. Chaque page a ses propres publications et modèles. |
-| « Une tâche est déjà en cours » | Attendez la fin de la collecte ou de l'entraînement. Après un arrêt brutal de l'API, la page se libère au bout de deux minutes. |
+| « Une collecte ou un entraînement est déjà en cours » | Attendez la fin de la collecte ou de l'entraînement. Après un arrêt brutal de l'API, la page se libère au bout de deux minutes. |
 
 ## Sécurité locale
 
