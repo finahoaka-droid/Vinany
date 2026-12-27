@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.example.vinany.dto.EntrainementProgression;
 import org.example.vinany.dto.EntrainementResultat;
 import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.RestResponse;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Contrôleur REST pour déclencher l'entraînement des modèles Weka.
@@ -87,6 +90,39 @@ public class EntrainementController {
             @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
         EntrainementResultat resultat = entrainementService.lancer(page.id());
         return ResponseEntity.ok(resultat);
+    }
+
+    @Operation(
+        summary = "Lancer l'entraînement en tâche de fond",
+        description = "Même calcul que /entrainement/lancer, sans attendre la fin. Suivre l'état avec /entrainement/progression."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "202", description = "Tâche acceptée, avec son identifiant"),
+        @ApiResponse(responseCode = "409", description = "Tâche déjà active sur cette page",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
+    })
+    @PostMapping("/lancer-async")
+    public ResponseEntity<EntrainementProgression> lancerAsync(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        return ResponseEntity.accepted().body(entrainementService.lancerAsync(page.id()));
+    }
+
+    @Operation(summary = "Suivre le dernier entraînement de la page",
+        description = "État, cibles évaluées, puis rapport ou cause de l'échec.")
+    @ApiResponse(responseCode = "200", description = "État du dernier entraînement, vide si la page n'en a pas")
+    @GetMapping("/progression")
+    public ResponseEntity<EntrainementProgression> getProgression(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        return ResponseEntity.ok(entrainementService.progression(page.id()));
+    }
+
+    @Operation(summary = "Lister les derniers entraînements de la page",
+        description = "Vingt entraînements finis au plus, échecs compris, du plus récent au plus ancien.")
+    @ApiResponse(responseCode = "200", description = "Entraînements avec leur rapport")
+    @GetMapping("/historique")
+    public ResponseEntity<List<EntrainementProgression>> getHistorique(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        return ResponseEntity.ok(entrainementService.historique(page.id()));
     }
 
     /**

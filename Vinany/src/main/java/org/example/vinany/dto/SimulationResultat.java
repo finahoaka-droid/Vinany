@@ -60,6 +60,17 @@ public class SimulationResultat {
                 example = "{\"faible\":\"moins de 14 réactions\"}")
         private Map<String, String> reperes;
 
+        @Schema(description = "Version du modèle utilisée, absente si la cible n'a pas de modèle")
+        private VersionModele modele;
+
+        public VersionModele getModele() {
+            return modele;
+        }
+
+        public void setModele(VersionModele modele) {
+            this.modele = modele;
+        }
+
         public Map<String, String> getReperes() {
             return reperes;
         }

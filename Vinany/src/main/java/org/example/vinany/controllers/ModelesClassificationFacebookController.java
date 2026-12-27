@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.example.vinany.models.ModelesClassificationFacebook;
 import org.example.vinany.models.dto.ModelesClassificationFacebookSearch;
 import org.springframework.web.bind.annotation.*;
+import org.example.vinany.services.ModelesPage;
 import org.example.vinany.services.interfaces.ModelesClassificationFacebookService;
 import org.example.vinany.utils.WebUtils;
 import org.springframework.data.domain.Page;
@@ -27,6 +28,7 @@ import java.util.HashMap;
 import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.RenommageModeleRequest;
 import org.example.vinany.dto.RestResponse;
+import org.example.vinany.dto.VersionModele;
 import org.example.vinany.exception.CompteException;
 import org.example.vinany.exception.ResourceNotFoundException;
 import java.util.List;
@@ -37,7 +39,11 @@ import java.util.List;
 public class ModelesClassificationFacebookController {
 	private final ModelesClassificationFacebookService modelesclassificationfacebookService;
 
-	public ModelesClassificationFacebookController(ModelesClassificationFacebookService modelesclassificationfacebookService) {
+	private final ModelesPage modelesPage;
+
+	public ModelesClassificationFacebookController(ModelesClassificationFacebookService modelesclassificationfacebookService,
+	                                               ModelesPage modelesPage) {
+	   this.modelesPage = modelesPage;
 	   this.modelesclassificationfacebookService = modelesclassificationfacebookService;
 	}
 
@@ -142,6 +148,18 @@ public class ModelesClassificationFacebookController {
 	            modelesclassificationfacebooks
 	    );
 	    return ResponseEntity.status(HttpStatus.OK).body(response);
+	}
+
+	@Operation(
+	    summary = "Lister les versions des modèles",
+	    description = "Toutes les versions de la page, la plus récente en premier, sans leur contenu. "
+	            + "La première version utilisable d'une cible est celle que la prédiction prend par défaut."
+	)
+	@ApiResponse(responseCode = "200", description = "Versions de la page, éventuellement aucune")
+	@GetMapping("/versions")
+	public ResponseEntity<List<VersionModele>> getVersions(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive) {
+	    return ResponseEntity.ok(modelesPage.versions(pageActive.id()));
 	}
 
 	@Operation(

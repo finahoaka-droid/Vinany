@@ -17,6 +17,9 @@ public class RecommandationResultat {
     @Schema(description = "Message d'erreur éventuel")
     private String erreur;
 
+    @Schema(description = "Version de modèle utilisée pour chaque cible demandée")
+    private Map<String, VersionModele> modeles;
+
     // ── Analyse support (commun aux deux modes) ──
 
     @Schema(description = "Nombre total de publications observées")
@@ -96,6 +99,9 @@ public class RecommandationResultat {
 
     public String getErreur() { return erreur; }
     public void setErreur(String erreur) { this.erreur = erreur; }
+
+    public Map<String, VersionModele> getModeles() { return modeles; }
+    public void setModeles(Map<String, VersionModele> modeles) { this.modeles = modeles; }
 
     public int getTotalObservations() { return totalObservations; }
     public void setTotalObservations(int totalObservations) { this.totalObservations = totalObservations; }

@@ -1,7 +1,9 @@
 package org.example.vinany.services;
 
+import lombok.extern.slf4j.Slf4j;
 import org.example.vinany.dto.SimulationRequest;
 import org.example.vinany.dto.SimulationResultat;
+import org.example.vinany.services.ModelesPage.ModeleChoisi;
 import org.example.vinany.weka.FacebookEncoder;
 import org.example.vinany.weka.ModelQuality;
 import org.springframework.stereotype.Service;
@@ -10,6 +12,7 @@ import weka.core.Instance;
 import weka.core.Instances;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,6 +20,7 @@ import java.util.UUID;
  * Service pour la simulation de publications Facebook et la prédiction
  * du nombre de réactions, de commentaires et de vues.
  */
+@Slf4j
 @Service
 public class SimulationService {
 
@@ -37,63 +41,46 @@ public class SimulationService {
         Map<String, String> encode = FacebookEncoder.encodeRow(raw);
         String typePost = raw.getOrDefault("type_post", "photo");
 
-        try {
-
-            // 1. Charger et prédire les réactions
-            ModelQuality.Lot lotReactions = modeles.dernier(page, "reactions_classe");
-            if (lotReactions == null) {
-                resultat.setErreur("Aucun modèle trouvé pour 'reactions_classe'. Veuillez d'abord exécuter l'entraînement (POST /entrainement/lancer).");
+        // Un choix invalide est refusé avant tout calcul (404 ou 422).
+        Map<String, ModeleChoisi> choisis = modeles.choisir(page, ModelesPage.CIBLES, request.getModelesParCible());
+        for (String cible : List.of("reactions_classe", "commentaires_classe")) {
+            if (!choisis.containsKey(cible)) {
+                resultat.setErreur("Aucun modèle trouvé pour '" + cible + "'. Veuillez d'abord exécuter l'entraînement (POST /entrainement/lancer).");
                 resultat.setMessage("Échec de la simulation : modèle manquant.");
                 return resultat;
             }
-            resultat.setReactions(predire("reactions_classe", lotReactions, encode));
-
-            // 2. Charger et prédire les commentaires
-            ModelQuality.Lot lotCommentaires = modeles.dernier(page, "commentaires_classe");
-            if (lotCommentaires == null) {
-                resultat.setErreur("Aucun modèle trouvé pour 'commentaires_classe'. Veuillez d'abord exécuter l'entraînement (POST /entrainement/lancer).");
-                resultat.setMessage("Échec de la simulation : modèle manquant.");
-                return resultat;
-            }
-            resultat.setCommentaires(predire("commentaires_classe", lotCommentaires, encode));
-
-            // 3. Charger et prédire les vues (post_media_view existe pour tous les types de posts)
-            SimulationResultat.PredictionDetail detailVues = new SimulationResultat.PredictionDetail();
-            detailVues.setCible("vues_classe");
-            detailVues.setApplicable(true);
-
-            ModelQuality.Lot lotVues = modeles.dernier(page, "vues_classe");
-            if (lotVues != null) {
-                detailVues = predire("vues_classe", lotVues, encode);
-                detailVues.setApplicable(true);
-            } else {
-                detailVues.setClassePredite("inconnue");
-                detailVues.setAvertissement("Modèle des vues non encore entraîné.");
-            }
-            resultat.setVues(detailVues);
-
-            resultat.setMessage("Simulation calculée avec succès pour une publication de type '" + typePost + "'.");
-
-        } catch (Exception e) {
-            resultat.setErreur("Erreur lors de la simulation : " + e.getMessage());
-            resultat.setMessage("Échec de la simulation.");
+            if (choisis.get(cible).lot() == null) throw ModelesPage.dernierInutilisable(cible);
         }
 
+        try {
+            resultat.setReactions(predire("reactions_classe", choisis.get("reactions_classe"), encode));
+            resultat.setCommentaires(predire("commentaires_classe", choisis.get("commentaires_classe"), encode));
+            // post_media_view existe pour tous les types de posts, mais son modèle reste facultatif.
+            resultat.setVues(predire("vues_classe", choisis.get("vues_classe"), encode));
+            resultat.setMessage("Simulation calculée avec succès pour une publication de type '" + typePost + "'.");
+        } catch (Exception e) {
+            log.error("Prédiction interrompue : page {}", page, e);
+            resultat.setErreur("La prédiction a échoué. Relancez l'entraînement si le problème persiste.");
+            resultat.setMessage("Échec de la simulation.");
+        }
         return resultat;
     }
 
     private SimulationResultat.PredictionDetail predire(
-            String cible, ModelQuality.Lot lot, Map<String, String> encode) throws Exception {
+            String cible, ModeleChoisi choisi, Map<String, String> encode) throws Exception {
 
         SimulationResultat.PredictionDetail detail = new SimulationResultat.PredictionDetail();
         detail.setCible(cible);
         detail.setApplicable(true);
 
-        if (lot == null || lot.modele == null || lot.entete == null) {
+        if (choisi != null) detail.setModele(choisi.version());
+        if (choisi == null || choisi.lot() == null) {
             detail.setClassePredite("inconnue");
-            detail.setAvertissement("Modèle ou entête indisponible pour " + cible);
+            detail.setAvertissement(choisi == null ? "Modèle des " + ModelesPage.libelle(cible) + " non encore entraîné."
+                    : ModelesPage.dernierInutilisable(cible).getMessage());
             return detail;
         }
+        ModelQuality.Lot lot = choisi.lot();
 
         Instances entete = lot.entete;
         Instance inst = new DenseInstance(entete.numAttributes());

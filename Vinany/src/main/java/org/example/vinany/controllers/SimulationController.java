@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.example.vinany.dto.PageActive;
+import org.example.vinany.dto.RestResponse;
 import org.example.vinany.dto.SimulationRequest;
 import org.example.vinany.dto.SimulationResultat;
 import org.example.vinany.services.SimulationService;
@@ -53,6 +54,9 @@ public class SimulationController {
             - les commentaires (faible = aucun, élevé = au moins un)
             - les vues (pour les vidéos et albums uniquement)
             avec les probabilités associées et l'indication de fiabilité.
+
+            Le champ facultatif modelesParCible choisit une version par cible. Une cible absente
+            utilise le dernier modèle de la page. Chaque prédiction indique la version utilisée.
             """
     )
     @ApiResponses({
@@ -60,7 +64,11 @@ public class SimulationController {
             responseCode = "200",
             description = "Simulation réalisée avec succès",
             content = @Content(schema = @Schema(implementation = SimulationResultat.class))
-        )
+        ),
+        @ApiResponse(responseCode = "404", description = "Version choisie absente de cette page",
+            content = @Content(schema = @Schema(implementation = RestResponse.class))),
+        @ApiResponse(responseCode = "422", description = "Version choisie incompatible ou prévue pour une autre cible",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
     })
     @PostMapping("/predire")
     public ResponseEntity<SimulationResultat> predire(

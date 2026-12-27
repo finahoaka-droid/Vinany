@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,6 +19,9 @@ public interface ExecutionRepository extends JpaRepository<Execution, UUID> {
     Optional<Execution> findFirstByRattachementIdAndTypeCodeOrderByDateCreationDesc(UUID rattachementId, String typeCode);
 
     Optional<Execution> findFirstByRattachementIdAndTypeCodeAndEtatCodeInOrderByDateCreationDesc(
+            UUID rattachementId, String typeCode, Collection<String> etats);
+
+    List<Execution> findTop20ByRattachementIdAndTypeCodeAndEtatCodeInOrderByDateCreationDesc(
             UUID rattachementId, String typeCode, Collection<String> etats);
 
     boolean existsByRattachementIdAndEtatCodeIn(UUID rattachementId, Collection<String> etats);

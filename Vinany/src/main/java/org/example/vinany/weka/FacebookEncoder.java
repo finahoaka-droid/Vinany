@@ -13,6 +13,9 @@ import java.util.Map;
 public class FacebookEncoder {
 
     /** Transforme le CSV brut en variables numériques et classes d'apprentissage. */
+    /** À augmenter si l'encodage change : chaque entraînement enregistre la version utilisée. */
+    public static final String VERSION = "1";
+
     static final String INPUT_FILE = "output/features_facebook.csv";
     static final String OUTPUT_FILE = "output/features_facebook_encoded.csv";
 
@@ -293,6 +296,21 @@ public class FacebookEncoder {
 
     public static Map<String, String> decrireCommentaires(double seuil) {
         return decrireBinaire(seuil);
+    }
+
+    /**
+     * Classe d'une mesure selon des tranches enregistrées, ex. {faible="0-16", eleve="17+"}.
+     * {@code null} si aucune ne la contient.
+     */
+    public static String classerSelonTranches(double valeur, Map<String, String> tranches) {
+        for (Map.Entry<String, String> t : tranches.entrySet()) {
+            String plage = t.getValue();
+            boolean ouverte = plage.endsWith("+");
+            String[] bornes = (ouverte ? plage.substring(0, plage.length() - 1) : plage).split("-");
+            long min = Long.parseLong(bornes[0]);
+            if (valeur >= min && (ouverte || valeur <= Long.parseLong(bornes[bornes.length - 1]))) return t.getKey();
+        }
+        return null;
     }
 
     /** Trie faible, moyen, élevé quand ce sont bien ces classes ; sinon garde l'ordre reçu. */

@@ -1,12 +1,18 @@
 package org.example.vinany.services;
 
+import lombok.extern.slf4j.Slf4j;
+import org.example.vinany.dto.ObjectifCible;
 import org.example.vinany.dto.RecommandationRequest;
 import org.example.vinany.dto.RecommandationResultat;
 import org.example.vinany.dto.SimulationRequest;
+import org.example.vinany.dto.VersionModele;
 import org.example.vinany.models.DonneesFacebookBrute;
 import org.example.vinany.models.DonneesFacebookEncoded;
 import org.example.vinany.repositories.DonneesFacebookBruteRepository;
 import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
+import org.example.vinany.services.ModelesPage.ModeleChoisi;
+import org.example.vinany.weka.ClassesFacebook;
+import org.example.vinany.weka.FacebookEncoder;
 import org.example.vinany.weka.FacebookInverseOptimizer;
 import org.example.vinany.weka.FacebookSuggestionEngine;
 import org.example.vinany.weka.FacebookSupportAnalysis;
@@ -29,10 +35,10 @@ import java.util.*;
  * Dans les deux cas, une analyse statistique empirique (taux observés par groupe avec
  * intervalles de Wilson) est toujours fournie en complément.
  */
+@Slf4j
 @Service
 public class RecommandationService {
 
-    private static final String[] CIBLES = {"reactions_classe", "commentaires_classe", "vues_classe"};
     private static final int MAX_PROFILS = 3;
 
     private final DonneesFacebookBruteRepository bruteRepo;
@@ -51,50 +57,41 @@ public class RecommandationService {
     // Point d'entrée principal
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Retourne les classes disponibles pour chaque variable cible à partir des
-     * derniers modèles entraînés en base (en excluant "non_applicable").
-     */
-    public Map<String, List<String>> getClassesDisponibles(UUID page) {
-        Map<String, List<String>> result = new LinkedHashMap<>();
-        try {
-            Map<String, ModelQuality.Lot> lots = chargerModeles(page);
-            for (String cible : CIBLES) {
-                List<String> classes = new ArrayList<>();
-                ModelQuality.Lot lot = lots.get(cible);
-                if (lot != null && lot.entete != null && lot.entete.classAttribute() != null) {
-                    var attr = lot.entete.classAttribute();
-                    for (int i = 0; i < attr.numValues(); i++) {
-                        String val = attr.value(i);
-                        if (!"non_applicable".equals(val)) {
-                            classes.add(val);
-                        }
-                    }
-                    classes = org.example.vinany.weka.FacebookEncoder.ordonnerClasses(classes);
-                }
-                result.put(cible, classes);
-            }
-        } catch (Exception e) {
-            for (String cible : CIBLES) {
-                result.putIfAbsent(cible, List.of());
-            }
+    /** Classes proposées par le dernier modèle de chaque cible, avec leur tranche et la version à garder pour le calcul. */
+    public Map<String, ObjectifCible> getObjectifs(UUID page) {
+        Map<String, ModeleChoisi> choisis = modeles.choisir(page, ModelesPage.CIBLES, Map.of());
+        Map<String, ObjectifCible> objectifs = new LinkedHashMap<>();
+        for (String cible : ModelesPage.CIBLES) {
+            ModeleChoisi choisi = choisis.get(cible);
+            ModelQuality.Lot lot = choisi == null ? null : choisi.lot();
+            objectifs.put(cible, new ObjectifCible(choisi == null ? null : choisi.version(), classes(lot),
+                    lot == null || lot.rapport == null ? Map.of() : lot.rapport.descriptions()));
         }
-        return result;
+        return objectifs;
+    }
+
+    private static List<String> classes(ModelQuality.Lot lot) {
+        if (lot == null) return List.of();
+        List<String> classes = new ArrayList<>();
+        var attribut = lot.entete.classAttribute();
+        for (int i = 0; i < attribut.numValues(); i++) {
+            if (!ClassesFacebook.NON_APPLICABLE.equals(attribut.value(i))) classes.add(attribut.value(i));
+        }
+        return FacebookEncoder.ordonnerClasses(classes);
+    }
+
+    /** Classes disponibles pour chaque cible, d'après les derniers modèles entraînés. */
+    public Map<String, List<String>> getClassesDisponibles(UUID page) {
+        Map<String, List<String>> classes = new LinkedHashMap<>();
+        getObjectifs(page).forEach((cible, o) -> classes.put(cible, o.classes()));
+        return classes;
     }
 
     /** Ce que contient chaque classe, pour chaque cible, d'après les derniers modèles entraînés. */
     public Map<String, Map<String, String>> getDescriptionsClasses(UUID page) {
-        Map<String, Map<String, String>> result = new LinkedHashMap<>();
-        try {
-            Map<String, ModelQuality.Lot> lots = chargerModeles(page);
-            for (String cible : CIBLES) {
-                ModelQuality.Lot lot = lots.get(cible);
-                result.put(cible, lot != null && lot.rapport != null ? lot.rapport.descriptions() : Map.of());
-            }
-        } catch (Exception e) {
-            for (String cible : CIBLES) result.putIfAbsent(cible, Map.of());
-        }
-        return result;
+        Map<String, Map<String, String>> descriptions = new LinkedHashMap<>();
+        getObjectifs(page).forEach((cible, o) -> descriptions.put(cible, o.descriptions()));
+        return descriptions;
     }
 
     public RecommandationResultat recommander(UUID page, RecommandationRequest req) {
@@ -105,22 +102,42 @@ public class RecommandationService {
             return res;
         }
 
-        try {
-            // 1. Charger modèles
-            Map<String, ModelQuality.Lot> lots = chargerModeles(page);
-            if (lots.isEmpty()) {
-                res.setErreur("Aucun modèle trouvé en base. Veuillez d'abord lancer l'entraînement.");
+        Map<String, String> cibles = req.getCibles();
+        for (String cible : cibles.keySet()) {
+            if (!ModelesPage.CIBLES.contains(cible)) {
+                res.setErreur("Une des cibles demandées n'existe pas (reactions_classe, commentaires_classe ou vues_classe).");
                 return res;
             }
+        }
+        // Un modèle disparu ou étranger à la page est refusé avant tout calcul (404 ou 422).
+        Map<String, ModeleChoisi> choisis = modeles.choisir(page, cibles.keySet(), req.getModelesParCible());
+        for (String cible : cibles.keySet()) {
+            if (!choisis.containsKey(cible)) {
+                res.setErreur("Aucun modèle trouvé pour les " + ModelesPage.libelle(cible)
+                        + ". Lancez l'entraînement ou retirez cet objectif.");
+                return res;
+            }
+            ModelQuality.Lot lot = choisis.get(cible).lot();
+            if (lot == null) throw ModelesPage.dernierInutilisable(cible);
+            if (lot.rapport == null || lot.rapport.tranches == null) {
+                res.setErreur("Le modèle des " + ModelesPage.libelle(cible)
+                        + " n'indique pas ses tranches. Relancez l'entraînement pour obtenir des conseils.");
+                return res;
+            }
+        }
 
+        try {
             Map<String, Classifier> models = new LinkedHashMap<>();
             Map<String, Instances> headers = new LinkedHashMap<>();
-            for (Map.Entry<String, ModelQuality.Lot> e : lots.entrySet()) {
-                if (e.getValue() != null && e.getValue().modele != null && e.getValue().entete != null) {
-                    models.put(e.getKey(), e.getValue().modele);
-                    headers.put(e.getKey(), e.getValue().entete);
-                }
-            }
+            Map<String, Map<String, String>> tranches = new LinkedHashMap<>();
+            Map<String, VersionModele> versions = new LinkedHashMap<>();
+            choisis.forEach((cible, choisi) -> {
+                models.put(cible, choisi.lot().modele);
+                headers.put(cible, choisi.lot().entete);
+                tranches.put(cible, choisi.lot().rapport.tranches);
+                versions.put(cible, choisi.version());
+            });
+            res.setModeles(versions);
 
             // 2. Charger données brutes et encodées depuis la base
             List<DonneesFacebookBrute> brutes = bruteRepo.findByRattachementIdOrderById(page);
@@ -131,11 +148,10 @@ public class RecommandationService {
             encodedRepo.chronologie(page).forEach(e -> parPost.put(e.getFbPostId(), e));
             List<DonneesFacebookBrute> appariees = brutes.stream()
                     .filter(b -> b.getFbPostId() != null && parPost.containsKey(b.getFbPostId())).toList();
-            List<Map<String, String>> encodedMaps = toEncodedMapList(
-                    appariees.stream().map(b -> parPost.get(b.getFbPostId())).toList());
+            List<Map<String, String>> encodedMaps = appariees.stream()
+                    .map(b -> classer(parPost.get(b.getFbPostId()), tranches)).toList();
 
             // 3. Analyse support (toujours calculée)
-            Map<String, String> cibles = req.getCibles();
             FacebookSupportAnalysis.Resultat support = FacebookSupportAnalysis.analyser(toBruteMapList(appariees), encodedMaps, cibles);
             remplirSupport(res, support, support.tauxGlobal);
 
@@ -151,7 +167,8 @@ public class RecommandationService {
             }
 
         } catch (Exception e) {
-            res.setErreur("Erreur lors du calcul des recommandations : " + e.getMessage());
+            log.error("Conseils interrompus : page {}", page, e);
+            res.setErreur("Le calcul des conseils a échoué. Relancez l'entraînement si le problème persiste.");
         }
 
         return res;
@@ -311,32 +328,25 @@ public class RecommandationService {
         return list;
     }
 
-    private List<Map<String, String>> toEncodedMapList(List<DonneesFacebookEncoded> encodes) {
-        List<Map<String, String>> list = new ArrayList<>();
-        for (DonneesFacebookEncoded e : encodes) {
-            Map<String, String> m = new LinkedHashMap<>();
-            m.put("reactions_classe", nvl(e.getReactionsClasse()));
-            m.put("commentaires_classe", nvl(e.getCommentairesClasse()));
-            m.put("vues_classe", nvl(e.getVuesClasse()));
-            list.add(m);
-        }
-        return list;
+    /**
+     * Classe les mesures d'une publication avec les tranches des modèles retenus. Les classes enregistrées
+     * suivent les seuils du jour, qui peuvent avoir changé depuis l'entraînement.
+     */
+    private static Map<String, String> classer(DonneesFacebookEncoded e, Map<String, Map<String, String>> tranches) {
+        Map<String, String> classes = new LinkedHashMap<>();
+        tranches.forEach((cible, t) -> {
+            Double mesure = switch (cible) {
+                case "reactions_classe" -> e.getReactions();
+                case "commentaires_classe" -> e.getCommentaires();
+                default -> e.getVues();
+            };
+            String classe = mesure == null ? null : FacebookEncoder.classerSelonTranches(mesure, t);
+            classes.put(cible, classe == null ? ClassesFacebook.NON_APPLICABLE : classe);
+        });
+        return classes;
     }
 
     private static String nvl(Object v) {
         return v == null ? "" : v.toString();
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Chargement des modèles de la page
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private Map<String, ModelQuality.Lot> chargerModeles(UUID page) throws Exception {
-        Map<String, ModelQuality.Lot> lots = new LinkedHashMap<>();
-        for (String cible : CIBLES) {
-            ModelQuality.Lot lot = modeles.dernier(page, cible);
-            if (lot != null) lots.put(cible, lot);
-        }
-        return lots;
     }
 }

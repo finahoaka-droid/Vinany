@@ -24,6 +24,13 @@ public class RecommandationRequest {
     @Schema(description = "Brouillon de publication (requis uniquement pour le mode SUGGERER)")
     private SimulationRequest brouillon;
 
+    @Schema(description = "Modèles affichés avec les objectifs, à garder pour le calcul. Une cible absente utilise le dernier modèle de la page",
+            example = "{\"reactions_classe\":42}")
+    private Map<String, Integer> modelesParCible;
+
+    public Map<String, Integer> getModelesParCible() { return modelesParCible; }
+    public void setModelesParCible(Map<String, Integer> modelesParCible) { this.modelesParCible = modelesParCible; }
+
     public Mode getMode() { return mode; }
     public void setMode(Mode mode) { this.mode = mode; }
 

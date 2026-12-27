@@ -1,6 +1,8 @@
 package org.example.vinany.services;
 
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.example.vinany.dto.EntrainementProgression;
 import org.example.vinany.dto.EntrainementResultat;
 import org.example.vinany.models.DonneesFacebookEncoded;
 import org.example.vinany.models.Execution;
@@ -20,13 +22,21 @@ import weka.core.converters.CSVLoader;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import static org.example.vinany.services.ModelesPage.CIBLES;
 
 /**
  * Évalue, entraîne et enregistre les modèles d'une page, à partir de ses seules publications.
@@ -36,16 +46,21 @@ import java.util.logging.Logger;
 @Service
 public class WekaEntrainementService {
 
-    private static final String[] CIBLES = {
-        "reactions_classe", "commentaires_classe", "vues_classe"
-    };
     private static final String FICHIER = "features_facebook_encoded.csv";
+    private static final String INTERROMPU = "L'entraînement a été interrompu. Relancez-le.";
 
     private final DonneesFacebookEncodedRepository encodedRepo;
     private final ModelesClassificationFacebookRepository modeles;
     private final ExecutionService executions;
     private final FichiersPage fichiers;
     private final TransactionTemplate transaction;
+
+    /** Un calcul à la fois : il occupe déjà le processeur. Les autres pages attendent leur tour. */
+    private final ExecutorService fil = Executors.newSingleThreadExecutor(tache -> {
+        Thread t = new Thread(tache, "entrainement");
+        t.setDaemon(true);
+        return t;
+    });
 
     public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo,
                                    ModelesClassificationFacebookRepository modeles,
@@ -64,21 +79,49 @@ public class WekaEntrainementService {
         return executions.dernierResultat(page, Execution.ENTRAINEMENT, EntrainementResultat.class).orElse(null);
     }
 
+    @PreDestroy
+    void arreter() {
+        fil.shutdownNow();
+    }
+
+    /** État du dernier entraînement de la page, en cours ou fini. */
+    public EntrainementProgression progression(UUID page) {
+        return executions.derniere(page, Execution.ENTRAINEMENT).map(this::decrire).orElseGet(EntrainementProgression::aucune);
+    }
+
+    /** Derniers entraînements finis de la page, le plus récent en premier. */
+    public List<EntrainementProgression> historique(UUID page) {
+        return executions.finies(page, Execution.ENTRAINEMENT).stream().map(this::decrire).toList();
+    }
+
+    /** Rend la main tout de suite. Le calcul se suit avec {@link #progression}. */
+    public EntrainementProgression lancerAsync(UUID page) {
+        UUID execution = executions.ouvrir(page, Execution.ENTRAINEMENT, Map.of());
+        fil.execute(() -> executer(page, execution));
+        return progression(page);
+    }
+
     /**
-     * Lance le pipeline complet pour une page.
+     * Lance le pipeline complet pour une page et attend sa fin.
      *
      * @return {@link EntrainementResultat} avec le détail par cible
      */
     public EntrainementResultat lancer(UUID page) {
+        return executer(page, executions.ouvrir(page, Execution.ENTRAINEMENT, Map.of()));
+    }
+
+    private EntrainementResultat executer(UUID page, UUID execution) {
         // Désactiver les logs verbeux de Weka pendant le traitement
         Logger.getLogger("weka").setLevel(Level.SEVERE);
 
-        UUID execution = executions.ouvrir(page, Execution.ENTRAINEMENT, Map.of());
         EntrainementResultat resultat;
         try {
-            executions.demarrer(execution);
-            executions.avancer(execution, "ENTRAINEMENT_MODELES", 0, CIBLES.length);
-            resultat = entrainer(page, execution);
+            if (executions.demarrer(execution)) {
+                executions.avancer(execution, "ENTRAINEMENT_MODELES", 0, CIBLES.size());
+                resultat = entrainer(page, execution);
+            } else {
+                resultat = echec(INTERROMPU);
+            }
         } catch (Exception e) {
             log.error("Entraînement {} interrompu", execution, e);
             resultat = echec("L'entraînement a échoué. Les modèles précédents sont conservés.");
@@ -102,6 +145,7 @@ public class WekaEntrainementService {
 
         String fichier = fichiers.dossier(page).resolve(FICHIER).toString();
         genererCsvEncoded(lignes, fichier);
+        String empreinte = FicheModele.sha256(Files.readAllBytes(Path.of(fichier)));
         CSVLoader loader = new CSVLoader();
         loader.setNominalAttributes(indicesColonnesClasse(fichier));
         loader.setSource(new File(fichier));
@@ -112,22 +156,52 @@ public class WekaEntrainementService {
         List<ModelesClassificationFacebook> nouveaux = new ArrayList<>();
         for (String cible : CIBLES) {
             details.add(traiterCible(data, cible, nouveaux));
-            executions.avancer(execution, "ENTRAINEMENT_MODELES", details.size(), CIBLES.length);
+            executions.avancer(execution, "ENTRAINEMENT_MODELES", details.size(), CIBLES.size());
         }
         transaction.executeWithoutResult(t -> {
-            executions.exigerActive(execution);
+            Execution e = executions.exigerActive(execution);
+            e.setVersionEncodeur(FacebookEncoder.VERSION);
+            e.setEmpreinteDonnees(empreinte);
             nouveaux.forEach(m -> {
                 m.setRattachementId(page);
                 m.setExecutionId(execution);
             });
             modeles.saveAll(nouveaux);
         });
+        nouveaux.forEach(m -> details.stream().filter(d -> d.getCible().equals(m.getVariableCible()))
+                .forEach(d -> d.setModeleId(m.getId())));
 
         EntrainementResultat resultat = new EntrainementResultat();
-        resultat.setMessage(nouveaux.size() + " modèle(s) entraîné(s) et stocké(s) sur " + CIBLES.length + " cibles.");
+        resultat.setMessage(nouveaux.size() + " modèle(s) entraîné(s) et stocké(s) sur " + CIBLES.size() + " cibles.");
         resultat.setCibles(details);
+        resultat.setNbPublications(lignes.size());
+        List<LocalDate> jours = lignes.stream().map(DonneesFacebookEncoded::getDatePublication)
+                .filter(Objects::nonNull).map(LocalDateTime::toLocalDate).toList();
+        if (!jours.isEmpty()) {
+            resultat.setPremierePublication(jours.get(0).toString());
+            resultat.setDernierePublication(jours.get(jours.size() - 1).toString());
+        }
         log.info("Entraînement {} : {}", execution, resultat.getMessage());
         return resultat;
+    }
+
+    private EntrainementProgression decrire(Execution e) {
+        int total = e.getProgressionTotale() == null ? CIBLES.size() : e.getProgressionTotale();
+        int actuel = e.getProgressionActuelle() == null ? 0 : e.getProgressionActuelle();
+        EntrainementResultat resultat = executions.lire(e, EntrainementResultat.class);
+        String erreur = !Execution.ERREUR.equals(e.getEtatCode()) ? null
+                : resultat == null || resultat.getErreur() == null ? INTERROMPU : resultat.getErreur();
+        String message;
+        if (Execution.EN_ATTENTE.equals(e.getEtatCode())) {
+            message = "En attente de démarrage.";
+        } else if (e.estActive()) {
+            message = actuel < CIBLES.size() ? "Évaluation des " + ModelesPage.libelle(CIBLES.get(actuel)) + "."
+                    : "Enregistrement des modèles.";
+        } else {
+            message = erreur != null ? erreur : resultat == null ? null : resultat.getMessage();
+        }
+        return new EntrainementProgression(e.getId(), e.getEtatCode(), e.estActive(), actuel, total, message,
+                e.getDateCreation(), e.getDateFin(), erreur == null ? resultat : null, erreur);
     }
 
     private static EntrainementResultat echec(String erreur) {
@@ -202,6 +276,8 @@ public class WekaEntrainementService {
         m.setAccuracy(Double.isNaN(rapport.accuracy) ? 0 : rapport.accuracy * 100);
         m.setDateEntrainement(LocalDateTime.now());
         m.setModeleBinaire(ModelQuality.serialiser(modele, entete, rapport));
+        // Relire ce qui vient d'être écrit vérifie aussi que le modèle servira à prédire.
+        FicheModele.remplir(m, ModelQuality.deserialiser(m.getModeleBinaire()));
         return m;
     }
 

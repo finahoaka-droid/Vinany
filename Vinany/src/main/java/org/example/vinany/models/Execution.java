@@ -70,6 +70,14 @@ public class Execution {
 	@Column(name = "resultat")
 	private Map<String, Object> resultat;
 
+	/** Encodage des publications utilisé par un entraînement. */
+	@Column(name = "version_encodeur", length = 50)
+	private String versionEncodeur;
+
+	/** Empreinte SHA-256 du jeu d'apprentissage : deux entraînements au même jeu donnent les mêmes modèles. */
+	@Column(name = "empreinte_donnees", length = 64)
+	private String empreinteDonnees;
+
 	public boolean estActive() {
 		return EN_ATTENTE.equals(etatCode) || EN_COURS.equals(etatCode);
 	}

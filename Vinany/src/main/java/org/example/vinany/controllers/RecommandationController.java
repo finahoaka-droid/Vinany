@@ -2,10 +2,16 @@ package org.example.vinany.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.example.vinany.dto.ObjectifCible;
 import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.RecommandationRequest;
 import org.example.vinany.dto.RecommandationResultat;
+import org.example.vinany.dto.RestResponse;
 import org.example.vinany.services.RecommandationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -49,6 +55,18 @@ public class RecommandationController {
     }
 
     @Operation(
+        summary = "Lister les objectifs et leurs modèles",
+        description = "Pour chaque cible, les classes, leur tranche et le dernier modèle de la page. Transmettre ces "
+                + "identifiants dans modelesParCible pour que le calcul utilise les mêmes modèles que l'affichage."
+    )
+    @ApiResponse(responseCode = "200", description = "Objectifs par cible, sans modèle si la page n'est pas entraînée")
+    @GetMapping("/objectifs")
+    public ResponseEntity<java.util.Map<String, ObjectifCible>> getObjectifs(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        return ResponseEntity.ok(recommandationService.getObjectifs(page.id()));
+    }
+
+    @Operation(
         summary = "Recommander ou suggérer des publications optimales",
         description = """
             Deux modes disponibles :
@@ -63,6 +81,13 @@ public class RecommandationController {
             de posts avec intervalles de confiance de Wilson à 95 %) est fournie.
             """
     )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Conseils calculés, ou champ 'erreur' renseigné"),
+        @ApiResponse(responseCode = "404", description = "Un des modèles affichés n'existe plus : recharger les objectifs",
+            content = @Content(schema = @Schema(implementation = RestResponse.class))),
+        @ApiResponse(responseCode = "422", description = "Modèle incompatible ou prévu pour une autre cible",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
+    })
     @PostMapping
     public ResponseEntity<RecommandationResultat> recommander(
             @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page,

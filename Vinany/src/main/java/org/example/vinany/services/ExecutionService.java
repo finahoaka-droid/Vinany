@@ -81,8 +81,8 @@ public class ExecutionService {
     }
 
     /** À appeler dans la transaction qui enregistre les résultats : une tâche abandonnée n'écrit plus. */
-    public void exigerActive(UUID id) {
-        executions.verrouiller(id).filter(Execution::estActive)
+    public Execution exigerActive(UUID id) {
+        return executions.verrouiller(id).filter(Execution::estActive)
                 .orElseThrow(() -> new IllegalStateException("Tâche abandonnée : " + id));
     }
 
@@ -110,6 +110,12 @@ public class ExecutionService {
         return executions.findFirstByRattachementIdAndTypeCodeAndEtatCodeInOrderByDateCreationDesc(
                         page, type, List.of(Execution.TERMINE, Execution.PARTIEL))
                 .map(e -> lire(e, format));
+    }
+
+    /** Vingt dernières tâches finies, échecs compris. */
+    public List<Execution> finies(UUID page, String type) {
+        return executions.findTop20ByRattachementIdAndTypeCodeAndEtatCodeInOrderByDateCreationDesc(
+                page, type, List.of(Execution.TERMINE, Execution.PARTIEL, Execution.ERREUR));
     }
 
     public <T> T lire(Execution e, Class<T> format) {

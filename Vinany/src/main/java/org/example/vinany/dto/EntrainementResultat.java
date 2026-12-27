@@ -16,7 +16,23 @@ public class EntrainementResultat {
     /** Résultat par cible (reactions_classe, commentaires_classe, vues_classe). */
     private List<CibleResultat> cibles;
 
+    /** Publications de la page au moment de l'entraînement. */
+    private Integer nbPublications;
+
+    /** Dates (AAAA-MM-JJ) de la plus ancienne et de la plus récente de ces publications. */
+    private String premierePublication;
+    private String dernierePublication;
+
     public EntrainementResultat() {}
+
+    public Integer getNbPublications() { return nbPublications; }
+    public void setNbPublications(Integer nbPublications) { this.nbPublications = nbPublications; }
+
+    public String getPremierePublication() { return premierePublication; }
+    public void setPremierePublication(String premierePublication) { this.premierePublication = premierePublication; }
+
+    public String getDernierePublication() { return dernierePublication; }
+    public void setDernierePublication(String dernierePublication) { this.dernierePublication = dernierePublication; }
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
@@ -58,10 +74,16 @@ public class EntrainementResultat {
         /** Valeur de nom_modele telle qu'insérée en base, null si non stocké. */
         private String nomModeleDb;
 
+        /** Identifiant du modèle enregistré, à choisir pour une prédiction. Null si non stocké. */
+        private Integer modeleId;
+
         /** Ce que contient chaque classe de ce modèle, ex. {faible="0 à 16 réactions", ...}. */
         private java.util.Map<String, String> descriptionsClasses;
 
         public CibleResultat() {}
+
+        public Integer getModeleId() { return modeleId; }
+        public void setModeleId(Integer modeleId) { this.modeleId = modeleId; }
 
         public String getCible() { return cible; }
         public void setCible(String cible) { this.cible = cible; }

@@ -59,7 +59,19 @@ public class SimulationRequest {
     @Schema(description = "Nombre de publications publiées sur les 30 derniers jours", example = "10")
     private Integer nbPosts30j = 0;
 
+    @Schema(description = "Modèle voulu par cible. Une cible absente utilise le dernier modèle de la page",
+            example = "{\"reactions_classe\":42}")
+    private Map<String, Integer> modelesParCible;
+
     public SimulationRequest() {
+    }
+
+    public Map<String, Integer> getModelesParCible() {
+        return modelesParCible;
+    }
+
+    public void setModelesParCible(Map<String, Integer> modelesParCible) {
+        this.modelesParCible = modelesParCible;
     }
 
     /**
