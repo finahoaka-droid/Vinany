@@ -10,7 +10,7 @@ Depuis ce dossier, copiez [.env.example](.env.example) vers `.env` si le fichier
 
 ## Démarrage du serveur
 
-Depuis `Vinany/`, utilisez `sh ./mvnw spring-boot:run` sous macOS ou Linux, ou `.\mvnw.cmd spring-boot:run` sous Windows. La [racine de l'API](http://127.0.0.1:9000/vinany/) redirige vers Swagger UI.
+Depuis `Vinany/`, utilisez `sh ./mvnw spring-boot:run` sous macOS ou Linux, ou `.\mvnw.cmd spring-boot:run` sous Windows. Toutes les routes demandent une session, y compris Swagger UI. Le README racine décrit les [comptes](../README.md#comptes-et-mots-de-passe) et la commande de réinitialisation.
 
 ## Connexion Facebook
 
@@ -21,16 +21,17 @@ Tant que rien n'a été saisi dans l'interface, Vinany utilise les variables
 
 ## Exemple de collecte
 
-Vérifiez la connexion à Meta avec la page configurée.
+Ouvrez d'abord une [session en ligne de commande](../README.md#session-en-ligne-de-commande) dans le même terminal, puis vérifiez la connexion à Meta avec la page configurée.
 
 ```sh
-curl http://localhost:9000/vinany/collecte/test-connexion
+curl -b "$SESSION" "$API/collecte/test-connexion"
 ```
 
 La requête suivante lance une collecte et écrit les résultats en base.
 
 ```sh
-curl -X POST http://localhost:9000/vinany/collecte/lancer \
+curl -b "$SESSION" -X POST "$API/collecte/lancer" \
+  -H "X-CSRF-TOKEN: $(jeton)" \
   -H "Content-Type: application/json" \
   -d '{"since": "2024-10-01", "until": "2026-07-14"}'
 ```
@@ -98,8 +99,8 @@ La collecte écrit deux traces horodatées (`trace_collecte_*.csv` et `trace_enc
 
 ```
 src/main/java/org/example/vinany/
-├── config/          Configuration web (CORS, redirection Swagger)
-├── controllers/     Endpoints REST (collecte, consultation, colonnes)
+├── config/          Sécurité, sessions, redirection Swagger
+├── controllers/     Endpoints REST (comptes, collecte, consultation, colonnes)
 ├── dto/             Requête et résultat de la collecte
 ├── exception/       Gestion centralisée des erreurs
 ├── models/          Entités JPA et DTO de recherche
@@ -108,6 +109,6 @@ src/main/java/org/example/vinany/
 ├── specification/   Critères de recherche dynamiques
 └── utils/           Export CSV, conversions, utilitaires
 ../create.sql        Schéma PostgreSQL
-config/              Visibilité des colonnes
+config/              Colonnes visibles par défaut (lecture seule)
 output/              Traces et CSV d’entraînement, en partie versionnés
 ```

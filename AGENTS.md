@@ -14,6 +14,7 @@ Le code Java se trouve dans `Vinany/src/main/java/org/example/vinany/`, le code 
 
 | Parcours | Interface | Backend |
 | --- | --- | --- |
+| Comptes et session | `views/public`, `views/compte`, `useSessionStore`, `router/gardes.ts`, `services/http.ts` | `AuthController`, `DefaultCompteService`, `SessionCompteService`, `SecurityConfig` |
 | Page et collecte | `views/collecte`, `useConfigurationFacebook`, `useCollecte`, `CollecteService.ts` | `ConfigurationFacebookController`, `FacebookConfigService`, `FacebookGraphApiService`, `CollecteService`, `CollecteProgressService` |
 | Encodage et apprentissage | `views/entrainement`, `useEntrainement` | `FacebookEncoderService`, `ClassesFacebook`, `WekaEntrainementService`, `ModelQuality`, `VerdictFiabilite` |
 | Prédiction | `views/simulation`, `useSimulation` | `SimulationRequest.toRawMap`, `FacebookEncoder.encodeRow`, `SimulationService` |
@@ -71,14 +72,14 @@ Configurer PostgreSQL et `application.yml` selon le [README](README.md). Le test
 | `VinanyWebapp/` | Types et production | `npm run build` |
 | `VinanyWebapp/` | Interface locale | `npm run serve -- --strictPort` |
 
-Pour un contrôle sans réécriture, utiliser `npm run serve` et `npx eslint .`. Les scripts `dev`, `format` et `lint` peuvent modifier les sources. Pour tester les exports, définir `VITE_APP_API_URL` explicitement. Isoler les sorties de collecte dans `CSV_OUTPUT_DIR` et surveiller les modifications de `config/column-visibility.json`.
+Pour un contrôle sans réécriture, utiliser `npm run serve` et `npx eslint .`. Les scripts `dev`, `format` et `lint` peuvent modifier les sources. Laisser `VITE_APP_API_URL` vide ou à `/vinany` pour passer par le proxy de Vite. Isoler les sorties de collecte dans `CSV_OUTPUT_DIR` et surveiller les modifications de `config/column-visibility.json`.
 
 ## Recette navigateur
 
 Tester dans le navigateur dès que possible, avant et après la modification. Adapter les vérifications au périmètre et rejouer le parcours complet si le changement touche plusieurs étapes.
 
 1. Ouvrir [l'accueil](http://localhost:5173/home) et les écrans affectés. Vérifier les erreurs de console et les réponses HTTP en cas d'anomalie.
-2. Sur une base neuve sans jeton, vérifier l'état sans page et le message de prédiction sans modèle. Avec le CSV fourni, lancer l'entraînement puis une prédiction. Contrôler le rapport, les tranches et les avertissements.
+2. Sur une base neuve, vérifier l'inscription, la connexion, la déconnexion et la fermeture des écrans de données. Avec un compte qui possède des données, lancer l'entraînement puis une prédiction. Contrôler le rapport, les tranches et les avertissements.
 3. Avec des données de test, comparer les volumes bruts et encodés, vérifier les fiches, la recherche, la pagination et l'export si concernés. Contrôler les modèles ajoutés après chaque entraînement.
 4. Tester Recommander et Suggérer, avec et sans correspondances suffisantes. Distinguer le nombre de publications observées des trois profils maximum affichés.
 5. Pour une collecte réelle, utiliser une page et un jeton autorisés. Vérifier la progression, les avertissements, le second passage sur la même période et les fichiers produits.
@@ -89,16 +90,18 @@ Rapporter séparément les résultats des tests, les parcours simulés et les ap
 
 Constats sur la révision `7a7c7f5`, à réévaluer après modification.
 
-- `src/__tests__/viewsMetier.test.ts` côté Vue simule `testConnexion` mais omet `getConfiguration`. Le test `CollecteView` échoue sur « Ma Page ». Le signaler séparément des nouvelles régressions.
+- `npx eslint .` signale 45 erreurs anciennes, surtout des imports inutilisés dans les écrans générés. Ne pas en ajouter.
 - `RecommandationService` charge deux listes sans tri garanti. `FacebookSupportAnalysis` les associe par position. Vérifier le cas de lignes désordonnées ou manquantes avant de se fier aux statistiques par groupe.
 - La simulation peut prédire des vues pour une photo. L'optimisation inverse restreint l'objectif de vues aux vidéos et albums. Clarifier la règle métier avant de l'uniformiser.
 - La progression de collecte et le dernier rapport sont partagés en mémoire. Un changement de page ne sépare pas les historiques. Éviter les collectes simultanées pendant la recette.
 
 ## Sécurité des accès
 
-Signaler toute nouvelle faille à Nomena et convenir avec lui du traitement. Les points suivants sont issus de la lecture du code. Aucune correction de sécurité n'est incluse dans cette documentation.
+Signaler toute nouvelle faille à Nomena et convenir avec lui du traitement.
 
-- `WebConfig` autorise toutes les origines avec identifiants. Aucun contrôle d'accès applicatif n'a été identifié sur les routes de lecture et d'écriture. Conserver une écoute locale pour les essais.
+- `SecurityConfig` refuse toute route par défaut. Les droits sont relus en base à chaque requête par `SessionCompteFilter`. Déclarer explicitement toute nouvelle route publique et l'ajouter aux tests de `ComptesIntegrationTest`.
+- Le droit `ACCES_DONNEES` ouvre toutes les données dès qu'un compte possède une page. Il ne suffit plus dès que d'autres comptes peuvent rattacher une page : le remplacer alors par un contrôle par page.
+- Côté Vue, passer par `services/http.ts` pour tout appel, afin de garder le jeton CSRF et la fin de session. Déclarer une route `donnees` si elle lit des publications ou des modèles. Conserver une écoute locale pour les essais.
 - `configuration_facebook.access_token` contient le jeton en clair. L'API de configuration masque sa valeur à la lecture. Exclure secrets, journaux sensibles et sauvegardes des commits et des captures.
 - Les opérations d'écriture sur les modèles acceptent `modeleBinaire`. `ModelQuality.deserialiser` relit ces objets Java depuis la base. Réserver les essais aux modèles produits par une source de confiance.
 

@@ -353,7 +353,7 @@ Réalisée le 27 décembre 2026. La sauvegarde (base et 31 CSV) a été restaur�
 
 | Point en attente | Traitement |
 | - | - |
-| Compte `nomena` | Créé désactivé et sans mot de passe. L’activer en phase 1. |
+| Compte `nomena` | Créé désactivé et sans mot de passe. L’activer avec la commande de réinitialisation livrée en phase 1. |
 | Jeton de VDFI | Toujours en clair dans `configuration_facebook`. Le chiffrer en phase 2, puis passer la page en `ENREGISTREE`. |
 | Lignes ajoutées par l’application actuelle | Elles arrivent sans rattachement. Rejouer 03 avant la bascule. |
 | `04_contraintes_et_bascule.sql` | Éprouvé sur une copie. À exécuter avec la version qui gère les comptes et les pages. |
@@ -373,6 +373,20 @@ Ajouter `spring-boot-starter-security` et les tests associés dans `Vinany/pom.x
 | Requêtes Vue | `GET /auth/csrf` fournit le jeton à garder en mémoire. L’envoyer sur les écritures dès l’inscription et la connexion. Le renouveler après connexion et déconnexion selon les [règles CSRF de Spring](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html). |
 | Origines | Remplacer `allowedOriginPatterns("*")` de `WebConfig`. Utiliser une seule origine, `http://localhost:5173`, avec un proxy Vite de `/vinany` vers `http://127.0.0.1:9000`. Définir `VITE_APP_API_URL=/vinany`. Un appel direct de `localhost` vers `127.0.0.1` changerait de site et le cookie `SameSite=Lax` ne serait pas envoyé. Si deux origines deviennent nécessaires, fournir une [liste CORS exacte](https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html) et transmettre les cookies seulement vers l’API. |
 | Usage abusif | Limiter les tentatives par compte et adresse, temporiser les échecs, employer des erreurs neutres. Journaliser les événements par ID technique sans contenu sensible. |
+
+## Bilan de la phase 1
+
+Réalisée le 27 décembre 2026 : inscription, connexion, session, mot de passe, commande de réinitialisation, suppression d’un compte sans page, accueil public, information sur les données et colonnes par compte.
+
+| Choix | Effet |
+| - | - |
+| Accès aux données | Réservé aux comptes qui possèdent au moins une page. En pratique, seul le compte de reprise ouvre les écrans métier. Sur une base neuve, ils restent fermés jusqu’à la phase 2. |
+| Limite à lever en phase 2 | Ce contrôle ouvre toutes les données, sans distinguer les pages. Le remplacer par un contrôle par page avant de permettre à d’autres comptes d’en rattacher une. |
+| Tentatives | Cinq échecs par compte et adresse, trente par adresse, puis cinq minutes d’attente. Compteurs en mémoire, remis à zéro au redémarrage. |
+| Suppression du compte | Refusée avec le statut 409 si une page est rattachée. La suppression complète arrive en phase 3. |
+| Swagger | Accessible avec une session. Ses essais d’écriture sont refusés, faute de jeton CSRF. |
+
+Vérifié sur des bases de test : 61 tests Java, 15 tests Vue, puis dans le navigateur l’inscription, le changement imposé, la fin de session, la déconnexion sur deux onglets, les colonnes, l’export, l’entraînement, la prédiction et les conseils. Aucun appel à Meta n’a été fait pendant cette phase.
 
 ## Secrets et modèles
 
