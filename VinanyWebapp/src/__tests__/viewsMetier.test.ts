@@ -7,10 +7,16 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import i18n from '@/config/i18n'
+import CollecteConfigForm from '@/components/collecte/CollecteConfigForm.vue'
+import type { ConfigurationFacebookInfo } from '@/models/CollecteModel'
+import { CollecteService } from '@/services/CollecteService'
+import CollecteView from '@/views/collecte/CollecteView.vue'
 
 vi.mock('@/services/CollecteService', () => ({
   CollecteService: {
-    testConnexion: async () => ({ id: '1', name: 'Ma Page' }),
+    getConfiguration: vi.fn(),
+    enregistrerConfiguration: vi.fn(),
+    testConnexion: vi.fn(),
     getProgression: async () => ({
       enCours: false,
       total: 100,
@@ -121,14 +127,54 @@ const opts = () => ({
   },
 })
 
+const sansPage: ConfigurationFacebookInfo = {
+  configuree: false,
+  source: 'AUCUNE',
+  pageId: null,
+  nomPage: null,
+  tokenApercu: null,
+  dateModification: null,
+}
+
+const pageConfiguree: ConfigurationFacebookInfo = {
+  configuree: true,
+  source: 'INTERFACE',
+  pageId: '123456',
+  nomPage: 'Ma Page',
+  tokenApercu: '••••',
+  dateModification: '2026-12-27T12:00:00',
+}
+
+async function monterCollecte(configuration: ConfigurationFacebookInfo) {
+  vi.mocked(CollecteService.getConfiguration).mockResolvedValueOnce(configuration)
+  vi.mocked(CollecteService.testConnexion).mockResolvedValue(
+    configuration.configuree
+      ? { id: '123456' }
+      : { error: { message: 'Aucune page Facebook configurée' } },
+  )
+  const vue = mount(CollecteView, opts())
+  await flushPromises()
+  return vue
+}
+
 describe('views métier', () => {
-  it('CollecteView', async () => {
-    const { default: V } = await import('@/views/collecte/CollecteView.vue')
-    const w = mount(V, opts())
-    await flushPromises()
+  it('CollecteView affiche un formulaire vide sans page configurée', async () => {
+    const vue = await monterCollecte(sansPage)
+    const config = vue.getComponent(CollecteConfigForm)
+    expect(config.text()).toContain("Aucune page configurée pour l'instant.")
+    expect(config.get<HTMLInputElement>('input[type="text"]').element.value).toBe('')
+    expect(config.get<HTMLInputElement>('input[type="password"]').element.value).toBe('')
+  })
+
+  it('CollecteView affiche la page configurée et la progression de la collecte', async () => {
+    const w = await monterCollecte(pageConfiguree)
+    const config = w.getComponent(CollecteConfigForm)
+    expect(config.get<HTMLInputElement>('input[type="text"]').element.value).toBe('123456')
+    expect(config.get<HTMLInputElement>('input[type="password"]').element.value).toBe('')
+    expect(config.text()).toContain('Mis à jour le')
     const t = w.text()
     expect(t).toContain('Collecte de Données Facebook')
-    expect(t).toContain('Ma Page')
+    expect(config.text()).toContain('Ma Page')
     expect(t).toContain('40/100 publications')
     expect(t).toContain('Collecte terminée avec succès')
     expect(w.findAll('svg').length).toBeGreaterThan(5)
@@ -138,6 +184,28 @@ describe('views métier', () => {
     await inputs[0].trigger('input')
     expect((inputs[0].element as HTMLInputElement).value).toBe('2025-01-01')
   })
+  it('CollecteView affiche le refus du jeton et conserve la page existante', async () => {
+    const message = 'Ce jeton ne correspond pas à la page indiquée.'
+    vi.mocked(CollecteService.enregistrerConfiguration).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { message } },
+    })
+    const vue = await monterCollecte(pageConfiguree)
+    const config = vue.getComponent(CollecteConfigForm)
+    await config.get('input[type="text"]').setValue('987654')
+    await config.get('input[type="password"]').setValue('jeton-fictif')
+    await config.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(CollecteService.enregistrerConfiguration).toHaveBeenCalledWith({
+      pageId: '987654',
+      accessToken: 'jeton-fictif',
+    })
+    expect(config.text()).toContain(message)
+    expect(config.text()).toContain('Ma Page')
+    expect(config.emitted('saved')).toBeUndefined()
+  })
+
   it('EntrainementView', async () => {
     const { default: V } = await import('@/views/entrainement/EntrainementView.vue')
     const w = mount(V, opts())
