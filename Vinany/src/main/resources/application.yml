@@ -33,6 +33,14 @@ server:
   port: ${SERVER_PORT:9000}
   servlet:
     context-path: /vinany
+    session:
+      timeout: 60m
+      cookie:
+        name: VINANY_SESSION
+        http-only: true
+        same-site: lax
+        # À activer avec HTTPS. En HTTP local, le navigateur refuserait le cookie.
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 logging:
   level:
