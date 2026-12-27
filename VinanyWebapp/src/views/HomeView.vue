@@ -169,7 +169,7 @@ const modules = [
     text: 'Modèles de classification entraînés sur vos propres posts',
     items: [
       'Deux algorithmes : J48 et Random Forest',
-      'Évaluation par validation croisée',
+      'Test final sur les derniers mois',
       'Modèles stockés en base, prêts à prédire',
     ],
     cta: "Lancer l'entraînement",

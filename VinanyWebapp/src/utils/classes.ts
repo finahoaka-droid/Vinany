@@ -1,9 +1,8 @@
 /**
  * Classes « faible / moyen / élevé » des réactions, des commentaires et des vues.
  *
- * Ce sont de simples noms de tranches de valeurs (par exemple faible = 0 à 16 réactions) ; ils ne
- * jugent pas la qualité d'un post. La tranche exacte de chaque classe dépend du modèle et est fournie
- * par le serveur. Le backend envoie les noms sans accent (`faible`, `moyen`, `eleve`) ;
+ * Ces noms situent une publication par rapport au niveau récent de la page ; ils ne jugent pas sa
+ * qualité. La tranche exacte de chaque classe évolue avec la page et est fournie par le serveur. Le backend envoie les noms sans accent (`faible`, `moyen`, `eleve`) ;
  * l'accent est ajouté ici, à l'affichage.
  */
 export const LIBELLES_CLASSE: Record<string, string> = {
