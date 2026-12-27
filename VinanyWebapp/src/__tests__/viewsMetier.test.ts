@@ -42,37 +42,56 @@ vi.mock('@/services/CollecteService', () => ({
     reinitialiser: async () => ({}),
   },
 }))
-vi.mock('@/services/EntrainementService', () => ({
-  EntrainementService: {
-    getDernierResultat: async () => ({
-      message: 'ok',
-      erreur: null,
-      cibles: [
-        {
-          cible: 'reactions_classe',
-          verdict: 'FIABLE',
-          modele: 'J48',
-          accuracy: 70,
-          baseline: 50,
-          nbInstances: 120,
-          resume: 'rapport',
-          stocke: true,
-          nomModeleDb: 'm1',
-        },
-        {
-          cible: 'vues_classe',
-          verdict: 'INSUFFISANT',
-          modele: 'aucun',
-          accuracy: null,
-          baseline: null,
-          nbInstances: null,
-          resume: '',
-          stocke: false,
-          nomModeleDb: null,
-        },
-      ],
-    }),
-  },
+vi.mock('@/services/EntrainementService', () => {
+  const resultat = {
+    message: 'ok',
+    erreur: null,
+    cibles: [
+      {
+        cible: 'reactions_classe',
+        verdict: 'FIABLE',
+        modele: 'J48',
+        accuracy: 70,
+        baseline: 50,
+        nbInstances: 120,
+        resume: 'rapport',
+        stocke: true,
+        nomModeleDb: 'm1',
+      },
+      {
+        cible: 'vues_classe',
+        verdict: 'INSUFFISANT',
+        modele: 'aucun',
+        accuracy: null,
+        baseline: null,
+        nbInstances: null,
+        resume: '',
+        stocke: false,
+        nomModeleDb: null,
+      },
+    ],
+  }
+  const termine = {
+    executionId: 'e1',
+    etat: 'PARTIEL',
+    enCours: false,
+    actuel: 3,
+    total: 3,
+    message: 'ok',
+    dateCreation: '2026-12-28T08:00:00Z',
+    dateFin: '2026-12-28T08:01:00Z',
+    resultat,
+    erreur: null,
+  }
+  return {
+    EntrainementService: {
+      getProgression: async () => termine,
+      getHistorique: async () => [termine],
+    },
+  }
+})
+vi.mock('@/services/VersionModeleService', () => ({
+  VersionModeleService: { lister: async () => [] },
 }))
 vi.mock('@/services/SimulationService', () => ({
   SimulationService: {
@@ -231,7 +250,7 @@ describe('views métier', () => {
     await flushPromises()
     expect(w.text()).toContain("Prêt à simuler l'impact de votre post")
     // select -> type vidéo => champs vidéo
-    const sel = w.findAll('select')[0]
+    const sel = w.findAll('select').find((s) => s.find('option[value="video"]').exists())!
     await sel.setValue('video')
     expect(w.text()).toContain('Durée vidéo')
     // preset

@@ -1,6 +1,9 @@
 import { ref, reactive, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { codeErreur, messageErreur } from '@/services/http'
 import { RecommandationService } from '@/services/RecommandationService'
 import type {
+  ObjectifCible,
   RecommandationRequest,
   RecommandationResultat,
   RecommandationMode,
@@ -8,50 +11,37 @@ import type {
 import type { SimulationRequest } from '@/models/SimulationModel'
 import { libelleClasse } from '@/utils/classes'
 
-/** Classes disponibles par cible (alimentées lors du premier appel ou en dur) */
-export const CLASSES_PAR_CIBLE: Record<string, string[]> = {
-  reactions_classe: [], // calculées dynamiquement par les modèles – laissées vides
-  commentaires_classe: ['faible', 'eleve'],
-  vues_classe: [],
-}
-
 export function useRecommandation() {
+  const { t } = useI18n()
   const isLoading = ref(false)
   const resultat = ref<RecommandationResultat | null>(null)
   const erreur = ref<string | null>(null)
 
   const mode = ref<RecommandationMode>('RECOMMANDER')
 
-  const classesDisponibles = reactive<Record<string, string[]>>({
-    reactions_classe: [],
-    commentaires_classe: ['faible', 'eleve'],
-    vues_classe: [],
-  })
+  /** Classes et modèles affichés. Le calcul reprend ces modèles, même si un entraînement a lieu entre-temps. */
+  const objectifs = ref<Record<string, ObjectifCible>>({})
+  const objectifsIllisibles = ref(false)
 
-  /** Ce que contient chaque classe, pour chaque cible (d'après les derniers modèles entraînés). */
-  const descriptionsClasses = reactive<Record<string, Record<string, string>>>({})
+  async function chargerObjectifs() {
+    objectifsIllisibles.value = false
+    try {
+      objectifs.value = await RecommandationService.getObjectifs()
+      for (const cible of Object.keys(cibles)) {
+        if (!objectifs.value[cible]?.classes.includes(cibles[cible] ?? '')) cibles[cible] = ''
+      }
+    } catch {
+      objectifsIllisibles.value = true
+    }
+  }
 
-  onMounted(async () => {
-    try {
-      Object.assign(descriptionsClasses, await RecommandationService.getDescriptionsClasses())
-    } catch {
-      // Les descriptions sont facultatives : on affiche simplement les noms des classes
-    }
-    try {
-      const data = await RecommandationService.getClasses()
-      if (data.reactions_classe?.length) classesDisponibles.reactions_classe = data.reactions_classe
-      if (data.commentaires_classe?.length)
-        classesDisponibles.commentaires_classe = data.commentaires_classe
-      if (data.vues_classe?.length) classesDisponibles.vues_classe = data.vues_classe
-    } catch {
-      // Fallback silencieux si les modèles ne sont pas encore entraînés
-    }
-  })
+  onMounted(chargerObjectifs)
 
   // Classes cibles choisies par l'utilisateur
   const cibles = reactive<Record<string, string>>({
     reactions_classe: '',
     commentaires_classe: '',
+    vues_classe: '',
   })
 
   // Brouillon pour le mode SUGGERER (réutilise la même structure que SimulationRequest)
@@ -82,9 +72,16 @@ export function useRecommandation() {
       if (v && v.trim()) ciblesFiltered[k] = v.trim()
     })
 
+    const modelesParCible: Record<string, number> = {}
+    for (const cible of Object.keys(ciblesFiltered)) {
+      const modele = objectifs.value[cible]?.modele
+      if (modele) modelesParCible[cible] = modele.id
+    }
+
     const req: RecommandationRequest = {
       mode: mode.value,
       cibles: ciblesFiltered,
+      modelesParCible,
     }
     if (mode.value === 'SUGGERER') {
       req.brouillon = { ...brouillon }
@@ -109,9 +106,13 @@ export function useRecommandation() {
           : await RecommandationService.recommander(req)
       resultat.value = res
       if (res.erreur) erreur.value = res.erreur
-    } catch (err: any) {
-      erreur.value =
-        err?.response?.data?.message || err?.message || 'Erreur lors du calcul des recommandations.'
+    } catch (err) {
+      if ((await codeErreur(err)) === 'MODELE_INTROUVABLE') {
+        await chargerObjectifs()
+        erreur.value = t('recommandation.objectifsRecharges')
+      } else {
+        erreur.value = messageErreur(err, t('recommandation.echec'))
+      }
     } finally {
       isLoading.value = false
     }
@@ -125,7 +126,7 @@ export function useRecommandation() {
   /** Libellé lisible d'une classe */
   function classeLabel(cible: string, classe: string): string {
     if (!classe) return '—'
-    const description = descriptionsClasses[cible]?.[classe]
+    const description = objectifs.value[cible]?.descriptions[classe]
     const nom = libelleClasse(classe)
     return description ? `${nom} (${description})` : nom
   }
@@ -136,8 +137,9 @@ export function useRecommandation() {
     erreur,
     mode,
     cibles,
-    classesDisponibles,
-    descriptionsClasses,
+    objectifs,
+    objectifsIllisibles,
+    chargerObjectifs,
     brouillon,
     lancer,
     reset,

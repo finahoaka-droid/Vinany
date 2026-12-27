@@ -1,3 +1,5 @@
+import type { VersionModele } from './VersionModele'
+
 export interface SimulationRequest {
   typePost: 'photo' | 'album' | 'video' | 'lien' | 'evenement' | 'texte' | string
   longueurMessage: number
@@ -23,6 +25,8 @@ export interface SimulationRequest {
   joursDepuisDernierPost: number
   nbPosts7j: number
   nbPosts30j: number
+  /** Version voulue par cible. Une cible absente suit le dernier modèle. */
+  modelesParCible?: Record<string, number>
 }
 
 export interface PredictionDetail {
@@ -35,6 +39,8 @@ export interface PredictionDetail {
   probabilitesParClasse: Record<string, number> // Map classe -> %
   /** Repères chiffrés de chaque classe (réactions et vues), ex. { faible: "moins de 14 réactions" } */
   reperes?: Record<string, string> | null
+  /** Version utilisée, absente si la cible n'a pas de modèle */
+  modele?: VersionModele | null
 }
 
 export interface SimulationResultat {

@@ -177,6 +177,18 @@ const french = {
         'Calcul de 50 évaluations par variable cible (J48 contraint avec lissage Laplace contre Random Forest 100 arbres), comparaison avec la classe majoritaire, test temporel et calcul du score de Brier.',
       pipelineStatus: 'Statut du pipeline',
       done: "Pipeline d'entraînement terminé avec succès.",
+      page: 'Page : {page}',
+      quitter: 'Vous pouvez quitter cet écran : le calcul continue.',
+      lancementImpossible: "L'entraînement n'a pas pu démarrer. Réessayez.",
+      partiel:
+        'Au moins une cible n’a pas de nouveau modèle. Si elle en avait déjà un, il reste utilisé.',
+      volumePeriode: '{n} publications, du {debut} au {fin}',
+      etats: { TERMINE: 'Terminé', PARTIEL: 'Partiel', ERREUR: 'Échec' },
+      historique: {
+        title: 'Entraînements précédents',
+        voir: 'Voir le rapport',
+        affiche: 'Rapport affiché',
+      },
       stats: {
         targets: 'Variables cibles',
         targetsDesc: 'Évaluées par validation croisée',
@@ -225,6 +237,10 @@ const french = {
       lancer: 'Calculer les recommandations',
       enCours: 'Calcul en cours...',
       errorTitle: 'Erreur de recommandation',
+      echec: 'Le calcul des conseils a échoué. Réessayez.',
+      objectifsIllisibles: "Les objectifs n'ont pas pu être chargés.",
+      objectifsRecharges:
+        'Un modèle affiché a été supprimé. Les objectifs sont à jour : vérifiez vos choix, puis relancez le calcul.',
       goTraining: "Aller à l'entraînement des modèles",
       empty: {
         title: 'Prêt à recommander',
@@ -291,6 +307,7 @@ const french = {
       subtitle: "Estimez l'impact d'une publication avant de la diffuser",
       errorTitle: 'Erreur de prédiction',
       goTraining: "Aller à la page d'entraînement des modèles",
+      echec: 'La prédiction a échoué. Réessayez.',
       predict: "Prédire l'impact de la publication",
       predicting: 'Calcul de la prédiction...',
       presets: {
@@ -378,8 +395,7 @@ const french = {
         noComment: 'Aucun commentaire',
         someComments: '1 commentaire ou plus',
         notEvaluated: 'Non évalué',
-        applicable: 'Applicable',
-        notApplicable: 'Non applicable',
+        unavailable: 'Indisponible',
         viewsInfo:
           'Les vues ne sont comptabilisées par Facebook que pour les publications de type vidéo ou album.',
       },
@@ -390,6 +406,28 @@ const french = {
         NON_APPLICABLE: 'Non applicable',
         INCONNUE: 'Inconnue',
       },
+    },
+
+    versions: {
+      title: 'Versions des modèles',
+      subtitle: 'Chaque estimation peut utiliser un entraînement différent.',
+      cibles: {
+        reactions_classe: 'Réactions',
+        commentaires_classe: 'Commentaires',
+        vues_classe: 'Vues',
+      },
+      dernier: 'Dernier',
+      aucune: 'Aucun modèle',
+      revenir: 'Revenir au dernier',
+      sansDate: 'Date inconnue',
+      publications: '{n} publications',
+      verdictInconnu: 'Fiabilité inconnue',
+      inutilisable: 'Ancien format, inutilisable',
+      utilisee: 'Modèle n° {id} : {resume}',
+      echec: 'Les versions n’ont pas pu être chargées. La prédiction utilisera le dernier modèle.',
+      recharger: 'Recharger',
+      disparue:
+        'Un modèle choisi a été supprimé. La liste est à jour : vérifiez vos choix, puis relancez la prédiction.',
     },
 
     accueil: {

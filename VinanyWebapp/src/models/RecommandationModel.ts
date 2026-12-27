@@ -1,4 +1,12 @@
 import type { SimulationRequest } from './SimulationModel'
+import type { VersionModele } from './VersionModele'
+
+/** Classes proposées pour une cible et modèle dont elles viennent. */
+export interface ObjectifCible {
+  modele: VersionModele | null
+  classes: string[]
+  descriptions: Record<string, string>
+}
 
 // ── Requête ──────────────────────────────────────────────────────────────────
 
@@ -10,6 +18,8 @@ export interface RecommandationRequest {
   cibles: Record<string, string>
   /** Brouillon de publication (requis uniquement pour le mode SUGGERER) */
   brouillon?: SimulationRequest
+  /** Modèles affichés avec les objectifs, gardés pour le calcul. */
+  modelesParCible?: Record<string, number>
 }
 
 // ── Réponse ───────────────────────────────────────────────────────────────────
@@ -45,6 +55,7 @@ export interface SuggestionItem {
 export interface RecommandationResultat {
   message: string | null
   erreur: string | null
+  modeles?: Record<string, VersionModele> | null
 
   // Support statistique
   totalObservations: number

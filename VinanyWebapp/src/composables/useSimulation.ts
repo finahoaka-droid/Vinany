@@ -1,12 +1,17 @@
 import { ref, reactive, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useVersionsModeles } from '@/composables/useVersionsModeles'
+import { codeErreur, messageErreur } from '@/services/http'
 import { SimulationService } from '@/services/SimulationService'
 import type { SimulationRequest, SimulationResultat } from '@/models/SimulationModel'
 import { libelleClasse } from '@/utils/classes'
 
 export function useSimulation() {
+  const { t } = useI18n()
   const isLoading = ref<boolean>(false)
   const resultat = ref<SimulationResultat | null>(null)
   const erreur = ref<string | null>(null)
+  const versions = useVersionsModeles()
 
   // Texte saisi pour détection automatique (optionnel)
   const texteMessage = ref<string>(
@@ -66,14 +71,21 @@ export function useSimulation() {
     resultat.value = null
 
     try {
-      const res = await SimulationService.predire(form)
+      const res = await SimulationService.predire({
+        ...form,
+        modelesParCible: versions.modelesParCible(),
+      })
       resultat.value = res
       if (res.erreur) {
         erreur.value = res.erreur
       }
-    } catch (err: any) {
-      erreur.value =
-        err?.response?.data?.message || err?.message || 'Erreur lors du calcul de la prédiction.'
+    } catch (err) {
+      if ((await codeErreur(err)) === 'MODELE_INTROUVABLE') {
+        await versions.charger()
+        erreur.value = t('versions.disparue')
+      } else {
+        erreur.value = messageErreur(err, t('simulation.echec'))
+      }
     } finally {
       isLoading.value = false
     }
@@ -137,6 +149,7 @@ export function useSimulation() {
   }
 
   return {
+    versions,
     isLoading,
     resultat,
     erreur,

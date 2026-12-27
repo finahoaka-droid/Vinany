@@ -1,29 +1,24 @@
 import { creerClientHttp } from '@/services/http'
-import type { EntrainementResultat } from '@/models/EntrainementModel'
+import type { EntrainementProgression } from '@/models/EntrainementModel'
 
-const httpClient = creerClientHttp({
-  timeout: 120000, // 2 minutes pour laisser le temps à la validation croisée 50-plis Weka
-})
+const httpClient = creerClientHttp()
 
 export const EntrainementService = {
-  /**
-   * Déclenche le pipeline complet d'évaluation, entraînement et stockage des modèles Weka.
-   */
-  async lancerEntrainement(): Promise<EntrainementResultat> {
-    const response = await httpClient.post<EntrainementResultat>('/entrainement/lancer')
+  /** Lance l'entraînement en tâche de fond. La progression se lit ensuite. */
+  async lancer(): Promise<EntrainementProgression> {
+    const response = await httpClient.post<EntrainementProgression>('/entrainement/lancer-async')
     return response.data
   },
 
-  /**
-   * Récupère le dernier résultat d'entraînement produit dans la session courante.
-   */
-  async getDernierResultat(): Promise<EntrainementResultat | null> {
-    try {
-      const response = await httpClient.get<EntrainementResultat>('/entrainement/dernier-resultat')
-      return response.data
-    } catch {
-      return null
-    }
+  async getProgression(): Promise<EntrainementProgression> {
+    const response = await httpClient.get<EntrainementProgression>('/entrainement/progression')
+    return response.data
+  },
+
+  /** Entraînements finis, du plus récent au plus ancien. */
+  async getHistorique(): Promise<EntrainementProgression[]> {
+    const response = await httpClient.get<EntrainementProgression[]>('/entrainement/historique')
+    return response.data
   },
 }
 

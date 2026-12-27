@@ -21,6 +21,14 @@
     <!-- Formulaire -->
     <section>
       <form @submit.prevent="predire" class="space-y-5">
+        <VersionsModelesCard
+          :par-cible="versions.parCible.value"
+          :choix="versions.choix"
+          :en-chargement="versions.enChargement.value"
+          :echec="versions.echec.value"
+          @choisir="(cible, id) => (versions.choix[cible] = id)"
+          @recharger="versions.charger"
+        />
         <SimulationPresets @apply="appliquerPreset" />
         <SimulationTextCard v-model:form="form" v-model:texte="texteMessage" />
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -97,17 +105,16 @@
           :detail="resultat.vues"
           :caption="$t('simulation.result.estimate')"
           :value-label="formatClasseLabel('vues_classe', resultat.vues?.classePredite || '')"
-          :badge-label="
-            resultat.vues?.applicable
-              ? $t('simulation.result.applicable')
-              : $t('simulation.result.notApplicable')
-          "
-          badge-tone="ghost"
-          :show-result="!!resultat.vues?.applicable"
+          :badge-label="fiabiliteLabel(resultat.vues)"
+          :badge-tone="fiabiliteTone(resultat.vues)"
+          :show-result="!!resultat.vues?.applicable && resultat.vues.classePredite !== 'inconnue'"
           :format-class="(c) => libelleAvecRepere(resultat?.vues, c)"
         >
           <template #empty>
-            <AlertBanner type="info" :message="$t('simulation.result.viewsInfo')" />
+            <AlertBanner
+              type="info"
+              :message="resultat.vues?.avertissement || $t('simulation.result.viewsInfo')"
+            />
           </template>
         </PredictionCard>
       </template>
@@ -126,6 +133,7 @@ import SimulationPresets from '@/components/simulation/SimulationPresets.vue'
 import SimulationTextCard from '@/components/simulation/SimulationTextCard.vue'
 import SimulationMediaCard from '@/components/simulation/SimulationMediaCard.vue'
 import SimulationPlanningCard from '@/components/simulation/SimulationPlanningCard.vue'
+import VersionsModelesCard from '@/components/simulation/VersionsModelesCard.vue'
 import PredictionCard from '@/components/simulation/PredictionCard.vue'
 import { useSimulation } from '@/composables/useSimulation'
 import type { PredictionDetail } from '@/models/SimulationModel'
@@ -136,6 +144,7 @@ const router = useRouter()
 const { t, te } = useI18n()
 
 const {
+  versions,
   isLoading,
   resultat,
   erreur,
@@ -153,6 +162,7 @@ function libelleAvecRepere(detail: PredictionDetail | null | undefined, classe: 
 }
 
 function fiabiliteLabel(detail: PredictionDetail | null | undefined): string {
+  if (detail?.classePredite === 'inconnue') return t('simulation.result.unavailable')
   const f = detail?.fiabilite
   if (!f) return t('simulation.result.notEvaluated')
   return te(`simulation.reliability.${f}`) ? t(`simulation.reliability.${f}`) : f

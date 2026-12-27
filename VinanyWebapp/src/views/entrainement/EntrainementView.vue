@@ -17,7 +17,11 @@
       </template>
     </PageHeader>
 
-    <EntrainementRunningCard v-if="isLoading" />
+    <p v-if="pages.active" class="text-sm text-base-content/70">
+      {{ $t('entrainement.page', { page: pages.libelle(pages.active) }) }}
+    </p>
+
+    <EntrainementRunningCard v-if="isLoading" :progression="progression" />
 
     <AlertBanner v-if="erreur" type="error" :title="$t('entrainement.failed')" :message="erreur">
       <template #actions>
@@ -55,6 +59,13 @@
 
       <EntrainementNextSteps />
     </div>
+
+    <EntrainementHistoriqueCard
+      v-if="historique.length"
+      :entrainements="historique"
+      :affiche="affiche"
+      @voir="voir"
+    />
   </div>
 </template>
 
@@ -66,11 +77,19 @@ import GenesisIcon from '@/components/icons/GenesisIcon.vue'
 import EntrainementRunningCard from '@/components/entrainement/EntrainementRunningCard.vue'
 import EntrainementSummary from '@/components/entrainement/EntrainementSummary.vue'
 import EntrainementCibleCard from '@/components/entrainement/EntrainementCibleCard.vue'
+import EntrainementHistoriqueCard from '@/components/entrainement/EntrainementHistoriqueCard.vue'
 import EntrainementNextSteps from '@/components/entrainement/EntrainementNextSteps.vue'
 import { useEntrainement } from '@/composables/useEntrainement'
+import { usePagesStore } from '@/stores/usePagesStore'
+
+const pages = usePagesStore()
 
 const {
   isLoading,
+  progression,
+  historique,
+  affiche,
+  voir,
   resultat,
   erreur,
   expandedResumes,

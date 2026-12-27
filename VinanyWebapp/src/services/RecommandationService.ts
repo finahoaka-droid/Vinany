@@ -1,20 +1,16 @@
 import { creerClientHttp } from '@/services/http'
-import type { RecommandationRequest, RecommandationResultat } from '@/models/RecommandationModel'
+import type {
+  ObjectifCible,
+  RecommandationRequest,
+  RecommandationResultat,
+} from '@/models/RecommandationModel'
 
 const httpClient = creerClientHttp()
 
 export const RecommandationService = {
-  /** Récupère les classes disponibles par variable cible depuis les derniers modèles entraînés. */
-  async getClasses(): Promise<Record<string, string[]>> {
-    const res = await httpClient.get<Record<string, string[]>>('/recommandation/classes')
-    return res.data
-  },
-
-  /** Ce que contient chaque classe (ex. faible = « 0 à 16 réactions »), par cible, pour les derniers modèles. */
-  async getDescriptionsClasses(): Promise<Record<string, Record<string, string>>> {
-    const res = await httpClient.get<Record<string, Record<string, string>>>(
-      '/recommandation/classes/descriptions',
-    )
+  /** Classes de chaque cible, avec leur tranche et le modèle dont elles viennent. */
+  async getObjectifs(): Promise<Record<string, ObjectifCible>> {
+    const res = await httpClient.get<Record<string, ObjectifCible>>('/recommandation/objectifs')
     return res.data
   },
 

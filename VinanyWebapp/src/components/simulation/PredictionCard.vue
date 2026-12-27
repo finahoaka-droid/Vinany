@@ -40,6 +40,11 @@
           :value-label="`${proba}%`"
         />
       </div>
+
+      <AlertBanner v-if="avertissement" type="warning" :message="avertissement" />
+      <p v-if="detail.modele" class="text-xs text-base-content/70">
+        {{ $t('versions.utilisee', { id: detail.modele.id, resume: resume(detail.modele) }) }}
+      </p>
     </template>
 
     <slot v-else name="empty" />
@@ -48,9 +53,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import AlertBanner from '@/components/common/AlertBanner.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import ProgressBar from '@/components/common/ProgressBar.vue'
+import { useLibelleVersion } from '@/composables/useLibelleVersion'
 import { toneTextClass, type Tone } from '@/utils/tone'
 import type { PredictionDetail } from '@/models/SimulationModel'
 
@@ -70,6 +77,13 @@ const props = withDefaults(
     formatClass?: (classe: string) => string
   }>(),
   { showResult: true },
+)
+
+const { resume } = useLibelleVersion()
+
+/** Toujours affiché, même avec une probabilité élevée. */
+const avertissement = computed(() =>
+  (props.detail?.avertissement ?? '').replace(/^\[!\]\s*/, '').trim(),
 )
 
 /** Repère chiffré de la classe prédite (ex. « plus de 31 réactions »), s'il est fourni par le serveur. */

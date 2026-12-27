@@ -43,8 +43,10 @@
       <!-- Sélection des classes cibles -->
       <RecommandationCiblesCard
         :cibles="cibles"
-        :classes-disponibles="classesDisponibles"
-        :descriptions="descriptionsClasses"
+        :objectifs="objectifs"
+        :illisible="objectifsIllisibles"
+        @choisir="(cible, classe) => (cibles[cible] = classe)"
+        @recharger="chargerObjectifs"
       />
 
       <!-- Brouillon (uniquement en mode SUGGERER) -->
@@ -143,8 +145,9 @@ const {
   erreur,
   mode,
   cibles,
-  classesDisponibles,
-  descriptionsClasses,
+  objectifs,
+  objectifsIllisibles,
+  chargerObjectifs,
   brouillon,
   lancer,
 } = useRecommandation()
