@@ -63,6 +63,7 @@ Pour la saisie de la page et du token depuis l'interface, créer aussi la table
 
 ```sh
 psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-27_configuration_facebook.sql
+psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-28_texte_reel_sponsorisee.sql
 ```
 
 ## Lancement — Linux/macOS
@@ -154,12 +155,43 @@ Chaque collecte génère aussi un CSV horodaté dans `output/`
 (`trace_collecte_<since>_<until>_<horodatage>.csv`) qui contient les deux jeux
 de données, pour audit.
 
+## Niveau récent et bornes
+
+Le niveau d'une page change beaucoup d'un mois à l'autre. Les classes comparent donc chaque publication au niveau récent de la page, et non à tout l'historique.
+
+- **Niveau** : médiane des 30 dernières publications parues au moins 7 jours plus tôt (`NiveauPage`). Le même calcul sert à l'entraînement et à la prédiction. Neuf variables `niveau_...` le transmettent aussi aux modèles.
+- **Bornes** : tiers des écarts à ce niveau, convertis en valeurs entières (`BornesDynamiques`). Elles bougent à chaque collecte. Si une classe contient moins de 15 % des publications, Vinany passe à deux classes.
+- **Vues** : Meta a changé cette mesure fin 2024. Les vues d'avant 2025 restent en base, mais elles sont écartées des bornes et de l'entraînement.
+- **Test final** : les trois derniers mois (20 % des publications au plus) ne servent ni au choix du modèle, ni aux bornes, ni à l'entraînement (`PartageTemporel`). En dessous de 20 publications, il n'y a pas de test final. Ajuster les réglages d'après ce test lui ferait perdre sa valeur.
+- **Anciens modèles** : ils restent utilisables avec leurs tranches fixes. Relancer l'entraînement pour obtenir les nouvelles bornes.
+
+## Texte et diffusion
+
+La collecte enregistre aussi le texte, le format reel et les vues payantes de chaque publication. Les modèles en tirent trois groupes de variables.
+
+- **Mise en forme** (`StyleTexte`) : reel, absence de texte, nombre d'emojis, de retours à la ligne, de points d'exclamation et de chiffres, part de majuscules.
+- **Textes proches** (`TextesProches`) : résultat des dix publications passées au texte le plus ressemblant, par rapport au niveau de la page à leur date. La comparaison porte sur des groupes de 3 à 5 lettres. Seules comptent les publications parues au moins 7 jours plus tôt.
+- **Publicité** : une publication est sponsorisée si une partie de ses vues vient de la publicité. Dans un brouillon, l'utilisateur l'indique lui-même.
+
+Une information non collectée reste inconnue, jamais lue comme 0. Après la migration, relancer une collecte sur tout l'historique, puis l'entraînement. Les anciens modèles restent utilisables sans ces variables.
+
+## Verdict et confiance
+
+Un modèle doit d'abord battre la règle simple dans la validation dans le temps, avec une marge à 95 % et de façon constante. Le test final tranche ensuite :
+
+- `FIABLE` : l'écart avec la règle simple dépasse sa marge d'erreur sur le test final ;
+- `A_CONFIRMER` : l'écart reste dans la marge d'erreur, faute d'assez de publications récentes ;
+- `NON_FIABLE` : les règles ne sont pas remplies, ou le test final les contredit ;
+- `INSUFFISANT` : moins de 60 publications.
+
+Chaque prédiction reçoit aussi une confiance, élevée ou modérée. Elle est élevée quand sa probabilité atteint celle des 30 % de prédictions les plus nettes de la validation. Le taux de réussite observé à ce niveau est affiché. Si les prédictions nettes ne battaient pas la règle simple, aucune confiance n'est donnée.
+
 ## Règles de collecte et limites
 
-- **Remplacement** : chaque collecte réussie vide les deux tables avant de les réécrire, dans une seule transaction. Une collecte en échec ne laisse pas de données partielles.
-- **Vues** : `post_media_view` est conservée pour tous les types de posts. Elle vaut `NULL` seulement quand l'API ne la renvoie pas pour un post photo, lien, texte ou événement ; une vidéo ou un album sans vues est ignoré.
+- **Mise à jour** : une publication déjà connue (même `fb_post_id`) est mise à jour, les autres sont ajoutées. L'historique est conservé. Les classes sont ensuite recalculées sur toutes les publications.
+- **Vues** : `post_media_view` est conservée pour tous les types de posts. Elle vaut `NULL` quand l'API ne la renvoie pas, ce qui arrive pour des vidéos d'avant 2025. La publication est conservée pour les réactions et les commentaires.
 - **Indicateurs temporels** : « jours depuis le dernier post » et les nombres de posts sur 7 et 30 jours sont calculés sur la période collectée uniquement. Les premiers posts d'une période n'ont donc pas d'historique avant `since`, et le premier post n'a pas de valeur pour « jours depuis le dernier post ».
-- **Métriques indisponibles** : une mesure absente n'est jamais remplacée par 0. Un post dont les réactions ou les commentaires ne peuvent pas être lus est ignoré, avec un avertissement dans la réponse de la collecte. Les vues d'un post photo, lien, texte ou événement restent `NULL`. Une ligne dont une mesure est `NULL` reçoit la classe `non_applicable` pour cette cible : elle n'entre ni dans le calcul des seuils ni dans l'entraînement.
+- **Métriques indisponibles** : une mesure absente n'est jamais remplacée par 0. Un post dont les réactions ou les commentaires ne peuvent pas être lus est ignoré, avec un avertissement dans la réponse de la collecte. Des vues absentes restent `NULL`, quel que soit le type de post. Une ligne dont une mesure est `NULL` reçoit la classe `non_applicable` pour cette cible : elle n'entre ni dans le calcul des seuils ni dans l'entraînement.
 - **Fuseau horaire** : le jour et l'heure de publication sont calculés dans le fuseau `app.collecte.fuseau-horaire` (par défaut `Indian/Antananarivo`, UTC+3), pas en UTC. L'heure saisie à la simulation est donc une heure locale. `date_publication` reste en UTC.
 - **Temps de collecte** : chaque post déclenche plusieurs appels à l'API (insights, commentaires, vidéo). Une longue période prend du temps (environ une seconde par publication).
 - **Sécurité** : l'API REST n'est pas authentifiée et le CORS est ouvert. Elle est prévue pour un usage local.

@@ -266,11 +266,14 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 **Description :** Lance le pipeline complet d'entraînement des modèles de classification.
 
 **Opérations effectuées :**
-1. Lit le fichier `output/features_facebook_encoded.csv`
-2. Évalue les modèles candidats (J48, Random Forest) par validation croisée stratifiée (5 plis × 10 répétitions)
-3. Sélectionne le meilleur modèle pour chaque cible
-4. Entraîne sur toutes les données
-5. Stocke le modèle sérialisé en base PostgreSQL (`modeles_classification_facebook`)
+1. Régénère le fichier `output/features_facebook_encoded.csv` depuis la base
+2. Met de côté les publications des trois derniers mois (20 % au plus) pour le test final
+3. Compare les modèles candidats (un J48 et trois Random Forest) par validation dans le temps sur les autres
+4. Entraîne le meilleur modèle de chaque cible, toujours sans les derniers mois
+5. Mesure ce modèle une seule fois sur les derniers mois
+6. Stocke le modèle testé en base PostgreSQL (`modeles_classification_facebook`)
+
+Les classes `faible`, `moyen` et `eleve` sont relatives au niveau récent de la page. Voir [Niveau récent et bornes](README.md#niveau-récent-et-bornes).
 
 **Pas de corps de requête.**
 
@@ -315,8 +318,9 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 
 | Verdict | Signification |
 |---------|---------------|
-| `FIABLE` | Le modèle dépasse la baseline → stocké en base |
-| `NON_FIABLE` | Accuracy inférieure à la baseline → non stocké |
+| `FIABLE` | Le modèle dépasse la baseline avec une marge suffisante, et le test final le confirme |
+| `A_CONFIRMER` | Le modèle dépasse la baseline dans le passé, mais le test final est trop court pour conclure |
+| `NON_FIABLE` | La marge ou la constance manque, ou le test final contredit le modèle. Le modèle est stocké, avec un avertissement à la prédiction |
 | `INSUFFISANT` | Pas assez de données pour entraîner |
 | `ERREUR` | Erreur technique sur cette cible |
 
@@ -325,7 +329,7 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 - URL : `http://localhost:8080/entrainement/lancer`
 - Pas de body
 
-> ⚠️ L'opération peut prendre **plusieurs secondes** (validation croisée 5×10).
+> ⚠️ L'opération peut prendre **plusieurs secondes** (plusieurs évaluations par cible).
 
 ---
 
@@ -380,7 +384,7 @@ Ces endpoints permettent de simuler une publication Facebook et d'obtenir une pr
   "heurePublication": 18,
   "jourDepuisDernierPost": 2,
   "nbPosts7j": 4,
-  "nbPostsMois": 12
+  "nbPosts30j": 12
 }
 ```
 
@@ -403,45 +407,47 @@ Ces endpoints permettent de simuler une publication Facebook et d'obtenir une pr
 | `heurePublication` | int | Heure de publication (0–23) |
 | `jourDepuisDernierPost` | int | Jours depuis la dernière publication |
 | `nbPosts7j` | int | Nombre de posts sur les 7 derniers jours |
-| `nbPostsMois` | int | Nombre de posts sur les 30 derniers jours |
+| `nbPosts30j` | int | Nombre de posts sur les 30 derniers jours |
+| `message` | String | Texte de la publication. Facultatif : sans lui, sa mise en forme et sa ressemblance avec d'anciens textes restent inconnues |
+| `reel` | boolean | Vidéo publiée en reel |
+| `sponsorisee` | boolean | Publicité payante prévue |
 
 **Réponse 200 :**
 ```json
 {
-  "predictions": {
-    "reactions_classe": {
-      "classePredit": "7-18",
-      "probabilites": {
-        "0-6": 0.20,
-        "7-18": 0.65,
-        "19+": 0.15
-      },
-      "verdict": "FIABLE"
+  "message": "Simulation calculée avec succès pour une publication de type 'photo'.",
+  "erreur": null,
+  "avertissementNiveau": null,
+  "reactions": {
+    "cible": "reactions_classe",
+    "applicable": true,
+    "classePredite": "moyen",
+    "probabilite": 48.2,
+    "fiabilite": "FIABLE",
+    "avertissement": "",
+    "probabilitesParClasse": { "faible": 30.1, "moyen": 48.2, "eleve": 21.7 },
+    "reperes": {
+      "faible": "0 à 52 réactions",
+      "moyen": "53 à 168 réactions",
+      "eleve": "169 réactions ou plus"
     },
-    "commentaires_classe": {
-      "classePredit": "1+",
-      "probabilites": {
-        "0": 0.35,
-        "1+": 0.65
-      },
-      "verdict": "FIABLE"
-    },
-    "vues_classe": {
-      "classePredit": null,
-      "probabilites": null,
-      "verdict": "INSUFFISANT"
-    }
+    "confiance": "ELEVEE",
+    "tauxReussite": 58.3
   }
 }
 ```
+
+Les champs `commentaires` et `vues` ont la même forme. `confiance` vaut `ELEVEE` ou `MODEREE`, et `tauxReussite` donne la part des prédictions passées de même confiance qui étaient justes. Les deux valent `null` si le modèle ne permet pas de le dire.
 
 **Classes prédites par cible :**
 
 | Cible | Classes possibles |
 |-------|-------------------|
-| `reactions_classe` | `"0-6"`, `"7-18"`, `"19+"` |
-| `commentaires_classe` | `"0"`, `"1+"` |
-| `vues_classe` | Valeurs numériques (si vidéo/album avec modèle disponible) |
+| `reactions_classe` | `faible`, `moyen`, `eleve` |
+| `commentaires_classe` | `faible`, `moyen`, `eleve` |
+| `vues_classe` | `faible`, `moyen`, `eleve` |
+
+Si les données ne permettent pas trois groupes, une cible n'a que `faible` et `eleve`. Le champ `reperes` de chaque cible donne les bornes du moment. Le champ `avertissementNiveau` signale une collecte trop ancienne.
 
 **Exemple Postman :**
 - Méthode : `POST`
@@ -465,7 +471,7 @@ Ces endpoints permettent de simuler une publication Facebook et d'obtenir une pr
   "heurePublication": 12,
   "jourDepuisDernierPost": 1,
   "nbPosts7j": 3,
-  "nbPostsMois": 10
+  "nbPosts30j": 10
 }
 ```
 
