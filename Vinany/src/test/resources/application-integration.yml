@@ -1,0 +1,4 @@
+# Tests qui écrivent en base. Voir README : base dédiée, jamais la base de travail.
+spring:
+  datasource:
+    url: ${DB_TEST_URL}
