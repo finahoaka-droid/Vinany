@@ -24,13 +24,13 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.net.InetSocketAddress;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.*;
 
+import static org.example.vinany.controllers.MetaSimulee.JETONS_RECUS;
+import static org.example.vinany.controllers.MetaSimulee.REFUS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -44,14 +44,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         disabledReason = "DB_TEST_URL doit désigner une base dont le nom contient « test »")
 class PagesIntegrationTest {
 
-    /** Le jeton simulé contient l'identifiant de sa page : secret-page-suffixe. */
     private static final String PAGE = "990000000001";
     private static final String AUTRE_PAGE = "990000000002";
     private static final String JETON = "secret-" + PAGE + "-a";
     private static final String CLES = "neuve:" + cle(1) + ",ancienne:" + cle(2);
 
-    private static final Map<String, int[]> REFUS = new ConcurrentHashMap<>();
-    private static final Set<String> JETONS_RECUS = ConcurrentHashMap.newKeySet();
     private static HttpServer meta;
 
     @Autowired MockMvc mvc;
@@ -71,46 +68,12 @@ class PagesIntegrationTest {
 
     @DynamicPropertySource
     static void configurer(DynamicPropertyRegistry r) throws Exception {
-        meta = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        meta.setExecutor(Executors.newCachedThreadPool(t -> {
-            Thread fil = new Thread(t);
-            fil.setDaemon(true);
-            return fil;
-        }));
-        meta.createContext("/", echange -> {
-            String jeton = Arrays.stream(echange.getRequestURI().getRawQuery().split("&"))
-                    .filter(p -> p.startsWith("access_token=")).findFirst().orElseThrow().substring(13);
-            byte[] corps = repondre(echange.getRequestURI().getPath(),
-                    URLDecoder.decode(jeton, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
-            echange.sendResponseHeaders(200, corps.length);
-            echange.getResponseBody().write(corps);
-            echange.close();
-        });
-        meta.start();
+        meta = MetaSimulee.demarrer();
         String sorties = Files.createTempDirectory("vinany-it").toString();
         r.add("app.meta.graph-url", () -> "http://127.0.0.1:" + meta.getAddress().getPort());
         r.add("app.jetons.cle-active", () -> "neuve");
         r.add("app.jetons.cles", () -> CLES);
         r.add("app.collecte.csv-output-dir", () -> sorties);
-    }
-
-    private static String repondre(String chemin, String jeton) {
-        JETONS_RECUS.add(jeton);
-        int[] refus = REFUS.get(jeton);
-        if (refus != null) {
-            return "{\"error\":{\"message\":\"Refus de " + jeton + "\",\"code\":" + refus[0]
-                    + ",\"error_subcode\":" + refus[1] + "}}";
-        }
-        String page = jeton.split("-")[1];
-        if (chemin.equals("/v27.0/me")) return "{\"id\":\"" + page + "\",\"name\":\"Page " + page + "\"}";
-        if (chemin.endsWith("/posts")) {
-            return "{\"data\":[{\"id\":\"" + page + "_1\",\"created_time\":\"2026-01-05T08:00:00+0000\",\"message\":\"Bonjour\"}]}";
-        }
-        if (chemin.endsWith("/insights")) {
-            return "{\"data\":[{\"name\":\"post_media_view\",\"values\":[{\"value\":10}]},"
-                    + "{\"name\":\"post_reactions_by_type_total\",\"values\":[{\"value\":{\"like\":3}}]}]}";
-        }
-        return "{\"summary\":{\"total_count\":2}}";
     }
 
     @AfterAll
@@ -131,8 +94,7 @@ class PagesIntegrationTest {
 
     @AfterEach
     void nettoyer() {
-        REFUS.clear();
-        JETONS_RECUS.clear();
+        MetaSimulee.oublier();
         String pages = "(SELECT r.id FROM rattachement_page r JOIN utilisateur u ON u.id = r.utilisateur_id "
                 + "WHERE u.identifiant LIKE 'it-%')";
         for (String table : List.of("donnees_facebook_encoded", "donnees_facebook_brutes", "acces_facebook", "execution")) {
@@ -267,12 +229,6 @@ class PagesIntegrationTest {
                 .andExpect(jsonPath("$.errors.code").value("JETON_REQUIS"));
         assertThat(ajouterEtLireId(alice, PAGE, JETON)).isEqualTo(id);
 
-        marquerReprise(id);
-        alice.ecrire(HttpMethod.DELETE, "/pages/" + id, null).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errors.code").value("PAGE_AVEC_DONNEES"));
-        alice.ecrire(HttpMethod.DELETE, "/auth/moi", Map.of("motDePasse", Navigateur.MDP)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errors.code").value("COMPTE_AVEC_DONNEES"));
-        sql.update("DELETE FROM execution WHERE rattachement_id = ?::uuid", id);
         alice.ecrire(HttpMethod.DELETE, "/pages/" + id, null).andExpect(status().isNoContent());
         alice.lire("/pages").andExpect(jsonPath("$.length()").value(0));
 
@@ -298,32 +254,27 @@ class PagesIntegrationTest {
     }
 
     @Test
-    void ouvreLesDonneesALaSeulePageReprise() throws Exception {
+    void ouvreLesDonneesDeLaPageDesignee() throws Exception {
         String donnees = "/collecte/progression";
         alice.lire(donnees).andExpect(status().isForbidden()).andExpect(jsonPath("$.errors.code").value("DONNEES_INDISPONIBLES"));
-        String reprise = ajouterEtLireId(alice, PAGE, JETON);
-        alice.lire(donnees).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.errors.code").value("DONNEES_PAGE_INDISPONIBLES"));
-        marquerReprise(reprise);
+        String premiere = ajouterEtLireId(alice, PAGE, JETON);
         alice.lire(donnees).andExpect(status().isOk());
-
         String seconde = ajouterEtLireId(alice, AUTRE_PAGE, "secret-" + AUTRE_PAGE + "-a");
         alice.lire(donnees).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.errors.code").value("PAGE_REQUISE"));
         alice.page = seconde;
         for (String url : new String[]{donnees, "/donneesfacebookbrutes", "/modelesclassificationfacebooks", "/entrainement/dernier-resultat"}) {
-            alice.lire(url).andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.errors.code").value("DONNEES_PAGE_INDISPONIBLES"));
+            // Une liste vide répond 404 : seul l'accès compte ici.
+            assertThat(alice.lire(url).andReturn().getResponse().getContentAsString()).as(url)
+                    .doesNotContain("PAGE_", "INDISPONIBLES");
         }
         alice.lire("/configuration/facebook").andExpect(status().isOk()).andExpect(jsonPath("$.pageId").value(AUTRE_PAGE))
                 .andExpect(jsonPath("$.tokenApercu").isEmpty());
-        alice.lire("/pages/" + reprise).andExpect(status().isConflict()).andExpect(jsonPath("$.errors.code").value("PAGE_INCOHERENTE"));
-        alice.page = reprise;
-        alice.lire(donnees).andExpect(status().isOk());
+        alice.lire("/pages/" + premiere).andExpect(status().isConflict()).andExpect(jsonPath("$.errors.code").value("PAGE_INCOHERENTE"));
         alice.ecrire(HttpMethod.PUT, "/configuration/facebook", null).andExpect(status().isGone());
 
         // Bruno a sa propre page : il ne peut pas désigner celle d'Alice.
         ajouterEtLireId(bruno, PAGE, "secret-" + PAGE + "-b");
-        for (String page : new String[]{reprise, UUID.randomUUID().toString(), "n'importe quoi"}) {
+        for (String page : new String[]{premiere, UUID.randomUUID().toString(), "n'importe quoi"}) {
             bruno.page = page;
             bruno.lire(donnees).andExpect(status().isNotFound()).andExpect(jsonPath("$.errors.code").value("PAGE_INTROUVABLE"));
             bruno.ecrire(HttpMethod.POST, "/collecte/lancer", Map.of("since", "2026-01-01", "until", "2026-01-31"))

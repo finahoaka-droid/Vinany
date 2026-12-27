@@ -70,7 +70,7 @@ class ComptesIntegrationTest {
         sql.update("DELETE FROM utilisateur WHERE identifiant LIKE 'it-%'");
     }
 
-    /** Page reprise, comme après 03_reprise_controlee.sql. */
+    /** Page reprise de l'ancienne version, comme après 03_reprise_controlee.sql. */
     private void rattacherUnePage(String identifiant) {
         sql.update("INSERT INTO rattachement_page (utilisateur_id, fb_page_id, type_code) "
                 + "SELECT id, '1', 'NON_ENREGISTREE' FROM utilisateur WHERE identifiant = ?", identifiant);
@@ -94,7 +94,7 @@ class ComptesIntegrationTest {
             "GET,/donneesfacebookbrutes", "GET,/donneesfacebookencodeds", "GET,/modelesclassificationfacebooks",
             "GET,/modelesclassificationfacebooks/1", "GET,/api/config/columns/donneesFacebookBrute/list",
             "GET,/adresse-inconnue",
-            "POST,/collecte/lancer", "POST,/collecte/lancer-async", "POST,/collecte/reinitialiser",
+            "POST,/collecte/lancer", "POST,/collecte/lancer-async", "POST,/collecte/rapide", "POST,/collecte/reinitialiser",
             "PUT,/configuration/facebook", "GET,/pages", "POST,/pages",
             "GET,/pages/00000000-0000-0000-0000-000000000000", "DELETE,/pages/00000000-0000-0000-0000-000000000000",
             "PUT,/pages/00000000-0000-0000-0000-000000000000/acces", "POST,/entrainement/lancer", "POST,/simulation/predire",
@@ -292,14 +292,12 @@ class ComptesIntegrationTest {
     }
 
     @Test
-    void supprimeUnCompteSansPage() throws Exception {
+    void supprimeUnCompteEtSesPages() throws Exception {
         Navigateur a = new Navigateur(mvc, json);
         a.inscrire(alice);
         a.ecrire(HttpMethod.PUT, COLONNES, new String[]{"id"});
         a.ecrire(HttpMethod.DELETE, "/auth/moi", Map.of("motDePasse", "faux")).andExpect(status().isUnprocessableEntity());
         rattacherUnePage(alice);
-        a.ecrire(HttpMethod.DELETE, "/auth/moi", Map.of("motDePasse", MDP)).andExpect(status().isConflict());
-        effacerLesPages();
         a.ecrire(HttpMethod.DELETE, "/auth/moi", Map.of("motDePasse", MDP)).andExpect(status().isNoContent());
         a.lire("/auth/moi").andExpect(status().isUnauthorized());
         assertThat(sql.queryForObject("SELECT count(*) FROM utilisateur WHERE identifiant = ?", Integer.class, alice)).isZero();
