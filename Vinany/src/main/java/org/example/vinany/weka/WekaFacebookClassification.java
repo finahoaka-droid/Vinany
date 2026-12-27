@@ -17,8 +17,8 @@ import java.util.logging.*;
 public class WekaFacebookClassification {
 
     /**
-     * Évalue (validation croisée répétée contre la classe majoritaire), entraîne sur toutes les
-     * données le meilleur candidat et le conserve en base avec son entête et son rapport.
+     * Choisit le meilleur candidat par validation dans le temps, l'entraîne sans les derniers mois,
+     * réservés au test final, et le conserve en base avec son entête et son rapport.
      */
     static final String DB_URL = configOrDefault(
             "PREDICTION_DB_URL", "jdbc:postgresql://localhost:5433/vinany");
@@ -32,7 +32,8 @@ public class WekaFacebookClassification {
 
     static final List<String> COLONNES_RESULTATS = List.of(
             "vues", "reactions", "commentaires",
-            "vues_classe", "reactions_classe", "commentaires_classe"
+            "vues_classe", "reactions_classe", "commentaires_classe",
+            ModelQuality.ATTR_RESERVE
     );
 
     static String configOrDefault(String name, String defaultValue) {
@@ -43,42 +44,43 @@ public class WekaFacebookClassification {
     public static void main(String[] args) throws Exception {
         Logger.getLogger("").setLevel(Level.SEVERE);
 
-        CSVLoader loader = new CSVLoader();
-        loader.setNominalAttributes(indicesColonnesClasse(FICHIER));
-        loader.setSource(new File(FICHIER));
-        Instances data = loader.getDataSet();
+        Instances data = charger(FICHIER);
 
         Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
 
         for (String cible : CIBLES) {
             Instances prepare = ModelQuality.preparer(data, cible);
             ModelQuality.Rapport rapport = ModelQuality.evaluer(prepare, cible);
-            Classifier modele = rapport.modele.equals("aucun") ? null
-                    : ModelQuality.entrainer(prepare, cible, rapport.modele);
-            if (modele == null) {
+            if (rapport.modele.equals("aucun")) {
                 System.out.println("\n" + rapport.resume() + " : modèle non entraîné.");
                 continue;
             }
-            entrainerEtStocker("facebook_" + cible, cible, modele,
-                    ModelQuality.retirerNum(prepare, cible), rapport, conn);
+            ModelQuality.Lot lot = ModelQuality.entrainer(prepare, cible, rapport);
+            entrainerEtStocker("facebook_" + cible, cible, lot.modele, lot.entete, rapport, conn);
         }
 
         conn.close();
         System.out.println("\nModèles stockés.");
     }
 
-    static String indicesColonnesClasse(String fichier) throws IOException {
+    /**
+     * Lit le CSV d'entraînement. Les types sont imposés : sans cela, Weka prend une colonne entièrement
+     * vide (une page sans vues, par exemple) pour du texte et refuse ensuite d'apprendre.
+     */
+    public static Instances charger(String fichier) throws IOException {
+        List<String> classes = new ArrayList<>();
+        List<String> nombres = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new FileReader(fichier, StandardCharsets.UTF_8))) {
             String[] colonnes = reader.readLine().split(",");
-            StringBuilder indices = new StringBuilder();
             for (int i = 0; i < colonnes.length; i++) {
-                if (colonnes[i].trim().endsWith("_classe")) {
-                    if (indices.length() > 0) indices.append(",");
-                    indices.append(i + 1);
-                }
+                (colonnes[i].trim().endsWith("_classe") ? classes : nombres).add(String.valueOf(i + 1));
             }
-            return indices.toString();
         }
+        CSVLoader loader = new CSVLoader();
+        loader.setNominalAttributes(String.join(",", classes));
+        loader.setNumericAttributes(String.join(",", nombres));
+        loader.setSource(new File(fichier));
+        return loader.getDataSet();
     }
 
     static Instances retirerNonApplicable(Instances data, String cible) throws Exception {
