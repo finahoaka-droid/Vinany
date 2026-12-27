@@ -6,7 +6,7 @@
       icon="fas fa-cloud-arrow-down"
     />
 
-    <AlertBanner v-if="erreur" type="error" :title="$t('collecte.errorTitle')" :message="erreur">
+    <!-- <AlertBanner v-if="erreur" type="error" :title="$t('collecte.errorTitle')" :message="erreur">
       <template #actions>
         <GenesisButton
           class="btn-sm btn-outline"
@@ -26,7 +26,12 @@
       v-else-if="connexionInfo"
       type="success"
       :message="`${$t('collecte.connexionOk')}${connexionInfo.name ? ' : ' + connexionInfo.name : ''}`"
-    />
+    /> -->
+
+    <!-- Page Facebook et token : saisis ici, plus besoin de toucher au code -->
+    <section>
+      <CollecteConfigForm :disabled="isEnCours" @saved="testerConnexion" />
+    </section>
 
     <!-- Une seule colonne : formulaire, puis progression et résultat en dessous -->
     <section>
@@ -59,6 +64,7 @@
 import PageHeader from '@/components/common/PageHeader.vue'
 import AlertBanner from '@/components/common/AlertBanner.vue'
 import GenesisButton from '@/components/button/GenesisButton.vue'
+import CollecteConfigForm from '@/components/collecte/CollecteConfigForm.vue'
 import CollectePeriodForm from '@/components/collecte/CollectePeriodForm.vue'
 import CollecteProgressCard from '@/components/collecte/CollecteProgressCard.vue'
 import CollecteResultCard from '@/components/collecte/CollecteResultCard.vue'

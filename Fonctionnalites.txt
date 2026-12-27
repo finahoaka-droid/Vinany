@@ -6,16 +6,22 @@
     - Lien direct vers la page pour la recommandation
 
 - Collecte :
-    - Message pour la vérification de l'API Graph
+    - Formulaire :
+        - Identifiant de la page
+        - Token de l page
+        - Bouton pour vérifiation et enregistrement
+        - Message qui mentionne le nom de la page connecté et date de mise a jour
+        - Message si aucune page n'est connecté
     - Formulaire :
         - Date début de la collecte
         - Date de fin
-    - Bouton pour commencer la collecte
+        - Bouton pour commencer la collecte
     - Progression de la collecte avec les étapes et status affichés
     - Les résultats apres la collecte :
         - Le nombre de publications collecté
         - Le chemin qui mene vers les csv
         - Lien vers la liste des données colléctées (brute, encodé)
+        - Lorsque l'on commence la collecte alors qu'il n'y a encore aucune page connectée alors il y a un message d'erreur
 
 - Entrainement :
     - Bouton pour lancer l'entrainement des modeles

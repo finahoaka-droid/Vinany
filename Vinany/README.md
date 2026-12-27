@@ -20,9 +20,33 @@ variables d'environnement, listées dans `.env.example` :
 | `DB_URL` | URL JDBC | `jdbc:postgresql://localhost:5433/facebook` |
 | `DB_USERNAME` | Utilisateur PostgreSQL | `postgres` |
 | `DB_PASSWORD` | Mot de passe PostgreSQL | aucun (obligatoire) |
-| `FACEBOOK_ACCESS_TOKEN` | Token Graph API | aucun (obligatoire) |
+| `FACEBOOK_ACCESS_TOKEN` | Token Graph API (facultatif, voir ci-dessous) | vide |
+| `FACEBOOK_PAGE_ID` | Identifiant de la page (facultatif, voir ci-dessous) | vide |
 
-L'identifiant de la page est la constante `PAGE_ID` de `FacebookGraphApiService`.
+### Page Facebook et token
+
+L'identifiant de la page et son token se saisissent dans l'interface, en haut de
+la page **Collecte** (bloc « Page Facebook et token »). Vinany vérifie le token
+auprès de Meta avant de l'enregistrer : il doit s'agir du **token de la Page**
+dont on donne l'identifiant, pas du token utilisateur. La configuration est
+stockée dans la table `configuration_facebook` ; l'API ne renvoie jamais le
+token en entier, seulement un aperçu masqué.
+
+Pour changer de page ou renouveler un token expiré, il suffit de saisir les
+nouvelles valeurs dans ce même bloc : aucun fichier ni aucune ligne de code à
+modifier.
+
+Tant que rien n'a été saisi dans l'interface, Vinany utilise les variables
+`FACEBOOK_ACCESS_TOKEN` et `FACEBOOK_PAGE_ID` si elles sont définies.
+
+Dans `application.yml`, ces deux propriétés doivent avoir une valeur par défaut
+vide pour que l'application démarre sans elles :
+
+```yaml
+facebook:
+  access-token: ${FACEBOOK_ACCESS_TOKEN:}
+  page-id: ${FACEBOOK_PAGE_ID:}
+```
 
 ## Installation de la base
 
@@ -34,11 +58,17 @@ psql -h localhost -p 5433 -U postgres -d facebook -f sql/schema.sql
 Le schéma n'est pas généré par Hibernate (`ddl-auto: none`) : `sql/schema.sql`
 crée les tables `donnees_facebook_brutes` et `donnees_facebook_encoded`.
 
+Pour la saisie de la page et du token depuis l'interface, créer aussi la table
+`configuration_facebook` :
+
+```sh
+psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-27_configuration_facebook.sql
+```
+
 ## Lancement — Linux/macOS
 
 ```sh
 export DB_PASSWORD='...'
-export FACEBOOK_ACCESS_TOKEN='...'
 ./mvnw spring-boot:run
 ```
 
@@ -46,7 +76,6 @@ export FACEBOOK_ACCESS_TOKEN='...'
 
 ```powershell
 $env:DB_PASSWORD = "..."
-$env:FACEBOOK_ACCESS_TOKEN = "..."
 .\mvnw.cmd spring-boot:run
 ```
 

@@ -4,6 +4,8 @@ import type {
   CollecteResultat,
   CollecteProgression,
   FacebookConnexionInfo,
+  ConfigurationFacebookInfo,
+  ConfigurationFacebookRequest,
 } from '@/models/CollecteModel'
 
 const httpClient = axios.create({
@@ -19,6 +21,28 @@ export const CollecteService = {
    */
   async testConnexion(): Promise<FacebookConnexionInfo> {
     const response = await httpClient.get<FacebookConnexionInfo>('/collecte/test-connexion')
+    return response.data
+  },
+
+  /**
+   * Lit la page Facebook configurée (le token n'est renvoyé que masqué).
+   */
+  async getConfiguration(): Promise<ConfigurationFacebookInfo> {
+    const response = await httpClient.get<ConfigurationFacebookInfo>('/configuration/facebook')
+    return response.data
+  },
+
+  /**
+   * Enregistre l'identifiant et le token de la Page. Le backend vérifie
+   * le token auprès de Meta avant de l'enregistrer.
+   */
+  async enregistrerConfiguration(
+    payload: ConfigurationFacebookRequest,
+  ): Promise<ConfigurationFacebookInfo> {
+    const response = await httpClient.put<ConfigurationFacebookInfo>(
+      '/configuration/facebook',
+      payload,
+    )
     return response.data
   },
 

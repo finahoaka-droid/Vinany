@@ -1,6 +1,5 @@
 package org.example.vinany.services;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -20,16 +19,19 @@ import java.util.Map;
 public class FacebookGraphApiService {
 
     private static final String GRAPH_URL = "https://graph.facebook.com/v21.0";
-    private static final String PAGE_ID   = "464664200069364";
 
-    private final String accessToken;
+    private static final String MESSAGE_NON_CONFIGURE =
+            "Aucune page Facebook configurée : renseignez l'identifiant et le token de la Page dans la page Collecte.";
+
+    /** Identifiant de la Page et token : saisis dans l'interface (ou, à défaut, variables d'environnement). */
+    private final FacebookConfigService config;
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
-    public FacebookGraphApiService(@Value("${facebook.access-token}") String accessToken) {
-        this.accessToken = accessToken;
+    public FacebookGraphApiService(FacebookConfigService config) {
+        this.config = config;
     }
 
     static class Json {
@@ -205,7 +207,7 @@ public class FacebookGraphApiService {
         for (int k = 0; k < keyValuePairs.length; k += 2) {
             map.put(keyValuePairs[k], keyValuePairs[k + 1]);
         }
-        map.put("access_token", accessToken);
+        map.put("access_token", config.getAccessToken());
         return map;
     }
 
@@ -223,6 +225,7 @@ public class FacebookGraphApiService {
     }
 
     public PostsResult getPosts(String since, String until) {
+        if (!config.estConfiguree()) return PostsResult.err(MESSAGE_NON_CONFIGURE);
         List<Map<String, Object>> posts = new ArrayList<>();
 
         Map<String, String> params = withToken(
@@ -235,7 +238,7 @@ public class FacebookGraphApiService {
                 "limit", "50"
         );
 
-        String nextUrl = buildUrl(GRAPH_URL + "/" + PAGE_ID + "/posts", params);
+        String nextUrl = buildUrl(GRAPH_URL + "/" + config.getPageId() + "/posts", params);
 
         while (nextUrl != null) {
             Map<String, Object> resp = fetchJson(nextUrl);
@@ -252,8 +255,43 @@ public class FacebookGraphApiService {
     }
 
     public Map<String, Object> testConnexion() {
+        if (!config.estConfiguree()) {
+            Map<String, Object> err = new LinkedHashMap<>();
+            err.put("error", Map.of("message", MESSAGE_NON_CONFIGURE));
+            return err;
+        }
         Map<String, String> params = withToken("fields", "id,name");
         return fetchJson(buildUrl(GRAPH_URL + "/me", params));
+    }
+
+    /** Résultat de la vérification d'un token avant de l'enregistrer. */
+    public record VerificationToken(boolean valide, String nomPage, String message) {}
+
+    /**
+     * Vérifie, avant enregistrement, que le token est bien le token de la Page indiquée.
+     * Avec un token de Page, /me renvoie la Page elle-même : son id doit être pageId.
+     * Avec un token utilisateur, /me renvoie la personne : l'id ne correspond pas.
+     */
+    public VerificationToken verifierTokenDePage(String pageId, String token) {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("fields", "id,name");
+        params.put("access_token", token);
+        Map<String, Object> resp = fetchJson(buildUrl(GRAPH_URL + "/me", params));
+
+        if (resp.containsKey("error")) {
+            String detail = text(obj(resp.get("error")).get("message"), "erreur inconnue");
+            return new VerificationToken(false, null,
+                    "Meta refuse ce token (" + detail + "). Vérifiez qu'il est complet et qu'il n'a pas expiré.");
+        }
+        String id  = text(resp.get("id"), "");
+        String nom = text(resp.get("name"), null);
+        if (!pageId.equals(id)) {
+            return new VerificationToken(false, null,
+                    "Ce token n'est pas celui de la Page " + pageId + " : il appartient à « "
+                    + (nom == null ? id : nom) + " ». Copiez l'access_token du même groupe que l'id de la Page "
+                    + "(étape 7 du tutoriel), pas le token utilisateur.");
+        }
+        return new VerificationToken(true, nom, null);
     }
 
     public Map<String, Object> getVideoInfo(String videoId) {

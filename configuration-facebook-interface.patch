@@ -1,0 +1,772 @@
+diff --git a/Vinany/README.md b/Vinany/README.md
+index 258b5f2..504aa41 100644
+--- a/Vinany/README.md
++++ b/Vinany/README.md
+@@ -20,9 +20,33 @@ variables d'environnement, listées dans `.env.example` :
+ | `DB_URL` | URL JDBC | `jdbc:postgresql://localhost:5433/facebook` |
+ | `DB_USERNAME` | Utilisateur PostgreSQL | `postgres` |
+ | `DB_PASSWORD` | Mot de passe PostgreSQL | aucun (obligatoire) |
+-| `FACEBOOK_ACCESS_TOKEN` | Token Graph API | aucun (obligatoire) |
++| `FACEBOOK_ACCESS_TOKEN` | Token Graph API (facultatif, voir ci-dessous) | vide |
++| `FACEBOOK_PAGE_ID` | Identifiant de la page (facultatif, voir ci-dessous) | vide |
+ 
+-L'identifiant de la page est la constante `PAGE_ID` de `FacebookGraphApiService`.
++### Page Facebook et token
++
++L'identifiant de la page et son token se saisissent dans l'interface, en haut de
++la page **Collecte** (bloc « Page Facebook et token »). Vinany vérifie le token
++auprès de Meta avant de l'enregistrer : il doit s'agir du **token de la Page**
++dont on donne l'identifiant, pas du token utilisateur. La configuration est
++stockée dans la table `configuration_facebook` ; l'API ne renvoie jamais le
++token en entier, seulement un aperçu masqué.
++
++Pour changer de page ou renouveler un token expiré, il suffit de saisir les
++nouvelles valeurs dans ce même bloc : aucun fichier ni aucune ligne de code à
++modifier.
++
++Tant que rien n'a été saisi dans l'interface, Vinany utilise les variables
++`FACEBOOK_ACCESS_TOKEN` et `FACEBOOK_PAGE_ID` si elles sont définies.
++
++Dans `application.yml`, ces deux propriétés doivent avoir une valeur par défaut
++vide pour que l'application démarre sans elles :
++
++```yaml
++facebook:
++  access-token: ${FACEBOOK_ACCESS_TOKEN:}
++  page-id: ${FACEBOOK_PAGE_ID:}
++```
+ 
+ ## Installation de la base
+ 
+@@ -34,11 +58,17 @@ psql -h localhost -p 5433 -U postgres -d facebook -f sql/schema.sql
+ Le schéma n'est pas généré par Hibernate (`ddl-auto: none`) : `sql/schema.sql`
+ crée les tables `donnees_facebook_brutes` et `donnees_facebook_encoded`.
+ 
++Pour la saisie de la page et du token depuis l'interface, créer aussi la table
++`configuration_facebook` :
++
++```sh
++psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-27_configuration_facebook.sql
++```
++
+ ## Lancement — Linux/macOS
+ 
+ ```sh
+ export DB_PASSWORD='...'
+-export FACEBOOK_ACCESS_TOKEN='...'
+ ./mvnw spring-boot:run
+ ```
+ 
+@@ -46,7 +76,6 @@ export FACEBOOK_ACCESS_TOKEN='...'
+ 
+ ```powershell
+ $env:DB_PASSWORD = "..."
+-$env:FACEBOOK_ACCESS_TOKEN = "..."
+ .\mvnw.cmd spring-boot:run
+ ```
+ 
+diff --git a/Vinany/sql/migration_2026-12-27_configuration_facebook.sql b/Vinany/sql/migration_2026-12-27_configuration_facebook.sql
+new file mode 100644
+index 0000000..57d6699
+--- /dev/null
++++ b/Vinany/sql/migration_2026-12-27_configuration_facebook.sql
+@@ -0,0 +1,13 @@
++-- Migration : configuration de la page Facebook et du token depuis l'interface.
++-- À exécuter une fois : psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-27_configuration_facebook.sql
++--
++-- La table ne contient qu'une seule ligne (id = 1) : la page analysée et son token.
++-- Le token n'est jamais renvoyé en entier par l'API, seulement un aperçu masqué.
++
++CREATE TABLE IF NOT EXISTS configuration_facebook (
++    id                INTEGER      PRIMARY KEY DEFAULT 1 CHECK (id = 1),
++    page_id           VARCHAR(64)  NOT NULL,
++    nom_page          VARCHAR(255),
++    access_token      TEXT         NOT NULL,
++    date_modification TIMESTAMP    NOT NULL DEFAULT now()
++);
+diff --git a/Vinany/src/main/java/org/example/vinany/controllers/ConfigurationFacebookController.java b/Vinany/src/main/java/org/example/vinany/controllers/ConfigurationFacebookController.java
+new file mode 100644
+index 0000000..d19ff48
+--- /dev/null
++++ b/Vinany/src/main/java/org/example/vinany/controllers/ConfigurationFacebookController.java
+@@ -0,0 +1,52 @@
++package org.example.vinany.controllers;
++
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import jakarta.validation.Valid;
++import org.example.vinany.dto.ConfigurationFacebookInfo;
++import org.example.vinany.dto.ConfigurationFacebookRequest;
++import org.example.vinany.services.FacebookConfigService;
++import org.example.vinany.services.FacebookGraphApiService;
++import org.springframework.http.ResponseEntity;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.Map;
++
++/**
++ * Configuration de la page Facebook depuis l'interface.
++ *
++ * GET /configuration/facebook → page configurée et aperçu masqué du token
++ * PUT /configuration/facebook → vérifie le token auprès de Meta, puis l'enregistre
++ */
++@RestController
++@RequestMapping("/configuration/facebook")
++@Tag(name = "Configuration Facebook", description = "Identifiant de la Page et token de Page saisis depuis l'interface")
++public class ConfigurationFacebookController {
++
++    private final FacebookConfigService   configService;
++    private final FacebookGraphApiService graphApi;
++
++    public ConfigurationFacebookController(FacebookConfigService configService,
++                                           FacebookGraphApiService graphApi) {
++        this.configService = configService;
++        this.graphApi      = graphApi;
++    }
++
++    @Operation(summary = "Lire la configuration (le token n'est jamais renvoyé en entier)")
++    @GetMapping
++    public ResponseEntity<ConfigurationFacebookInfo> lire() {
++        return ResponseEntity.ok(configService.getInfo());
++    }
++
++    @Operation(summary = "Vérifier puis enregistrer l'identifiant et le token de la Page")
++    @PutMapping
++    public ResponseEntity<?> enregistrer(@Valid @RequestBody ConfigurationFacebookRequest request) {
++        FacebookGraphApiService.VerificationToken verif =
++                graphApi.verifierTokenDePage(request.getPageId(), request.getAccessToken());
++        if (!verif.valide()) {
++            return ResponseEntity.badRequest().body(Map.of("message", verif.message()));
++        }
++        return ResponseEntity.ok(
++                configService.enregistrer(request.getPageId(), request.getAccessToken(), verif.nomPage()));
++    }
++}
+diff --git a/Vinany/src/main/java/org/example/vinany/dto/ConfigurationFacebookInfo.java b/Vinany/src/main/java/org/example/vinany/dto/ConfigurationFacebookInfo.java
+new file mode 100644
+index 0000000..141cfa1
+--- /dev/null
++++ b/Vinany/src/main/java/org/example/vinany/dto/ConfigurationFacebookInfo.java
+@@ -0,0 +1,17 @@
++package org.example.vinany.dto;
++
++import java.time.LocalDateTime;
++
++/**
++ * Ce que l'interface peut afficher de la configuration : jamais le token entier.
++ *
++ * source : "INTERFACE" (saisi dans Vinany), "ENVIRONNEMENT" (variables FACEBOOK_*) ou "AUCUNE".
++ */
++public record ConfigurationFacebookInfo(
++        boolean configuree,
++        String source,
++        String pageId,
++        String nomPage,
++        String tokenApercu,
++        LocalDateTime dateModification
++) {}
+diff --git a/Vinany/src/main/java/org/example/vinany/dto/ConfigurationFacebookRequest.java b/Vinany/src/main/java/org/example/vinany/dto/ConfigurationFacebookRequest.java
+new file mode 100644
+index 0000000..f91c2aa
+--- /dev/null
++++ b/Vinany/src/main/java/org/example/vinany/dto/ConfigurationFacebookRequest.java
+@@ -0,0 +1,23 @@
++package org.example.vinany.dto;
++
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.Pattern;
++
++/**
++ * Identifiant et token de la Page, saisis dans la page Collecte.
++ */
++public class ConfigurationFacebookRequest {
++
++    @NotBlank(message = "L'identifiant de la Page est obligatoire")
++    @Pattern(regexp = "\\d{5,30}", message = "L'identifiant de la Page ne contient que des chiffres")
++    private String pageId;
++
++    @NotBlank(message = "Le token de la Page est obligatoire")
++    private String accessToken;
++
++    public String getPageId() { return pageId; }
++    public void setPageId(String pageId) { this.pageId = pageId == null ? null : pageId.trim(); }
++
++    public String getAccessToken() { return accessToken; }
++    public void setAccessToken(String accessToken) { this.accessToken = accessToken == null ? null : accessToken.trim(); }
++}
+diff --git a/Vinany/src/main/java/org/example/vinany/models/ConfigurationFacebook.java b/Vinany/src/main/java/org/example/vinany/models/ConfigurationFacebook.java
+new file mode 100644
+index 0000000..fa3e41d
+--- /dev/null
++++ b/Vinany/src/main/java/org/example/vinany/models/ConfigurationFacebook.java
+@@ -0,0 +1,34 @@
++package org.example.vinany.models;
++
++import jakarta.persistence.*;
++import lombok.Getter;
++import lombok.Setter;
++
++/**
++ * Page Facebook analysée et token de Page, saisis depuis l'interface.
++ * Une seule ligne (id = 1) : Vinany analyse une page à la fois.
++ */
++@Setter
++@Getter
++@Entity
++@Table(name = "configuration_facebook")
++public class ConfigurationFacebook {
++
++	public static final int ID_UNIQUE = 1;
++
++	@Id
++	@Column(name = "id", nullable = false)
++	private Integer id = ID_UNIQUE;
++
++	@Column(name = "page_id", nullable = false, length = 64)
++	private String pageId;
++
++	@Column(name = "nom_page", length = 255)
++	private String nomPage;
++
++	@Column(name = "access_token", nullable = false, columnDefinition = "TEXT")
++	private String accessToken;
++
++	@Column(name = "date_modification", nullable = false)
++	private java.time.LocalDateTime dateModification;
++}
+diff --git a/Vinany/src/main/java/org/example/vinany/repositories/ConfigurationFacebookRepository.java b/Vinany/src/main/java/org/example/vinany/repositories/ConfigurationFacebookRepository.java
+new file mode 100644
+index 0000000..8429956
+--- /dev/null
++++ b/Vinany/src/main/java/org/example/vinany/repositories/ConfigurationFacebookRepository.java
+@@ -0,0 +1,7 @@
++package org.example.vinany.repositories;
++
++import org.example.vinany.models.ConfigurationFacebook;
++import org.springframework.data.jpa.repository.JpaRepository;
++
++public interface ConfigurationFacebookRepository extends JpaRepository<ConfigurationFacebook, Integer> {
++}
+diff --git a/Vinany/src/main/java/org/example/vinany/services/FacebookConfigService.java b/Vinany/src/main/java/org/example/vinany/services/FacebookConfigService.java
+new file mode 100644
+index 0000000..9a9f814
+--- /dev/null
++++ b/Vinany/src/main/java/org/example/vinany/services/FacebookConfigService.java
+@@ -0,0 +1,113 @@
++package org.example.vinany.services;
++
++import org.example.vinany.dto.ConfigurationFacebookInfo;
++import org.example.vinany.models.ConfigurationFacebook;
++import org.example.vinany.repositories.ConfigurationFacebookRepository;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.time.LocalDateTime;
++
++/**
++ * Fournit l'identifiant de la Page et le token utilisés par l'API Graph.
++ *
++ * Ordre de priorité :
++ *   1. la configuration saisie dans l'interface (table configuration_facebook) ;
++ *   2. à défaut, les variables d'environnement FACEBOOK_ACCESS_TOKEN et FACEBOOK_PAGE_ID
++ *      (ancien fonctionnement, gardé pour ne rien casser).
++ *
++ * La valeur est gardée en mémoire : la collecte lit le token pour chaque publication,
++ * inutile d'interroger la base à chaque appel. Elle est rechargée après chaque enregistrement.
++ */
++@Service
++public class FacebookConfigService {
++
++    public static final String SOURCE_INTERFACE     = "INTERFACE";
++    public static final String SOURCE_ENVIRONNEMENT = "ENVIRONNEMENT";
++    public static final String SOURCE_AUCUNE        = "AUCUNE";
++
++    /** Configuration effective, immuable : pageId, token, nom, source, date. */
++    private record Snapshot(String pageId, String accessToken, String nomPage,
++                            String source, LocalDateTime dateModification) {}
++
++    private final ConfigurationFacebookRepository repository;
++    private final String envAccessToken;
++    private final String envPageId;
++
++    private volatile Snapshot cache;
++
++    public FacebookConfigService(ConfigurationFacebookRepository repository,
++                                 @Value("${facebook.access-token:}") String envAccessToken,
++                                 @Value("${facebook.page-id:}") String envPageId) {
++        this.repository     = repository;
++        this.envAccessToken = envAccessToken == null ? "" : envAccessToken.trim();
++        this.envPageId      = envPageId == null ? "" : envPageId.trim();
++    }
++
++    public String getPageId()      { return snapshot().pageId(); }
++    public String getAccessToken() { return snapshot().accessToken(); }
++
++    public boolean estConfiguree() {
++        Snapshot s = snapshot();
++        return !s.pageId().isEmpty() && !s.accessToken().isEmpty();
++    }
++
++    /** Informations affichables : le token n'est jamais renvoyé en entier. */
++    public ConfigurationFacebookInfo getInfo() {
++        Snapshot s = snapshot();
++        return new ConfigurationFacebookInfo(
++                estConfiguree(),
++                s.source(),
++                s.pageId().isEmpty() ? null : s.pageId(),
++                s.nomPage(),
++                masquer(s.accessToken()),
++                s.dateModification()
++        );
++    }
++
++    /** Enregistre la configuration (le token doit avoir été vérifié avant). */
++    @Transactional
++    public ConfigurationFacebookInfo enregistrer(String pageId, String accessToken, String nomPage) {
++        ConfigurationFacebook conf = repository.findById(ConfigurationFacebook.ID_UNIQUE)
++                .orElseGet(ConfigurationFacebook::new);
++        conf.setId(ConfigurationFacebook.ID_UNIQUE);
++        conf.setPageId(pageId);
++        conf.setAccessToken(accessToken);
++        conf.setNomPage(nomPage);
++        conf.setDateModification(LocalDateTime.now());
++        repository.save(conf);
++        cache = null; // relu au prochain appel
++        return getInfo();
++    }
++
++    private Snapshot snapshot() {
++        Snapshot s = cache;
++        if (s == null) {
++            s = charger();
++            cache = s;
++        }
++        return s;
++    }
++
++    private Snapshot charger() {
++        ConfigurationFacebook conf = repository.findById(ConfigurationFacebook.ID_UNIQUE).orElse(null);
++        if (conf != null && notBlank(conf.getPageId()) && notBlank(conf.getAccessToken())) {
++            return new Snapshot(conf.getPageId(), conf.getAccessToken(), conf.getNomPage(),
++                    SOURCE_INTERFACE, conf.getDateModification());
++        }
++        if (!envAccessToken.isEmpty() && !envPageId.isEmpty()) {
++            return new Snapshot(envPageId, envAccessToken, null, SOURCE_ENVIRONNEMENT, null);
++        }
++        return new Snapshot("", "", null, SOURCE_AUCUNE, null);
++    }
++
++    /** « EAAbcd…wxyz » : assez pour reconnaître le token, pas assez pour l'utiliser. */
++    static String masquer(String token) {
++        if (token == null || token.isEmpty()) return null;
++        if (token.length() <= 12) return "••••";
++        return token.substring(0, 6) + "…" + token.substring(token.length() - 4);
++    }
++
++    private static boolean notBlank(String s) { return s != null && !s.isBlank(); }
++}
+diff --git a/Vinany/src/main/java/org/example/vinany/services/FacebookGraphApiService.java b/Vinany/src/main/java/org/example/vinany/services/FacebookGraphApiService.java
+index 23134b9..be0ae98 100644
+--- a/Vinany/src/main/java/org/example/vinany/services/FacebookGraphApiService.java
++++ b/Vinany/src/main/java/org/example/vinany/services/FacebookGraphApiService.java
+@@ -1,6 +1,5 @@
+ package org.example.vinany.services;
+ 
+-import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.stereotype.Service;
+ 
+ import java.net.URI;
+@@ -20,16 +19,19 @@ import java.util.Map;
+ public class FacebookGraphApiService {
+ 
+     private static final String GRAPH_URL = "https://graph.facebook.com/v21.0";
+-    private static final String PAGE_ID   = "464664200069364";
+ 
+-    private final String accessToken;
++    private static final String MESSAGE_NON_CONFIGURE =
++            "Aucune page Facebook configurée : renseignez l'identifiant et le token de la Page dans la page Collecte.";
++
++    /** Identifiant de la Page et token : saisis dans l'interface (ou, à défaut, variables d'environnement). */
++    private final FacebookConfigService config;
+ 
+     private final HttpClient client = HttpClient.newBuilder()
+             .connectTimeout(Duration.ofSeconds(15))
+             .build();
+ 
+-    public FacebookGraphApiService(@Value("${facebook.access-token}") String accessToken) {
+-        this.accessToken = accessToken;
++    public FacebookGraphApiService(FacebookConfigService config) {
++        this.config = config;
+     }
+ 
+     static class Json {
+@@ -205,7 +207,7 @@ public class FacebookGraphApiService {
+         for (int k = 0; k < keyValuePairs.length; k += 2) {
+             map.put(keyValuePairs[k], keyValuePairs[k + 1]);
+         }
+-        map.put("access_token", accessToken);
++        map.put("access_token", config.getAccessToken());
+         return map;
+     }
+ 
+@@ -223,6 +225,7 @@ public class FacebookGraphApiService {
+     }
+ 
+     public PostsResult getPosts(String since, String until) {
++        if (!config.estConfiguree()) return PostsResult.err(MESSAGE_NON_CONFIGURE);
+         List<Map<String, Object>> posts = new ArrayList<>();
+ 
+         Map<String, String> params = withToken(
+@@ -235,7 +238,7 @@ public class FacebookGraphApiService {
+                 "limit", "50"
+         );
+ 
+-        String nextUrl = buildUrl(GRAPH_URL + "/" + PAGE_ID + "/posts", params);
++        String nextUrl = buildUrl(GRAPH_URL + "/" + config.getPageId() + "/posts", params);
+ 
+         while (nextUrl != null) {
+             Map<String, Object> resp = fetchJson(nextUrl);
+@@ -252,10 +255,45 @@ public class FacebookGraphApiService {
+     }
+ 
+     public Map<String, Object> testConnexion() {
++        if (!config.estConfiguree()) {
++            Map<String, Object> err = new LinkedHashMap<>();
++            err.put("error", Map.of("message", MESSAGE_NON_CONFIGURE));
++            return err;
++        }
+         Map<String, String> params = withToken("fields", "id,name");
+         return fetchJson(buildUrl(GRAPH_URL + "/me", params));
+     }
+ 
++    /** Résultat de la vérification d'un token avant de l'enregistrer. */
++    public record VerificationToken(boolean valide, String nomPage, String message) {}
++
++    /**
++     * Vérifie, avant enregistrement, que le token est bien le token de la Page indiquée.
++     * Avec un token de Page, /me renvoie la Page elle-même : son id doit être pageId.
++     * Avec un token utilisateur, /me renvoie la personne : l'id ne correspond pas.
++     */
++    public VerificationToken verifierTokenDePage(String pageId, String token) {
++        Map<String, String> params = new LinkedHashMap<>();
++        params.put("fields", "id,name");
++        params.put("access_token", token);
++        Map<String, Object> resp = fetchJson(buildUrl(GRAPH_URL + "/me", params));
++
++        if (resp.containsKey("error")) {
++            String detail = text(obj(resp.get("error")).get("message"), "erreur inconnue");
++            return new VerificationToken(false, null,
++                    "Meta refuse ce token (" + detail + "). Vérifiez qu'il est complet et qu'il n'a pas expiré.");
++        }
++        String id  = text(resp.get("id"), "");
++        String nom = text(resp.get("name"), null);
++        if (!pageId.equals(id)) {
++            return new VerificationToken(false, null,
++                    "Ce token n'est pas celui de la Page " + pageId + " : il appartient à « "
++                    + (nom == null ? id : nom) + " ». Copiez l'access_token du même groupe que l'id de la Page "
++                    + "(étape 7 du tutoriel), pas le token utilisateur.");
++        }
++        return new VerificationToken(true, nom, null);
++    }
++
+     public Map<String, Object> getVideoInfo(String videoId) {
+         if (videoId == null) return new LinkedHashMap<>();
+         Map<String, String> params = withToken("fields", "length,title,live_status");
+diff --git a/VinanyWebapp/src/components/collecte/CollecteConfigForm.vue b/VinanyWebapp/src/components/collecte/CollecteConfigForm.vue
+new file mode 100644
+index 0000000..8d526a8
+--- /dev/null
++++ b/VinanyWebapp/src/components/collecte/CollecteConfigForm.vue
+@@ -0,0 +1,83 @@
++<template>
++  <SectionCard
++    :title="$t('collecte.config.title')"
++    :subtitle="$t('collecte.config.hint')"
++    icon="fas fa-key"
++  >
++    <!-- Configuration actuelle -->
++    <p v-if="info?.configuree" class="mb-4 text-sm">
++      {{ $t('collecte.config.current') }}
++      <strong>{{ info.nomPage || info.pageId }}</strong>
++      <span v-if="info.nomPage"> ({{ info.pageId }})</span>
++      · {{ $t('collecte.config.token') }} <code>{{ info.tokenApercu }}</code>
++      <span v-if="info.source === 'ENVIRONNEMENT'"> · {{ $t('collecte.config.fromEnv') }}</span>
++      <span v-else-if="info.dateModification">
++        · {{ $t('collecte.config.updated') }} {{ formatDate(info.dateModification) }}
++      </span>
++    </p>
++    <p v-else-if="info" class="mb-4 text-sm">{{ $t('collecte.config.none') }}</p>
++
++    <AlertBanner v-if="erreur" type="error" :message="erreur" class="mb-4" />
++    <AlertBanner v-else-if="succes" type="success" :message="succes" class="mb-4" />
++
++    <form @submit.prevent="enregistrer" class="space-y-4" autocomplete="off">
++      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
++        <GenesisInput
++          :label="$t('collecte.config.pageId')"
++          type="text"
++          inputmode="numeric"
++          v-model="pageId"
++          :value="pageId"
++          :disabled="disabled || isEnregistrement"
++          placeholder="222222222222"
++          mandatory
++          required
++        />
++        <GenesisInput
++          :label="$t('collecte.config.accessToken')"
++          type="password"
++          v-model="accessToken"
++          :value="accessToken"
++          :disabled="disabled || isEnregistrement"
++          :placeholder="info?.configuree ? $t('collecte.config.keepHint') : 'EAA…'"
++          autocomplete="new-password"
++          required
++        />
++      </div>
++
++      <GenesisButton
++        type="submit"
++        class="btn-outline w-full sm:w-auto"
++        :disabled="disabled || isEnregistrement"
++        :is-loading="isEnregistrement"
++        :icon="isEnregistrement ? undefined : 'fas fa-floppy-disk'"
++        :label="isEnregistrement ? $t('collecte.config.checking') : $t('collecte.config.save')"
++      />
++    </form>
++  </SectionCard>
++</template>
++
++<script setup lang="ts">
++import SectionCard from '@/components/common/SectionCard.vue'
++import AlertBanner from '@/components/common/AlertBanner.vue'
++import GenesisInput from '@/components/form/GenesisInput.vue'
++import GenesisButton from '@/components/button/GenesisButton.vue'
++import { useConfigurationFacebook } from '@/composables/useConfigurationFacebook'
++
++defineProps<{
++  /** Vrai pendant une collecte : on ne change pas de page en cours de route. */
++  disabled: boolean
++}>()
++
++const emit = defineEmits<{
++  (e: 'saved'): void
++}>()
++
++const { info, pageId, accessToken, isEnregistrement, erreur, succes, enregistrer } =
++  useConfigurationFacebook(() => emit('saved'))
++
++function formatDate(iso: string): string {
++  const d = new Date(iso)
++  return isNaN(d.getTime()) ? iso : d.toLocaleString('fr-FR')
++}
++</script>
+diff --git a/VinanyWebapp/src/composables/useConfigurationFacebook.ts b/VinanyWebapp/src/composables/useConfigurationFacebook.ts
+new file mode 100644
+index 0000000..03ef836
+--- /dev/null
++++ b/VinanyWebapp/src/composables/useConfigurationFacebook.ts
+@@ -0,0 +1,87 @@
++import { ref, onMounted } from 'vue'
++import axios from 'axios'
++import { CollecteService } from '@/services/CollecteService'
++import type { ConfigurationFacebookInfo } from '@/models/CollecteModel'
++
++/**
++ * Saisie de l'identifiant et du token de la Page depuis la page Collecte.
++ * Le token saisi n'est gardé que le temps de l'envoi : le champ est vidé après enregistrement.
++ */
++/** Message lisible : celui du backend (ex. token refusé par Meta) sinon celui de l'erreur. */
++function messageErreur(err: unknown, defaut: string): string {
++  if (axios.isAxiosError(err)) {
++    const data = err.response?.data as { message?: string } | undefined
++    return data?.message || err.message || defaut
++  }
++  return err instanceof Error ? err.message : defaut
++}
++
++export function useConfigurationFacebook(onEnregistree?: () => void) {
++  const info = ref<ConfigurationFacebookInfo | null>(null)
++  const pageId = ref<string>('')
++  const accessToken = ref<string>('')
++
++  const isChargement = ref<boolean>(false)
++  const isEnregistrement = ref<boolean>(false)
++  const erreur = ref<string | null>(null)
++  const succes = ref<string | null>(null)
++
++  async function charger() {
++    isChargement.value = true
++    try {
++      info.value = await CollecteService.getConfiguration()
++      if (info.value.pageId && !pageId.value) pageId.value = info.value.pageId
++    } catch (err) {
++      erreur.value = messageErreur(err, 'Impossible de lire la configuration.')
++    } finally {
++      isChargement.value = false
++    }
++  }
++
++  async function enregistrer() {
++    erreur.value = null
++    succes.value = null
++
++    const id = pageId.value.trim()
++    const token = accessToken.value.trim()
++    if (!/^\d{5,30}$/.test(id)) {
++      erreur.value = "L'identifiant de la Page ne contient que des chiffres (champ id, étape 7)."
++      return
++    }
++    if (!token) {
++      erreur.value = 'Collez le token de la Page (champ access_token, étape 7).'
++      return
++    }
++
++    isEnregistrement.value = true
++    try {
++      info.value = await CollecteService.enregistrerConfiguration({
++        pageId: id,
++        accessToken: token,
++      })
++      accessToken.value = ''
++      succes.value = info.value.nomPage
++        ? `Configuration enregistrée : ${info.value.nomPage}`
++        : 'Configuration enregistrée.'
++      onEnregistree?.()
++    } catch (err) {
++      erreur.value = messageErreur(err, "Impossible d'enregistrer la configuration.")
++    } finally {
++      isEnregistrement.value = false
++    }
++  }
++
++  onMounted(charger)
++
++  return {
++    info,
++    pageId,
++    accessToken,
++    isChargement,
++    isEnregistrement,
++    erreur,
++    succes,
++    charger,
++    enregistrer,
++  }
++}
+diff --git a/VinanyWebapp/src/lang/french.ts b/VinanyWebapp/src/lang/french.ts
+index 852acb0..925a20e 100644
+--- a/VinanyWebapp/src/lang/french.ts
++++ b/VinanyWebapp/src/lang/french.ts
+@@ -108,6 +108,20 @@ const french = {
+       viewBrute: 'Voir les données brutes',
+       viewEncoded: 'Voir les données encodées',
+       testConnexion: 'Tester la connexion',
++      config: {
++        title: 'Page Facebook et token',
++        hint: "Collez l'identifiant (id) et le token (access_token) de la Page obtenus avec le tutoriel. Vinany vérifie le token auprès de Meta avant de l'enregistrer.",
++        current: 'Page configurée :',
++        token: 'token',
++        fromEnv: "lus dans les variables d'environnement",
++        updated: 'mis à jour le',
++        none: "Aucune page configurée pour l'instant.",
++        pageId: 'Identifiant de la Page (id)',
++        accessToken: 'Token de la Page (access_token)',
++        keepHint: 'Collez un nouveau token pour le remplacer',
++        save: 'Vérifier et enregistrer',
++        checking: 'Vérification auprès de Meta...',
++      },
+       period: {
+         title: 'Période de collecte',
+         hint: "Sélectionnez l'intervalle de dates pour extraire les publications Facebook de la page configurée.",
+diff --git a/VinanyWebapp/src/models/CollecteModel.ts b/VinanyWebapp/src/models/CollecteModel.ts
+index 343e5f8..aa43e7e 100644
+--- a/VinanyWebapp/src/models/CollecteModel.ts
++++ b/VinanyWebapp/src/models/CollecteModel.ts
+@@ -49,3 +49,19 @@ export interface FacebookConnexionInfo {
+     code?: number
+   }
+ }
++
++/** Configuration de la page Facebook, telle que l'API la renvoie (token masqué). */
++export interface ConfigurationFacebookInfo {
++  configuree: boolean
++  source: 'INTERFACE' | 'ENVIRONNEMENT' | 'AUCUNE'
++  pageId: string | null
++  nomPage: string | null
++  tokenApercu: string | null
++  dateModification: string | null
++}
++
++/** Identifiant et token saisis dans la page Collecte. */
++export interface ConfigurationFacebookRequest {
++  pageId: string
++  accessToken: string
++}
+diff --git a/VinanyWebapp/src/services/CollecteService.ts b/VinanyWebapp/src/services/CollecteService.ts
+index 0471fdc..3e4fe05 100644
+--- a/VinanyWebapp/src/services/CollecteService.ts
++++ b/VinanyWebapp/src/services/CollecteService.ts
+@@ -4,6 +4,8 @@ import type {
+   CollecteResultat,
+   CollecteProgression,
+   FacebookConnexionInfo,
++  ConfigurationFacebookInfo,
++  ConfigurationFacebookRequest,
+ } from '@/models/CollecteModel'
+ 
+ const httpClient = axios.create({
+@@ -22,6 +24,28 @@ export const CollecteService = {
+     return response.data
+   },
+ 
++  /**
++   * Lit la page Facebook configurée (le token n'est renvoyé que masqué).
++   */
++  async getConfiguration(): Promise<ConfigurationFacebookInfo> {
++    const response = await httpClient.get<ConfigurationFacebookInfo>('/configuration/facebook')
++    return response.data
++  },
++
++  /**
++   * Enregistre l'identifiant et le token de la Page. Le backend vérifie
++   * le token auprès de Meta avant de l'enregistrer.
++   */
++  async enregistrerConfiguration(
++    payload: ConfigurationFacebookRequest,
++  ): Promise<ConfigurationFacebookInfo> {
++    const response = await httpClient.put<ConfigurationFacebookInfo>(
++      '/configuration/facebook',
++      payload,
++    )
++    return response.data
++  },
++
+   /**
+    * Lance la collecte de façon asynchrone (tâche de fond).
+    * Recommandé pour éviter tout timeout HTTP.
+diff --git a/VinanyWebapp/src/views/collecte/CollecteView.vue b/VinanyWebapp/src/views/collecte/CollecteView.vue
+index 9163a38..fdaad74 100644
+--- a/VinanyWebapp/src/views/collecte/CollecteView.vue
++++ b/VinanyWebapp/src/views/collecte/CollecteView.vue
+@@ -28,6 +28,11 @@
+       :message="`${$t('collecte.connexionOk')}${connexionInfo.name ? ' : ' + connexionInfo.name : ''}`"
+     />
+ 
++    <!-- Page Facebook et token : saisis ici, plus besoin de toucher au code -->
++    <section>
++      <CollecteConfigForm :disabled="isEnCours" @saved="testerConnexion" />
++    </section>
++
+     <!-- Une seule colonne : formulaire, puis progression et résultat en dessous -->
+     <section>
+       <CollectePeriodForm
+@@ -59,6 +64,7 @@
+ import PageHeader from '@/components/common/PageHeader.vue'
+ import AlertBanner from '@/components/common/AlertBanner.vue'
+ import GenesisButton from '@/components/button/GenesisButton.vue'
++import CollecteConfigForm from '@/components/collecte/CollecteConfigForm.vue'
+ import CollectePeriodForm from '@/components/collecte/CollectePeriodForm.vue'
+ import CollecteProgressCard from '@/components/collecte/CollecteProgressCard.vue'
+ import CollecteResultCard from '@/components/collecte/CollecteResultCard.vue'
