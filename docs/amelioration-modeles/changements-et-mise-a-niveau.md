@@ -1,6 +1,12 @@
-# Vinany : changements des modèles
+# Changements des modèles et mise à niveau
 
-Ce document décrit les changements de la branche `feat/modeles-dynamiques` par rapport à `master` : ce qui a changé, pourquoi, et comment mettre à niveau une installation. Le fonctionnement détaillé est dans le [README du backend](Vinany/README.md), les champs de l'API dans [documentation_api.md](Vinany/documentation_api.md).
+Ce document décrit les changements de la branche `feat/modeles-dynamiques` par rapport à `master` : ce qui a changé, pourquoi, et comment mettre à niveau une installation.
+
+Pour le détail :
+
+- [Calcul des classes et fiabilité des modèles](calcul-des-classes-et-fiabilite.md)
+- [Variables de texte et de publicité](variables-texte-et-publicite.md)
+- [API d'entraînement et de prédiction](api-entrainement-et-prediction.md)
 
 ## Vue d'ensemble
 
