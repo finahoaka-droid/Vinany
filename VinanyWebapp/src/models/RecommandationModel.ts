@@ -45,6 +45,8 @@ export interface SuggestionItem {
 export interface RecommandationResultat {
   message: string | null
   erreur: string | null
+  /** Mise en garde si le niveau récent de la page est inconnu ou trop ancien */
+  avertissementNiveau?: string | null
 
   // Support statistique
   totalObservations: number
