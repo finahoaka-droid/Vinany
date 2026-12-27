@@ -97,12 +97,12 @@ describe('client HTTP', () => {
         throw erreurApi(404, 'PAGE_INTROUVABLE', config)
       },
     })
-    for (const url of ['/auth/moi', '/pages', '/pages/page-2']) {
+    for (const url of ['/auth/moi', '/pages', '/pages/page-2', '/facebook/choix/r']) {
       await expect(client.get(url)).rejects.toThrow()
     }
     expect(fin).not.toHaveBeenCalled()
     await expect(client.get('/collecte/progression')).rejects.toThrow()
-    expect(recus).toEqual([null, null, null, 'page-1'])
+    expect(recus).toEqual([null, null, null, null, 'page-1'])
     expect(fin).toHaveBeenCalledWith('PAGE_INTROUVABLE')
   })
 

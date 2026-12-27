@@ -8,7 +8,7 @@ const METHODES_SANS_CSRF = ['get', 'head', 'options']
 
 const EN_TETE_PAGE = 'X-Vinany-Rattachement'
 /** Ces routes désignent la page dans leur chemin ou n'en ont pas besoin. */
-const SANS_PAGE_ACTIVE = /^\/?(auth|pages)(\/|$)/
+const SANS_PAGE_ACTIVE = /^\/?(auth|pages|facebook)(\/|$)/
 
 type RequeteRejouable = AxiosRequestConfig & { dejaRejouee?: boolean }
 export type RaisonFin = 'SESSION_REQUISE' | 'MOT_DE_PASSE_A_CHANGER' | 'PAGE_INTROUVABLE'
