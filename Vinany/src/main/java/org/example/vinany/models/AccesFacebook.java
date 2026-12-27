@@ -27,8 +27,19 @@ public class AccesFacebook {
 	@Column(name = "version_cle", nullable = false, length = 50)
 	private String versionCle;
 
+	/** Absente tant que Meta n'a pas permis le diagnostic complet. */
+	@Column(name = "application_meta", length = 64)
+	private String applicationMeta;
+
+	@Column(name = "date_emission")
+	private OffsetDateTime dateEmission;
+
 	@Column(name = "date_expiration")
 	private OffsetDateTime dateExpiration;
+
+	/** Un jeton sans échéance a tout de même cette limite. */
+	@Column(name = "date_fin_donnees")
+	private OffsetDateTime dateFinDonnees;
 
 	@Column(name = "date_controle")
 	private OffsetDateTime dateControle;
