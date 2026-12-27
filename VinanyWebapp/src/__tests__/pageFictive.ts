@@ -17,6 +17,10 @@ export function pageFictive(valeurs: Partial<PageFacebook> = {}): PageFacebook {
       etatLibelle: 'Diagnostic partiel',
       dateControle: '2026-12-28T08:00:00Z',
       dateExpiration: null,
+      dateFinDonnees: null,
+      dateEmission: null,
+      application: null,
+      permissions: [],
     },
     ...valeurs,
   }

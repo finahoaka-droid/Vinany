@@ -6,17 +6,23 @@
       :label="page.typeLibelle"
     />
     <StatusBadge
-      v-if="page.acces && page.acces.etatCode !== 'PARTIEL'"
+      v-if="page.acces && !['PARTIEL', 'VALIDE'].includes(page.acces.etatCode)"
       small
-      :tone="page.acces.etatCode === 'VALIDE' ? 'success' : 'warning'"
+      tone="warning"
       :label="`${$t('pages.jeton.etat')} : ${page.acces.etatLibelle.toLowerCase()}`"
+    />
+    <StatusBadge
+      v-else-if="page.acces && echeanceProche(page.acces)"
+      small
+      tone="warning"
+      :label="$t('pages.jeton.bientot')"
     />
   </span>
 </template>
 
 <script setup lang="ts">
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import type { PageFacebook } from '@/models/PageModel'
+import { echeanceProche, type PageFacebook } from '@/models/PageModel'
 
 defineProps<{ page: PageFacebook }>()
 </script>

@@ -557,6 +557,14 @@ const french = {
         requisPourCollecte:
           'Aucun jeton n’est enregistré. Saisissez-en un ci-dessous pour lancer une collecte.',
         controle: 'Dernier contrôle : {date}',
+        expiration: 'Expiration',
+        sansFin: 'Aucune échéance annoncée par Meta',
+        finDonnees: 'Fin d’accès aux données',
+        emission: 'Émission',
+        application: 'Application Meta',
+        nonAccorde: 'non accordé',
+        bientot: 'Jeton à renouveler',
+        rappel: 'L’accès s’arrête le {date}. Renouvelez-le avant cette date.',
         verifier: 'Vérifier maintenant',
         gerer: 'Gérer le jeton',
         enregistrer: 'Enregistrer un jeton',
@@ -570,10 +578,10 @@ const french = {
         etats: {
           VALIDE: 'Meta a confirmé ce jeton et ses droits.',
           PARTIEL:
-            'Meta a confirmé que ce jeton est celui de la page. Ses droits et son échéance ne sont pas vérifiés.',
+            'Meta a confirmé que ce jeton est celui de la page. Ses droits et son échéance ne sont pas vérifiés. Une nouvelle vérification peut les préciser.',
           EXPIRE: 'Ce jeton a expiré. Remplacez-le pour collecter à nouveau.',
           REVOQUE: 'Meta refuse ce jeton. Remplacez-le pour collecter à nouveau.',
-          DROIT_MANQUANT: 'Ce jeton n’a pas les droits nécessaires pour lire la page.',
+          DROIT_MANQUANT: 'Ce jeton n’a pas tous les droits nécessaires pour lire la page.',
         },
       },
       suppression: {
@@ -585,13 +593,60 @@ const french = {
       },
     },
 
+    facebook: {
+      connecter: 'Connecter avec Facebook',
+      reconnecter: 'Reconnecter avec Facebook',
+      ouJeton: 'Ou saisissez un jeton :',
+      ajout: {
+        titre: 'Ajouter avec Facebook',
+        sousTitre: 'Sans copier de jeton',
+        texte:
+          'Facebook vous demande votre accord, puis vous choisissez ici les pages à enregistrer. Vinany lit les publications et les statistiques. Il ne publie rien.',
+        conditions:
+          'Pendant le pilote, votre compte Facebook doit avoir un rôle dans l’application Meta et gérer la page.',
+        action: 'Continuer avec Facebook',
+      },
+      choix: {
+        titre: 'Pages Facebook',
+        sousTitre: 'Pages accordées à Vinany, à confirmer dans les dix minutes',
+        pages: 'Pages à enregistrer',
+        reconnexion: 'Page à reconnecter',
+        droitsRefuses:
+          'Droits non accordés dans Facebook : {droits}. Une page à laquelle il manque un droit de lecture ne sera pas enregistrée.',
+        sansAnalyse:
+          'Votre rôle sur cette page ne donne pas accès aux statistiques. La collecte sera incomplète.',
+        etats: {
+          ENREGISTREE: 'Déjà enregistrée. Cochez-la pour remplacer son jeton.',
+          NON_ENREGISTREE: 'Déjà connue, sans jeton. Son historique sera conservé.',
+        },
+        action: 'Vérifier et enregistrer',
+      },
+      bilan: {
+        titre: 'Résultat',
+        enregistree: 'Page enregistrée.',
+      },
+      retours: {
+        expiree:
+          'Cette autorisation Facebook a expiré ou a déjà servi. Recommencez si la page n’apparaît pas.',
+        refusee:
+          'L’autorisation a été annulée dans Facebook. Rien n’a été enregistré. Vous pouvez réessayer ou saisir un jeton.',
+        echec:
+          'Facebook n’a pas terminé l’autorisation. Rien n’a été enregistré. Vérifiez les conditions du pilote, puis réessayez ou saisissez un jeton.',
+        indisponible: 'Meta ne répond pas. Rien n’a été enregistré, réessayez plus tard.',
+        'sans-page':
+          'Aucune page n’a été accordée. Dans Facebook, choisissez « Modifier les paramètres » et cochez les pages à partager.',
+        'autre-page':
+          'Cette page ne fait pas partie de celles accordées dans Facebook. Son jeton n’a pas changé. Recommencez et cochez-la dans « Modifier les paramètres ».',
+      },
+    },
+
     donneesPersonnelles: {
       titre: 'Données personnelles',
       sousTitre: 'Ce que Vinany conserve et comment le faire effacer',
       conservees: {
         titre: 'Données conservées',
         texte:
-          'Votre identifiant, une empreinte de votre mot de passe, vos réglages, et pour une page Facebook : ses caractéristiques de publication, ses mesures, les modèles entraînés et son jeton d’accès, chiffré. Tout reste sur le poste où Vinany est installé.',
+          'Votre identifiant, une empreinte de votre mot de passe, vos réglages, et pour une page Facebook : ses caractéristiques de publication, ses mesures, les modèles entraînés et son jeton d’accès, chiffré. Avec l’ajout via Facebook, votre propre jeton Facebook sert à lister vos pages, sans être conservé. Tout reste sur le poste où Vinany est installé.',
       },
       effacement: {
         titre: 'Effacement',
