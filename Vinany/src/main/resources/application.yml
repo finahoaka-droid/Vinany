@@ -58,6 +58,11 @@ app:
     # Un serveur local n'est admis que pour les tests.
     graph-url: ${META_GRAPH_URL:https://graph.facebook.com}
     graph-version: ${META_GRAPH_VERSION:v27.0}
+    # Ajout d'une page via Facebook. Sans identifiant ni clé, seule la saisie manuelle est proposée.
+    app-id: ${META_APP_ID:}
+    app-secret: ${META_APP_SECRET:}
+    redirect-uri: ${META_REDIRECT_URI:http://localhost:5173/vinany/facebook/retour}
+    dialog-url: ${META_DIALOG_URL:https://www.facebook.com}
   jetons:
     # Clés de chiffrement des jetons de page, hors de la base. Voir Vinany/.env.example.
     cle-active: ${VINANY_TOKEN_KEY_ID:}
