@@ -62,14 +62,18 @@ public class FacebookSupportAnalysis {
 
     /**
      * Analyse les lignes brutes et encodées (issues de la base) pour les cibles demandées.
-     * @param bruts  liste de Map {type_post, jour_semaine, heure_publication, ...}
-     * @param encodes liste de Map {reactions_classe, commentaires_classe, vues_classe, ...}
+     * @param bruts   liste de Map {type_post, jour_semaine, heure_publication, ...}
+     * @param encodes classes des mêmes publications, dans le même ordre (l'appelant rapproche les deux
+     *                tables par {@code fb_post_id})
      * @param cibles  cible -> classe voulue, ex: {"reactions_classe":"fort"}
      */
     public static Resultat analyser(List<Map<String, String>> bruts,
                                      List<Map<String, String>> encodes,
                                      Map<String, String> cibles) {
-        int n = Math.min(bruts.size(), encodes.size());
+        if (bruts.size() != encodes.size()) {
+            throw new IllegalArgumentException("Publications brutes et classes non rapprochées.");
+        }
+        int n = bruts.size();
         Resultat resultat = new Resultat();
         resultat.total = n;
 
