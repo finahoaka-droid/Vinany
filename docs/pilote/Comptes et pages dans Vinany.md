@@ -1,6 +1,6 @@
 Dans la version pilote de Vinany, chacun crée son compte et se connecte avant d’utiliser l’application. Un identifiant de page Facebook et un jeton suffisent pour lancer une première collecte. L’utilisateur peut ensuite enregistrer ses pages pour ne plus ressaisir ces informations.
 
-Le périmètre général est validé. La [conception technique](Conception%20technique%20de%20Vinany.md) détaille les huit volets, les diagrammes et les critères de recette. Les phases 0 à 3 sont réalisées : reprise des données de VDFI, comptes, pages et jetons, puis [collecte et données séparées par page](Conception%20technique%20de%20Vinany.md#bilan-de-la-phase-3). Le choix des modèles et la connexion Facebook restent à développer. Le pilote fonctionne en local, sans déploiement prévu pour l’instant.
+Le périmètre général est validé. La [conception technique](Conception%20technique%20de%20Vinany.md) détaille les huit volets, les diagrammes et les critères de recette. Les phases 0 à 4 sont réalisées : reprise des données de VDFI, comptes, pages et jetons, collecte et données séparées par page, puis [choix des versions de modèles](Conception%20technique%20de%20Vinany.md#bilan-de-la-phase-4). La connexion Facebook reste à développer. Le pilote fonctionne en local, sans déploiement prévu pour l’instant.
 
 # Parcours d’accès
 

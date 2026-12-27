@@ -556,7 +556,25 @@ Réalisée le 28 décembre 2026 : données, fichiers et tâches séparés par pa
 
 Vérifié par 113 tests Java et 23 tests Vue, puis dans le navigateur avec un serveur Meta simulé. Sur une copie de la base de travail, les 1 545 publications gardent la même empreinte après 04, et les prédictions et conseils essayés sont identiques à ceux de la phase 2. Essai réel en lecture seule sur VDFI, du 12 novembre au 5 décembre 2026 : 16 publications relues, aucune ligne créée, compteurs inchangés, aucun jeton dans le journal ni dans les tables utilisées.
 
-Restent en phase 4 : l’entraînement en tâche de fond et le choix des versions par cible.
+## Bilan de la phase 4
+
+Réalisée le 28 décembre 2026 : entraînement en tâche de fond, choix d’une version par cible, conseils calculés avec les modèles affichés. Aucun changement de schéma.
+
+| Choix | Effet |
+| - | - |
+| Entraînement | `POST /entrainement/lancer-async` répond 202. L’état se lit avec `GET /entrainement/progression` et se retrouve en revenant sur l’écran. La route synchrone garde son format. |
+| Capacité | Un seul calcul à la fois sur le serveur, car il occupe déjà le processeur. Les autres pages attendent. |
+| Exécution partielle | Une cible sans modèle n’empêche pas d’enregistrer les autres. Son modèle précédent, s’il existe, reste le dernier. |
+| Fiche des modèles | Algorithme, verdict, volume, seuils, rapport et empreinte du schéma remplis à l’entraînement. Un modèle jamais vérifié l’est à la première lecture de la liste. |
+| Reproductibilité | Version de l’encodage et empreinte du jeu d’apprentissage dans `execution`. Le CSV reste unique par page et réécrit à chaque entraînement, car une page n’a qu’une tâche à la fois. |
+| Choix des versions | `ModelesPage` résout les trois cibles en une lecture, pour la prédiction et les conseils. La version utilisée figure dans `modele` pour chaque cible. |
+| Refus | 404 pour un modèle supprimé ou d’une autre page, 422 pour une autre cible ou un ancien format. Un dernier modèle des vues illisible rend seulement cette cible indisponible. |
+| Conseils | `GET /recommandation/objectifs` fournit les classes et les identifiants à renvoyer. Les mesures sont classées avec les tranches du modèle retenu, plus avec les classes enregistrées. |
+| Objectif sans modèle | Refusé avec une explication. Il était auparavant ignoré dans le score. |
+
+Vérifié par 121 tests Java et 29 tests Vue, puis dans le navigateur sur une copie de la base de travail et une page Meta simulée. Avec les modèles par défaut, 22 appels de prédiction et de conseils donnent les mêmes réponses qu’en phase 3. Un réentraînement sur les 1 545 publications de VDFI, en 22 secondes, redonne les mêmes verdicts, seuils et rapports que les trois modèles d’origine. Aucun appel réel à Meta n’a été nécessaire.
+
+L’écart sur les vues entre la prédiction et les conseils est conservé, comme prévu. La branche `feat/modeles-dynamiques` devra adapter le classement par tranches fixes avant sa fusion.
 
 ## Traitements par page
 

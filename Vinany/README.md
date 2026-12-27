@@ -70,7 +70,7 @@ contient aucune publication, la réponse l'indique et la base reste intacte.
 | POST | `/export/csv` | Export CSV |
 | POST / PUT / DELETE | `/`, `/{id}` | Création, modification, suppression |
 
-Toutes ces routes se limitent à la page active. Pour les modèles, la création est retirée (410) et la modification ne change que le nom : seul l'entraînement produit un modèle.
+Toutes ces routes se limitent à la page active. Pour les modèles, la création est retirée (410) et la modification ne change que le nom : seul l'entraînement produit un modèle. `GET /modelesclassificationfacebooks/versions` liste les versions à proposer pour une prédiction.
 
 La route `/api/config/columns/{entity}/{componentType}` (GET/PUT) gère la
 visibilité des colonnes côté interface (`config/column-visibility.json`).

@@ -160,7 +160,7 @@ La date de publication est enregistrée en UTC. Le jour et l'heure utilisés pou
 
 ### Entraînement Weka
 
-Sur [Entraînement](http://localhost:5173/entrainement), lancez le calcul et consultez le rapport de chaque cible. Vinany utilise les publications encodées de la page active, par ordre chronologique. Sans publication, l'entraînement est refusé.
+Sur [Entraînement](http://localhost:5173/entrainement), lancez le calcul et consultez le rapport de chaque cible. Vinany utilise les publications encodées de la page active, par ordre chronologique. Sans publication, l'entraînement est refusé. Le calcul tourne en tâche de fond : vous pouvez quitter l'écran et y revenir pour lire l'avancement, puis le rapport. L'écran garde les vingt derniers entraînements de la page. Un seul calcul s'exécute à la fois sur le serveur, les autres pages attendent leur tour.
 
 | Cible | Découpage |
 | --- | --- |
@@ -170,12 +170,12 @@ Sur [Entraînement](http://localhost:5173/entrainement), lancez le calcul et con
 
 Weka compare un arbre J48 contraint et une forêt aléatoire sur cinq blocs chronologiques. Les seuils de chaque bloc sont calculés sur son passé. La validation croisée aléatoire sert de comparaison. Le verdict tient compte du volume, du gain sur la meilleure référence simple et de sa régularité.
 
-**Un modèle enregistré peut être classé `NON_FIABLE` ou `INSUFFISANT`.** Chaque entraînement ajoute une version par cible entraînée. Le dernier rapport de la page, le modèle et son en-tête restent en base. Un modèle peut être renommé ou supprimé, mais seul l'entraînement en crée.
+**Un modèle enregistré peut être classé `NON_FIABLE` ou `INSUFFISANT`.** Chaque entraînement ajoute une version par cible entraînée. Le dernier rapport de la page, le modèle et son en-tête restent en base. Un modèle peut être renommé ou supprimé, mais seul l'entraînement en crée. Si une cible n'a pas assez de données, l'entraînement est « Partiel » et l'éventuel modèle précédent de cette cible reste utilisé.
 
 ### Prédiction et recommandations
 
-- [Prédiction](http://localhost:5173/simulation) transforme le brouillon en caractéristiques et charge le dernier modèle de la page pour chaque cible. L'écran indique la classe, sa probabilité et le verdict. Les modèles de réactions et de commentaires sont requis. En l'absence du modèle de vues, la classe reste inconnue.
-- [Recommander](http://localhost:5173/recommandation) compte les publications qui ont atteint les classes demandées. À partir de cinq correspondances, le service classe les profils observés dédupliqués et en retourne au plus trois. Le score conjoint est la moyenne géométrique des probabilités des objectifs retenus.
+- [Prédiction](http://localhost:5173/simulation) transforme le brouillon en caractéristiques et utilise le dernier modèle de la page pour chaque cible. « Versions des modèles » permet d'en choisir un autre, séparément pour les réactions, les commentaires et les vues. Changer de page remet les trois choix sur « Dernier ». Le résultat indique la classe, sa probabilité, le verdict et la version utilisée. Les modèles de réactions et de commentaires sont requis. En l'absence du modèle de vues, la classe reste inconnue.
+- [Recommander](http://localhost:5173/recommandation) compte les publications qui ont atteint les classes demandées. À partir de cinq correspondances, le service classe les profils observés dédupliqués et en retourne au plus trois. Le score conjoint est la moyenne géométrique des probabilités des objectifs retenus. Le calcul reprend les modèles affichés avec les objectifs et classe les publications avec leurs tranches, même si un entraînement a eu lieu entre-temps.
 - Le mode Suggérer compare un brouillon aux profils de référence et évalue les modifications une par une, puis ensemble pour les changements jugés utiles. Un gain estimé ne garantit pas un gain réel.
 
 ## Repères API
@@ -189,15 +189,16 @@ Les chemins suivants sont relatifs à `http://127.0.0.1:9000/vinany`. Toutes les
 | Page active | `GET /configuration/facebook`, `GET /collecte/test-connexion`. `PUT /configuration/facebook` est retiré (410). |
 | Collecte immédiate | `POST /collecte/rapide` avec `pageId`, `accessToken`, `since`, `until` et `enregistrer`. Réponse 202 avec `rattachementId` et `executionId`. |
 | Collecte | `POST /collecte/lancer-async` avec `since` et `until` au format `AAAA-MM-JJ`, puis `GET /collecte/progression`. Variante synchrone `POST /collecte/lancer`. |
-| Modèles | `POST /entrainement/lancer`, `GET /entrainement/dernier-resultat` |
-| Simulation | `POST /simulation/predire` ou `POST /simulation/simuler` |
-| Objectifs | `GET /recommandation/classes`, `GET /recommandation/classes/descriptions` |
+| Entraînement | `POST /entrainement/lancer-async` (réponse 202), puis `GET /entrainement/progression`. Variante synchrone `POST /entrainement/lancer`. Rapports : `GET /entrainement/dernier-resultat` et `GET /entrainement/historique`. |
+| Versions | `GET /modelesclassificationfacebooks/versions` |
+| Simulation | `POST /simulation/predire` ou `POST /simulation/simuler`, avec `modelesParCible` facultatif : `{"reactions_classe": 42}` |
+| Objectifs | `GET /recommandation/objectifs`, ou `GET /recommandation/classes` et `GET /recommandation/classes/descriptions` |
 | Colonnes | `GET`, `PUT` et `DELETE /api/config/columns/{entite}/{vue}`, propres au compte |
 | Conseils | `POST /recommandation/recommander`, `POST /recommandation/suggerer` avec `brouillon` pour le second mode |
 
 Les écrans `/donneesFacebookBrutes`, `/donneesFacebookEncodeds` et `/modelesClassificationFacebooks` utilisent les mêmes chemins en minuscules côté API. Chaque ressource propose liste, détail, création, modification, suppression, recherche (`POST /search`) et export de la liste transmise (`POST /export/csv`), limités à la page active. Pour les modèles, la création est retirée (410) et la modification ne change que le nom.
 
-Une écriture doit porter l'en-tête `X-CSRF-TOKEN`. Les refus donnent un code dans `errors.code` : `SESSION_REQUISE` (401), `CSRF_INVALIDE`, `MOT_DE_PASSE_A_CHANGER` ou `DONNEES_INDISPONIBLES` (403).
+Une écriture doit porter l'en-tête `X-CSRF-TOKEN`. Les refus donnent un code dans `errors.code` : `MODELE_INTROUVABLE` (404), `MODELE_AUTRE_CIBLE`, `MODELE_INCOMPATIBLE` ou `MODELE_INUTILISABLE` (422), `SESSION_REQUISE` (401), `CSRF_INVALIDE`, `MOT_DE_PASSE_A_CHANGER` ou `DONNEES_INDISPONIBLES` (403).
 
 Les routes métier lisent la page dans l'en-tête `X-Vinany-Rattachement`, facultatif si le compte n'a qu'une page. La page d'un autre compte et une page inconnue donnent la même réponse, `PAGE_INTROUVABLE` (404). Les autres refus sont `PAGE_REQUISE`, `JETON_REQUIS` et `PERIODE_INVALIDE` (422), et `TACHE_EN_COURS` (409).
 

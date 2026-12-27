@@ -17,9 +17,9 @@ Le code Java se trouve dans `Vinany/src/main/java/org/example/vinany/`, le code 
 | Comptes et session | `views/public`, `views/compte`, `useSessionStore`, `router/gardes.ts`, `services/http.ts` | `AuthController`, `DefaultCompteService`, `SessionCompteService`, `SecurityConfig` |
 | Pages et jetons | `views/pages`, `components/page`, `usePagesStore`, `useChangementPage` | `PagesController`, `DefaultPageService`, `ChiffrementJetons`, `AccesPageActive` |
 | Collecte | `views/collecte`, `useCollecte`, `CollecteService.ts` | `CollecteController`, `FacebookGraphApiService`, `CollecteService`, `ExecutionService`, `FichiersPage` |
-| Encodage et apprentissage | `views/entrainement`, `useEntrainement` | `FacebookEncoderService`, `ClassesFacebook`, `WekaEntrainementService`, `ModelQuality`, `VerdictFiabilite` |
-| Prédiction | `views/simulation`, `useSimulation` | `SimulationRequest.toRawMap`, `FacebookEncoder.encodeRow`, `SimulationService` |
-| Conseils | `views/recommandation`, `useRecommandation` | `RecommandationService`, `FacebookSupportAnalysis`, `FacebookInverseOptimizer`, `FacebookSuggestionEngine` |
+| Encodage et apprentissage | `views/entrainement`, `useEntrainement` | `FacebookEncoderService`, `ClassesFacebook`, `WekaEntrainementService`, `ModelQuality`, `VerdictFiabilite`, `FicheModele` |
+| Prédiction | `views/simulation`, `useSimulation`, `useVersionsModeles` | `ModelesPage`, `SimulationRequest.toRawMap`, `FacebookEncoder.encodeRow`, `SimulationService` |
+| Conseils | `views/recommandation`, `useRecommandation` | `ModelesPage`, `RecommandationService`, `FacebookSupportAnalysis`, `FacebookInverseOptimizer`, `FacebookSuggestionEngine` |
 | Listes et fiches | `router/entities`, `entities`, `models`, `services/api.ts` | `controllers`, `services`, `specification`, `repositories`, `DefaultColumnVisibilityService` |
 
 Les appels métier renvoient directement les objets de réponse. Les opérations sur les entités utilisent généralement `RestResponse`. Préserver les deux contrats et les alias publics. Pour une nouvelle page, vérifier `router/routes.ts`, `config/navigations.ts` et les liens d'accueil.
@@ -56,7 +56,8 @@ Côté Vue :
 1. Conserver `fb_post_id` comme clé de rapprochement. Les identifiants techniques des deux tables sont indépendants. Vérifier qu'une collecte répétée met à jour les publications existantes.
 2. Préserver la date UTC, les caractéristiques en heure locale et le traitement des mesures absentes. Vérifier les fenêtres de 7 et 30 jours et le cas de la première publication.
 3. Pour chaque nouvelle variable, suivre le chemin complet depuis le formulaire ou Meta jusqu'aux entités, au CSV, à l'en-tête Weka et à la prédiction. Comparer les deux encodeurs sur une même publication. Garder les mesures cibles et `rang_post` hors des variables explicatives.
-4. Vérifier les modèles déjà enregistrés après tout changement de sérialisation ou d'attributs. Si un réentraînement devient nécessaire, expliciter la raison et la procédure. Distinguer stockage, fiabilité et validation sur de nouvelles données.
+4. Vérifier les modèles déjà enregistrés après tout changement de sérialisation ou d'attributs. Si un réentraînement devient nécessaire, expliciter la raison et la procédure. Distinguer stockage, fiabilité et validation sur de nouvelles données. Augmenter `FacebookEncoder.VERSION` si l'encodage change.
+5. Passer par `ModelesPage` pour choisir un modèle. Un choix explicite invalide est refusé, jamais remplacé. Garder les identifiants de modèles hors de `toRawMap`.
 
 ## Commandes de référence
 
@@ -91,8 +92,8 @@ Rapporter séparément les résultats des tests, les parcours simulés et les ap
 
 Constats à réévaluer après modification.
 
-- `npx eslint .` signale 39 erreurs anciennes, surtout des imports inutilisés dans les écrans générés. Ne pas en ajouter.
-- Le lancement de l'entraînement est synchrone. La prédiction utilise toujours le dernier modèle de la page pour chaque cible. Le choix des versions est prévu en phase 4.
+- `npx eslint .` signale 33 erreurs anciennes, surtout des imports inutilisés dans les écrans générés. Ne pas en ajouter.
+- L'entraînement calcule une page à la fois sur tout le serveur. L'interface passe par `/entrainement/lancer-async`, la route synchrone reste disponible.
 - La simulation peut prédire des vues pour une photo. L'optimisation inverse restreint l'objectif de vues aux vidéos et albums. Clarifier la règle métier avant de l'uniformiser.
 - Une tâche interrompue par un arrêt du serveur ne reprend pas. Elle est abandonnée après deux minutes sans signe de vie.
 

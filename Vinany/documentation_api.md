@@ -312,7 +312,7 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
       "accuracy": 0.55,
       "baseline": 0.70,
       "nbInstances": 120,
-      "stockeEnBase": false,
+      "stockeEnBase": true,
       "resume": "Accuracy inférieure à la baseline"
     },
     {
@@ -333,7 +333,7 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 | Verdict | Signification |
 |---------|---------------|
 | `FIABLE` | Le modèle dépasse la baseline → stocké en base |
-| `NON_FIABLE` | Accuracy inférieure à la baseline → non stocké |
+| `NON_FIABLE` | Ne dépasse pas la baseline de façon régulière → stocké, avec un avertissement à la prédiction |
 | `INSUFFISANT` | Pas assez de données pour entraîner |
 | `ERREUR` | Erreur technique sur cette cible |
 
@@ -342,7 +342,36 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 - URL : `http://localhost:8080/entrainement/lancer`
 - Pas de body
 
-> ⚠️ L'opération peut prendre **plusieurs secondes** (validation croisée 5×10).
+> ⚠️ L'opération peut prendre **plusieurs secondes** (validation croisée 5×10). Pour une interface, préférer la variante suivante.
+
+---
+
+### `POST /entrainement/lancer-async`
+
+**Description :** Même calcul en tâche de fond. Réponse 202 immédiate avec `executionId`, ou 409 si une collecte ou un entraînement est déjà en cours sur la page.
+
+### `GET /entrainement/progression`
+
+**Description :** État du dernier entraînement de la page.
+
+```json
+{
+  "executionId": "8c8193f4-0304-4efd-813d-712f2b00a375",
+  "etat": "EN_COURS",
+  "enCours": true,
+  "actuel": 1,
+  "total": 3,
+  "message": "Évaluation des commentaires.",
+  "resultat": null,
+  "erreur": null
+}
+```
+
+`etat` vaut `EN_ATTENTE`, `EN_COURS`, `TERMINE`, `PARTIEL` (au moins une cible sans modèle) ou `ERREUR`. `resultat` contient le rapport une fois le calcul fini.
+
+### `GET /entrainement/historique`
+
+**Description :** Vingt derniers entraînements finis, au même format, du plus récent au plus ancien. `GET /entrainement/dernier-resultat` renvoie seulement le dernier rapport valable.
 
 ---
 
@@ -356,6 +385,7 @@ Consultation, renommage et suppression des modèles de la page active. Le binair
 |---------|----------|-------------|
 | `GET` | `/modelesclassificationfacebooks` | Liste paginée |
 | `POST` | `/modelesclassificationfacebooks/search` | Recherche paginée avec filtre |
+| `GET` | `/modelesclassificationfacebooks/versions` | Toutes les versions : date, algorithme, volume, verdict et `utilisable` |
 | `GET` | `/modelesclassificationfacebooks/{id}` | Récupère par ID |
 | `POST` | `/modelesclassificationfacebooks` | Retirée (410) : seul l'entraînement crée un modèle |
 | `PUT` | `/modelesclassificationfacebooks/{id}` | Renommer (`nomModele`) |
@@ -488,6 +518,14 @@ Ces endpoints permettent de simuler une publication Facebook et d'obtenir une pr
 
 > 💡 `/simulation/predire` et `/simulation/simuler` sont **exactement identiques** — les deux utilisent les modèles Weka entraînés.
 
+**Choix des versions :** le champ facultatif `modelesParCible` fixe un modèle par cible. Une cible absente utilise le dernier modèle de la page.
+
+```json
+{ "typePost": "photo", "modelesParCible": { "reactions_classe": 42 } }
+```
+
+Chaque prédiction indique la version utilisée dans `modele`. Un choix invalide est refusé : 404 `MODELE_INTROUVABLE` (supprimé ou d'une autre page), 422 `MODELE_AUTRE_CIBLE` ou `MODELE_INCOMPATIBLE`. `POST /recommandation` accepte le même champ, avec les identifiants lus dans `GET /recommandation/objectifs`.
+
 ---
 
 ## 7. ⚙️ Configuration des colonnes visibles
@@ -558,10 +596,10 @@ Permet de gérer quelles colonnes sont affichées dans le frontend pour chaque e
    GET /donneesfacebookbrutes?page=0&size=20
 
 4. Lancer l'entraînement des modèles
-   POST /entrainement/lancer
+   POST /entrainement/lancer-async, puis GET /entrainement/progression
 
 5. Vérifier les modèles entraînés
-   GET /modelesclassificationfacebooks?page=0&size=10
+   GET /modelesclassificationfacebooks/versions
 
 6. Prédire l'impact d'une publication simulée
    POST /simulation/predire  { ... caractéristiques ... }
