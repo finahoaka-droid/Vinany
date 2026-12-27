@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.example.vinany.dto.RecommandationRequest;
 import org.example.vinany.dto.RecommandationResultat;
 import org.example.vinany.services.RecommandationService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -60,21 +61,21 @@ public class RecommandationController {
             """
     )
     @PostMapping
-    public ResponseEntity<RecommandationResultat> recommander(@RequestBody RecommandationRequest request) {
+    public ResponseEntity<RecommandationResultat> recommander(@Valid @RequestBody RecommandationRequest request) {
         RecommandationResultat resultat = recommandationService.recommander(request);
         return ResponseEntity.ok(resultat);
     }
 
     @Operation(summary = "Alias mode RECOMMANDER", description = "Raccourci pour POST /recommandation avec mode=RECOMMANDER")
     @PostMapping("/recommander")
-    public ResponseEntity<RecommandationResultat> recommanderExplicite(@RequestBody RecommandationRequest request) {
+    public ResponseEntity<RecommandationResultat> recommanderExplicite(@Valid @RequestBody RecommandationRequest request) {
         if (request != null) request.setMode(RecommandationRequest.Mode.RECOMMANDER);
         return recommander(request);
     }
 
     @Operation(summary = "Alias mode SUGGERER", description = "Raccourci pour POST /recommandation avec mode=SUGGERER")
     @PostMapping("/suggerer")
-    public ResponseEntity<RecommandationResultat> suggerer(@RequestBody RecommandationRequest request) {
+    public ResponseEntity<RecommandationResultat> suggerer(@Valid @RequestBody RecommandationRequest request) {
         if (request != null) request.setMode(RecommandationRequest.Mode.SUGGERER);
         return recommander(request);
     }
