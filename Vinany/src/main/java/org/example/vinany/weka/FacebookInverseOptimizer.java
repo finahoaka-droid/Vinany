@@ -6,6 +6,7 @@ import weka.core.Instance;
 import weka.core.Instances;
 
 import java.util.*;
+import java.util.stream.Stream;
 
 /**
  * Recherche les profils observés (en base) maximisant une combinaison de classes cibles.
@@ -14,13 +15,14 @@ import java.util.*;
  */
 public class FacebookInverseOptimizer {
 
-    static final List<String> FEATURES = List.of(
+    static final List<String> FEATURES = Stream.of(List.of(
             "longueur_message", "nb_hashtags", "nb_tags",
             "contient_lien_externe", "contient_emoji", "contient_question",
             "type_post", "ratio_image", "nb_photos_album", "duree_video",
             "longueur_titre_video", "jour_semaine", "heure_publication",
-            "jours_depuis_dernier_post", "nb_posts_7j", "nb_posts_30j"
-    );
+            "jours_depuis_dernier_post", "nb_posts_7j", "nb_posts_30j",
+            "reel", "sponsorisee"
+    ), StyleTexte.COLONNES).flatMap(List::stream).toList();
 
     public static class Candidate {
         public final Map<String, String> raw;
@@ -50,7 +52,8 @@ public class FacebookInverseOptimizer {
         return candidates;
     }
 
-    static Instance instanceFrom(Instances header, Map<String, String> encoded) {
+    /** Ligne Weka d'un brouillon encodé. Une information facultative inconnue reste absente, jamais lue comme 0. */
+    public static Instance instanceFrom(Instances header, Map<String, String> encoded) {
         Instance instance = new DenseInstance(header.numAttributes());
         instance.setDataset(header);
         for (int i = 0; i < header.numAttributes(); i++) {
@@ -63,20 +66,27 @@ public class FacebookInverseOptimizer {
                     instance.setValue(i, contexte);
                 } else {
                     String value = encoded.get(nom);
-                    instance.setValue(i, value == null || value.isEmpty() ? 0 : Double.parseDouble(value));
+                    boolean vide = value == null || value.isEmpty();
+                    if (vide && FacebookEncoder.COLONNES_FACULTATIVES.contains(nom)) instance.setMissing(i);
+                    else instance.setValue(i, vide ? 0 : Double.parseDouble(value));
                 }
             }
         }
         return instance;
     }
 
+    /** Encode un profil brut et le place au niveau actuel de la page. */
+    public static Map<String, String> encoder(Map<String, String> raw, NiveauPage.Instantane niveau) {
+        return niveau.completer(FacebookEncoder.encodeRow(raw), raw.getOrDefault("type_post", ""));
+    }
+
     /** Probabilité de chaque classe voulue pour un profil brut donné. */
     public static Map<String, Double> probabilities(Map<String, String> raw,
                                                      Map<String, Classifier> models,
                                                      Map<String, Instances> headers,
-                                                     Map<String, String> targets) throws Exception {
-        Map<String, String> encoded = FacebookEncoder.encodeRow(raw);
-        String type = raw.getOrDefault("type_post", "");
+                                                     Map<String, String> targets,
+                                                     NiveauPage.Instantane niveau) throws Exception {
+        Map<String, String> encoded = encoder(raw, niveau);
         Map<String, Double> result = new LinkedHashMap<>();
 
         for (Map.Entry<String, String> target : targets.entrySet()) {
@@ -99,8 +109,9 @@ public class FacebookInverseOptimizer {
     static Candidate evaluate(Map<String, String> raw,
                               Map<String, Classifier> models,
                               Map<String, Instances> headers,
-                              Map<String, String> targets) throws Exception {
-        Map<String, String> encoded = FacebookEncoder.encodeRow(raw);
+                              Map<String, String> targets,
+                              NiveauPage.Instantane niveau) throws Exception {
+        Map<String, String> encoded = encoder(raw, niveau);
         Map<String, Double> confidences = new LinkedHashMap<>();
         double logScore = 0;
         int objectives = 0;
@@ -138,10 +149,11 @@ public class FacebookInverseOptimizer {
     public static List<Candidate> recommend(List<Map<String, String>> rawCandidates,
                                              Map<String, Classifier> models,
                                              Map<String, Instances> headers,
-                                             Map<String, String> targets) throws Exception {
+                                             Map<String, String> targets,
+                                             NiveauPage.Instantane niveau) throws Exception {
         List<Candidate> results = new ArrayList<>();
         for (Map<String, String> raw : rawCandidates) {
-            Candidate candidate = evaluate(raw, models, headers, targets);
+            Candidate candidate = evaluate(raw, models, headers, targets, niveau);
             if (candidate != null) results.add(candidate);
         }
         results.sort(Comparator.comparingDouble((Candidate c) -> c.score).reversed()
