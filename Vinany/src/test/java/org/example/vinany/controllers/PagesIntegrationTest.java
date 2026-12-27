@@ -71,6 +71,9 @@ class PagesIntegrationTest {
         meta = MetaSimulee.demarrer();
         String sorties = Files.createTempDirectory("vinany-it").toString();
         r.add("app.meta.graph-url", () -> "http://127.0.0.1:" + meta.getAddress().getPort());
+        // Un .env local peut contenir une vraie application Meta.
+        r.add("app.meta.app-id", () -> "");
+        r.add("app.meta.app-secret", () -> "");
         r.add("app.jetons.cle-active", () -> "neuve");
         r.add("app.jetons.cles", () -> CLES);
         r.add("app.collecte.csv-output-dir", () -> sorties);
@@ -351,5 +354,13 @@ class PagesIntegrationTest {
         assertThat(pages.rechiffrerJetons()).isZero();
         assertThat(sql.queryForObject("SELECT version_cle FROM acces_facebook WHERE rattachement_id = ?::uuid", String.class, id)).isEqualTo("neuve");
         alice.ecrire(HttpMethod.POST, "/pages/" + id + "/verifier", null).andExpect(jsonPath("$.acces.etatCode").value("PARTIEL"));
+    }
+
+    /** Sans application Meta, la saisie manuelle reste la seule voie. */
+    @Test
+    void lAjoutViaFacebookResteFermeSansConfiguration() throws Exception {
+        alice.lire("/facebook/disponibilite").andExpect(status().isOk()).andExpect(jsonPath("$.disponible").value(false));
+        alice.ecrire(HttpMethod.POST, "/facebook/autorisation", Map.of()).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.errors.code").value("FACEBOOK_NON_CONFIGURE"));
     }
 }

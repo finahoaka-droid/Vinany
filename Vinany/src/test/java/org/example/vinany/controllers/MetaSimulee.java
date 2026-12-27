@@ -22,6 +22,19 @@ final class MetaSimulee {
     /** Retient les listes de publications tant que le verrou n'est pas ouvert. */
     static volatile CountDownLatch attente = new CountDownLatch(0);
 
+    // Application du pilote et consentements.
+    static final String APPLICATION = "111111111111";
+    static final String CLE_APPLICATION = "cle-tres-confidentielle";
+    /** Pages accordées pour un code. Un code ne sert qu'une fois. */
+    static final Map<String, List<String>> CODES = new ConcurrentHashMap<>();
+    static final Set<String> DROITS_REFUSES = ConcurrentHashMap.newKeySet();
+    /** Diagnostic d'un jeton. Sans entrée, Meta refuse de le donner. */
+    static final Map<String, String> DIAGNOSTICS = new ConcurrentHashMap<>();
+    static volatile boolean diagnosticEnPanne;
+    static final List<String> CHEMINS = new CopyOnWriteArrayList<>();
+    private static final Map<String, List<String>> PERSONNES = new ConcurrentHashMap<>();
+    private static volatile String adresse;
+
     private MetaSimulee() {
     }
 
@@ -44,6 +57,7 @@ final class MetaSimulee {
             echange.close();
         });
         meta.start();
+        adresse = "http://127.0.0.1:" + meta.getAddress().getPort();
         return meta;
     }
 
@@ -52,6 +66,12 @@ final class MetaSimulee {
         REFUS_MESURES.clear();
         JETONS_RECUS.clear();
         PUBLICATIONS.clear();
+        CODES.clear();
+        DROITS_REFUSES.clear();
+        DIAGNOSTICS.clear();
+        CHEMINS.clear();
+        PERSONNES.clear();
+        diagnosticEnPanne = false;
         attente.countDown();
         attente = new CountDownLatch(0);
     }
@@ -60,7 +80,67 @@ final class MetaSimulee {
         return "secret-" + page + "-" + suffixe;
     }
 
+    /** Diagnostic favorable, sans échéance, avec une fin d'accès aux données. page : seule page couverte par les droits. */
+    static String diagnostic(String application, String page, String... droits) {
+        String liste = String.join("\",\"", droits);
+        StringJoiner parPage = new StringJoiner(",", "[", "]");
+        for (String d : droits) parPage.add("{\"scope\":\"" + d + "\",\"target_ids\":[\"" + page + "\"]}");
+        return "{\"data\":{\"app_id\":\"" + application + "\",\"type\":\"PAGE\",\"is_valid\":true,\"issued_at\":1767225600,"
+                + "\"expires_at\":0,\"data_access_expires_at\":1774612715,\"scopes\":[\"" + liste + "\"],"
+                + "\"granular_scopes\":" + parPage + "}}";
+    }
+
+    private static final String REFUS_GENERAL = "{\"error\":{\"message\":\"Refus\",\"code\":100}}";
+
+    private static String echangerCode(Map<String, String> p) {
+        if (!APPLICATION.equals(p.get("client_id")) || !CLE_APPLICATION.equals(p.get("client_secret"))) return REFUS_GENERAL;
+        if (p.containsKey("fb_exchange_token")) {
+            String court = p.get("fb_exchange_token");
+            if (!PERSONNES.containsKey(court)) return REFUS_GENERAL;
+            PERSONNES.put("long-" + court, PERSONNES.remove(court));
+            return "{\"access_token\":\"long-" + court + "\"}";
+        }
+        List<String> pages = p.get("redirect_uri").endsWith("/facebook/retour") ? CODES.remove(p.get("code")) : null;
+        if (pages == null) return REFUS_GENERAL;
+        PERSONNES.put("personne-" + p.get("code"), pages);
+        return "{\"access_token\":\"personne-" + p.get("code") + "\",\"expires_in\":3600}";
+    }
+
+    /** Une page par réponse, pour éprouver la pagination. */
+    private static String comptes(Map<String, String> p) {
+        List<String> pages = PERSONNES.get(p.get("access_token"));
+        int rang = Integer.parseInt(p.getOrDefault("after", "0"));
+        if (rang >= pages.size()) return "{\"data\":[]}";
+        String page = pages.get(rang);
+        String suite = rang + 1 == pages.size() ? "" : ",\"paging\":{\"next\":\"" + adresse
+                + "/v27.0/me/accounts?access_token=" + p.get("access_token") + "&after=" + (rang + 1) + "\"}";
+        return "{\"data\":[{\"id\":\"" + page + "\",\"name\":\"Page " + page + "\",\"tasks\":[\"ANALYZE\"],"
+                + "\"access_token\":\"" + jeton(page, "fb") + "\"}]" + suite + "}";
+    }
+
     private static String repondre(String chemin, Map<String, String> parametres) {
+        CHEMINS.add(chemin);
+        switch (chemin) {
+            case "/v27.0/oauth/access_token" -> {
+                return echangerCode(parametres);
+            }
+            case "/v27.0/me/accounts" -> {
+                return comptes(parametres);
+            }
+            case "/v27.0/me/permissions" -> {
+                StringJoiner droits = new StringJoiner(",", "{\"data\":[", "]}");
+                for (String d : List.of("pages_show_list", "pages_read_engagement", "pages_read_user_content", "read_insights")) {
+                    droits.add("{\"permission\":\"" + d + "\",\"status\":\"" + (DROITS_REFUSES.contains(d) ? "declined" : "granted") + "\"}");
+                }
+                return droits.toString();
+            }
+            case "/v27.0/debug_token" -> {
+                if (diagnosticEnPanne) return "{\"error\":{\"message\":\"Panne\",\"code\":2}}";
+                return DIAGNOSTICS.getOrDefault(parametres.get("input_token"), REFUS_GENERAL);
+            }
+            default -> {
+            }
+        }
         String jeton = parametres.get("access_token");
         JETONS_RECUS.add(jeton);
         if (REFUS.containsKey(jeton)) return refuser(jeton, REFUS.get(jeton));
