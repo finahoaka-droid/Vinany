@@ -1,96 +1,33 @@
-# Vinany
+# API Vinany
 
-Application Spring Boot qui collecte les publications d'une page Facebook via
-l'API Graph, calcule leurs caractéristiques, les encode en variables
-numériques prêtes pour la régression et les enregistre dans PostgreSQL. Une API
-REST permet ensuite de consulter, rechercher et exporter les données brutes et
-encodées.
+Le backend Spring Boot collecte les publications Facebook, calcule leurs caractéristiques et les conserve dans PostgreSQL. Weka utilise l'historique pour entraîner des modèles de classification. L'API fournit les prédictions, les recommandations et les suggestions.
 
-## Pré-requis
+## Configuration locale
 
-- JDK 21 ;
-- PostgreSQL, accessible par défaut sur `localhost:5433`, avec une base `facebook` ;
-- un token Facebook Graph API ayant accès aux publications et aux insights de la page.
+Suivez le [guide d'installation](../README.md#installation-locale) pour préparer PostgreSQL et le JDK 21. La base par défaut est `vinany` sur `localhost:5432`. Si elle existe déjà avec ses quatre tables, ne relancez pas le script de création.
 
-Les identifiants ne sont pas dans le code. `application.yml` les lit dans des
-variables d'environnement, listées dans `.env.example` :
+Depuis ce dossier, copiez [.env.example](.env.example) vers `.env` si le fichier est absent, puis renseignez `DB_PASSWORD`. Adaptez `DB_URL` et `DB_USERNAME` si nécessaire. [application.yml](src/main/resources/application.yml) charge ces paramètres pour Spring Data et Weka. Gardez le mot de passe dans le fichier local ignoré par Git.
 
-| Variable | Rôle | Défaut |
-|---|---|---|
-| `DB_URL` | URL JDBC | `jdbc:postgresql://localhost:5433/facebook` |
-| `DB_USERNAME` | Utilisateur PostgreSQL | `postgres` |
-| `DB_PASSWORD` | Mot de passe PostgreSQL | aucun (obligatoire) |
-| `FACEBOOK_ACCESS_TOKEN` | Token Graph API (facultatif, voir ci-dessous) | vide |
-| `FACEBOOK_PAGE_ID` | Identifiant de la page (facultatif, voir ci-dessous) | vide |
+## Démarrage du serveur
 
-### Page Facebook et token
+Depuis `Vinany/`, utilisez `sh ./mvnw spring-boot:run` sous macOS ou Linux, ou `.\mvnw.cmd spring-boot:run` sous Windows. La [racine de l'API](http://127.0.0.1:9000/vinany/) redirige vers Swagger UI.
 
-L'identifiant de la page et son token se saisissent dans l'interface, en haut de
-la page **Collecte** (bloc « Page Facebook et token »). Vinany vérifie le token
-auprès de Meta avant de l'enregistrer : il doit s'agir du **token de la Page**
-dont on donne l'identifiant, pas du token utilisateur. La configuration est
-stockée dans la table `configuration_facebook` ; l'API ne renvoie jamais le
-token en entier, seulement un aperçu masqué.
+## Connexion Facebook
 
-Pour changer de page ou renouveler un token expiré, il suffit de saisir les
-nouvelles valeurs dans ce même bloc : aucun fichier ni aucune ligne de code à
-modifier.
+Dans [Collecte](http://localhost:5173/collecte), saisissez l'identifiant et le jeton de la page. Vinany vérifie auprès de Meta que le jeton appartient à cette page, puis enregistre la configuration dans `configuration_facebook`. L'API affiche uniquement un aperçu masqué. Pour renouveler le jeton, utilisez le même formulaire.
 
 Tant que rien n'a été saisi dans l'interface, Vinany utilise les variables
 `FACEBOOK_ACCESS_TOKEN` et `FACEBOOK_PAGE_ID` si elles sont définies.
 
-Dans `application.yml`, ces deux propriétés doivent avoir une valeur par défaut
-vide pour que l'application démarre sans elles :
+## Exemple de collecte
 
-```yaml
-facebook:
-  access-token: ${FACEBOOK_ACCESS_TOKEN:}
-  page-id: ${FACEBOOK_PAGE_ID:}
-```
-
-## Installation de la base
-
-```sh
-createdb -p 5433 -U postgres facebook
-psql -h localhost -p 5433 -U postgres -d facebook -f sql/schema.sql
-```
-
-Le schéma n'est pas généré par Hibernate (`ddl-auto: none`) : `sql/schema.sql`
-crée les tables `donnees_facebook_brutes` et `donnees_facebook_encoded`.
-
-Pour la saisie de la page et du token depuis l'interface, créer aussi la table
-`configuration_facebook` :
-
-```sh
-psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-27_configuration_facebook.sql
-```
-
-## Lancement — Linux/macOS
-
-```sh
-export DB_PASSWORD='...'
-./mvnw spring-boot:run
-```
-
-## Lancement — Windows PowerShell
-
-```powershell
-$env:DB_PASSWORD = "..."
-.\mvnw.cmd spring-boot:run
-```
-
-L'application écoute sur `http://localhost:9000/vinany`. La racine
-redirige vers Swagger UI (`/swagger-ui/index.html`).
-
-## Utilisation
-
-Vérifier d'abord que le token est valide :
+Vérifiez la connexion à Meta avec la page configurée.
 
 ```sh
 curl http://localhost:9000/vinany/collecte/test-connexion
 ```
 
-Lancer la collecte sur une période :
+La requête suivante lance une collecte et écrit les résultats en base.
 
 ```sh
 curl -X POST http://localhost:9000/vinany/collecte/lancer \
@@ -98,7 +35,7 @@ curl -X POST http://localhost:9000/vinany/collecte/lancer \
   -d '{"since": "2024-10-01", "until": "2026-07-14"}'
 ```
 
-Réponse :
+Exemple de réponse partielle
 
 ```json
 {
@@ -117,12 +54,13 @@ Si l'API Facebook renvoie une erreur (token expiré, par exemple), la base n'est
 pas modifiée et le détail est renvoyé dans `erreurApi`. Si la période ne
 contient aucune publication, la réponse l'indique et la base reste intacte.
 
-### Consultation des données
+## Consultation des données
 
 | Ressource | Table |
 |---|---|
 | `/donneesfacebookbrutes` | `donnees_facebook_brutes` |
 | `/donneesfacebookencodeds` | `donnees_facebook_encoded` |
+| `/modelesclassificationfacebooks` | `modeles_classification_facebook` |
 
 | Méthode | Sous-route | Description |
 |---|---|---|
@@ -137,37 +75,29 @@ visibilité des colonnes côté interface (`config/column-visibility.json`).
 
 ## Données produites
 
-**Données brutes** (`donnees_facebook_brutes`) :
+| Famille | Mesures ou caractéristiques |
+| --- | --- |
+| Texte | Longueur du message, hashtags, mentions, lien externe, emoji, question |
+| Média | Type de publication, format de l'image, nombre de photos, durée et longueur du titre de la vidéo |
+| Calendrier | Jour, heure, délai depuis la publication précédente, fréquence sur 7 et 30 jours |
+| Résultats | Vues, réactions et commentaires |
 
-- contenu : longueur du message, nombre de hashtags et de tags, lien externe, emoji, question ;
-- média : type de post (`texte`, `photo`, `album`, `video`, `lien`, `evenement`), ratio d'image, nombre de photos d'un album, durée et longueur du titre d'une vidéo ;
-- temps : jour de la semaine, heure, jours depuis le dernier post, nombre de posts sur 7 et 30 jours ;
-- métriques : vues, réactions, commentaires.
+L'encodage convertit les booléens en 0 ou 1. Les indicateurs de type et de jour prennent le texte et le dimanche comme références. Le format d'image devient `log(largeur / hauteur)` ou 0 si le format est absent.
 
-**Données encodées** (`donnees_facebook_encoded`) :
+La collecte écrit deux traces horodatées (`trace_collecte_*.csv` et `trace_encoded_*.csv`) et régénère `features_facebook_encoded.csv`. Le dossier par défaut est `output/`. La variable `CSV_OUTPUT_DIR` permet de le changer.
 
-- booléens convertis en 0/1 ;
-- variables catégorielles en one-hot, avec une modalité de référence omise pour éviter la colinéarité (`texte` pour le type de post, `dimanche` pour le jour) ;
-- ratio d'image converti en `log(largeur / hauteur)`, valeur 0 si absent.
+## Règles de collecte
 
-Chaque collecte génère aussi un CSV horodaté dans `output/`
-(`trace_collecte_<since>_<until>_<horodatage>.csv`) qui contient les deux jeux
-de données, pour audit.
-
-## Règles de collecte et limites
-
-- **Remplacement** : chaque collecte réussie vide les deux tables avant de les réécrire, dans une seule transaction. Une collecte en échec ne laisse pas de données partielles.
-- **Vues** : `post_media_view` est conservée pour tous les types de posts. Elle vaut `NULL` seulement quand l'API ne la renvoie pas pour un post photo, lien, texte ou événement ; une vidéo ou un album sans vues est ignoré.
-- **Indicateurs temporels** : « jours depuis le dernier post » et les nombres de posts sur 7 et 30 jours sont calculés sur la période collectée uniquement. Les premiers posts d'une période n'ont donc pas d'historique avant `since`, et le premier post n'a pas de valeur pour « jours depuis le dernier post ».
-- **Métriques indisponibles** : une mesure absente n'est jamais remplacée par 0. Un post dont les réactions ou les commentaires ne peuvent pas être lus est ignoré, avec un avertissement dans la réponse de la collecte. Les vues d'un post photo, lien, texte ou événement restent `NULL`. Une ligne dont une mesure est `NULL` reçoit la classe `non_applicable` pour cette cible : elle n'entre ni dans le calcul des seuils ni dans l'entraînement.
-- **Fuseau horaire** : le jour et l'heure de publication sont calculés dans le fuseau `app.collecte.fuseau-horaire` (par défaut `Indian/Antananarivo`, UTC+3), pas en UTC. L'heure saisie à la simulation est donc une heure locale. `date_publication` reste en UTC.
-- **Temps de collecte** : chaque post déclenche plusieurs appels à l'API (insights, commentaires, vidéo). Une longue période prend du temps (environ une seconde par publication).
-- **Sécurité** : l'API REST n'est pas authentifiée et le CORS est ouvert. Elle est prévue pour un usage local.
+- La collecte conserve l'historique et met à jour les publications déjà connues par `fb_post_id`. Les classes sont recalculées sur tout l'historique.
+- Un post sans réactions mesurables ou sans décompte de commentaires est ignoré. Les vues sont obligatoires pour les vidéos et albums. Pour les autres formats, les vues manquantes restent à `NULL` et la classe `non_applicable` exclut cette ligne de l'entraînement pour cette cible.
+- Les compteurs à 7 et 30 jours dépendent de la période demandée. La première publication de cette période n'a pas de délai antérieur connu.
+- Le jour et l'heure sont calculés dans le fuseau `app.collecte.fuseau-horaire` (par défaut `Indian/Antananarivo`, UTC+3). La date `date_publication` reste en UTC.
+- Chaque publication entraîne plusieurs appels à Meta. Pour les longues périodes, privilégiez la [collecte asynchrone](../README.md#repères-api).
 
 ## Structure du projet
 
 ```
-src/main/java/org/example/Vinany/
+src/main/java/org/example/vinany/
 ├── config/          Configuration web (CORS, redirection Swagger)
 ├── controllers/     Endpoints REST (collecte, consultation, colonnes)
 ├── dto/             Requête et résultat de la collecte
@@ -177,7 +107,7 @@ src/main/java/org/example/Vinany/
 ├── services/        Graph API, encodage, orchestration de la collecte
 ├── specification/   Critères de recherche dynamiques
 └── utils/           Export CSV, conversions, utilitaires
-sql/schema.sql       Schéma PostgreSQL
+../create.sql        Schéma PostgreSQL
 config/              Visibilité des colonnes
-output/              CSV de trace générés (non versionné)
+output/              Traces et CSV d’entraînement, en partie versionnés
 ```
