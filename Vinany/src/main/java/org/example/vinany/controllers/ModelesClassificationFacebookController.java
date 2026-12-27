@@ -186,7 +186,7 @@ public class ModelesClassificationFacebookController {
 	  String csvContent = modelesclassificationfacebookService.exportModelesClassificationFacebookToCSV(modelesclassificationfacebook);
 	  
 	  return ResponseEntity.ok()
-	   .header("Content-Disposition", "attachment; filename=data.csv")
+	   .header("Content-Disposition", "attachment; filename=ModelesClassificationFacebook.csv")
 	   .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
 	   .body(csvContent.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 	}

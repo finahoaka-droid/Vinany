@@ -185,7 +185,7 @@ public class DonneesFacebookEncodedController  {
 	  String csvContent = donneesfacebookencodedService.exportDonneesFacebookEncodedToCSV(donneesfacebookencoded);
 	  
 	  return ResponseEntity.ok()
-	   .header("Content-Disposition", "attachment; filename=data.csv")
+	   .header("Content-Disposition", "attachment; filename=DonneesFacebookEncoded.csv")
 	   .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
 	   .body(csvContent.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 	}
