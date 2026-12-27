@@ -209,7 +209,7 @@ erDiagram
 | - | - |
 | `utilisateur` | UUID, identifiant normalisé unique, empreinte du mot de passe, `statut_code`, version de sécurité, indicateur de mot de passe à changer, dates de création et de dernière connexion. Normaliser de la même façon à l’inscription et à la connexion. |
 | `rattachement_page` | UUID, `utilisateur_id`, `fb_page_id` texte, nom officiel, alias, `type_code`, date de dernière utilisation, version de modification. Unicité sur le couple utilisateur et page Facebook. |
-| `acces_facebook` | Uniquement pour une page enregistrée. Clé primaire et étrangère `rattachement_id`, jeton chiffré, nonce, version de clé, application Meta, dates d’émission, d’expiration et de contrôle, `etat_code`, code d’erreur filtré. |
+| `acces_facebook` | Uniquement pour une page enregistrée. Clé primaire et étrangère `rattachement_id`, jeton chiffré, nonce, version de clé, application Meta, dates d’émission, d’expiration, de fin d’accès aux données et de contrôle, `etat_code`, code d’erreur filtré. |
 | `acces_permission` | Permissions accordées à un accès. Clé primaire `(rattachement_id, permission_code)`, avec une clé étrangère vers `acces_facebook` et une vers `permission_meta`. |
 | `execution` | UUID, rattachement, `type_code`, `etat_code`, `etape_code`, période ou paramètres, dates, battement de vie, progression, résultat par cible, clé d’idempotence, version d’encodeur et empreinte du jeu de données. |
 | `donnees_facebook_brutes` | Conserver les colonnes et ID existants. Ajouter le rattachement et la dernière collecte. Unicité sur `(rattachement_id, fb_post_id)`. |
@@ -340,6 +340,7 @@ Les traces ne contiennent ni `fb_post_id` ni identifiant de page. Elles ne suffi
 | `02_executions_et_liens.sql` | Créer et remplir les autres tables de référence, puis créer exécutions, fichiers et journal de reprise, puis ajouter les colonnes facultatives. Maintenir les contraintes historiques pendant la préparation. |
 | `03_reprise_controlee.sql` | Rattacher les paires et les modèles au compte désigné, consigner les exceptions et vérifier les totaux. Confier le chiffrement à une commande Spring hors ligne, sans secret dans le SQL. |
 | `04_contraintes_et_bascule.sql` | Vérifier les préconditions, imposer les liens et remplacer les anciennes unicités par des unicités par page. Applicable aussi après 02 sur une base neuve. |
+| `05_fin_acces_donnees.sql` | Ajouter la fin d’accès aux données au diagnostic du jeton. Une colonne facultative, sans effet sur les lignes existantes. |
 
 ## Bilan de la phase 0
 
@@ -421,6 +422,25 @@ Vérifié par 102 tests Java et 22 tests Vue, puis dans le navigateur avec un se
 
 **Corrigé en [phase 3](#bilan-de-la-phase-3).** Une collecte sur une période courte recalculait le délai et les compteurs à 7 et 30 jours sans les publications qui précèdent, puis remplaçait les valeurs déjà enregistrées.
 
+## Bilan de la phase 5
+
+Réalisée le 28 décembre 2026 : ajout et reconnexion d’une page via Facebook, diagnostic des jetons, rappel avant l’échéance.
+
+**Essai de l’adresse de retour.** Le 28 décembre 2026, avec l’application « Vinany - Collecte publications » en mode développement et un compte qui y a un rôle, Meta a redirigé en HTTP vers `http://localhost:5173/vinany/facebook/retour`, avec `code` et la valeur `state` transmise. Le HTTPS local n’est donc pas nécessaire pour le pilote. Meta [réserve cette tolérance](https://developers.facebook.com/blog/post/2018/06/08/enforce-https-facebook-login/) aux applications en développement : une ouverture publique demandera HTTPS.
+
+| Choix | Effet |
+| - | - |
+| Tentative | Gardée dans la session du serveur, dix minutes, une seule fois, cinq au plus par session. La déconnexion et l’arrêt du serveur l’effacent. |
+| Jeton de la personne | Sert à lister les pages, jamais enregistré. Seul le jeton de chaque page choisie est chiffré en base. |
+| Reconnexion | Seule la page visée est proposée. Une page supprimée entre-temps n’est pas recréée. |
+| Page déjà enregistrée | Affichée mais non cochée. Son jeton ne change que sur demande. |
+| Droits exigés | Avec Facebook : `pages_read_engagement`, `pages_read_user_content` et `read_insights`, sinon refus. Un jeton saisi reste accepté, avec le droit manquant affiché. |
+| Diagnostic | Demandé avec l’application configurée, puis avec le jeton lui-même. Un jeton d’une autre application peut donc être diagnostiqué. Si Meta refuse, l’état reste `PARTIEL`. |
+| Échéances | L’expiration et la fin d’accès aux données sont distinctes. Un jeton sans échéance annoncée peut perdre l’accès aux données. Le rappel suit la première des deux dates. |
+| Schéma | `05_fin_acces_donnees.sql` ajoute `date_fin_donnees` à `acces_facebook`. À appliquer avant de démarrer cette version. |
+
+Vérifié par 142 tests Java et 36 tests Vue, puis dans le navigateur avec un serveur Meta simulé : ajout de plusieurs pages, droit manquant, annulation. Essai réel en lecture seule du diagnostic avec les jetons e-Fanamby et VDFI, sur une base de test : état `VALIDE`, quatre droits accordés, aucune expiration annoncée, fin d’accès aux données le 28 mars 2027. Aucun jeton dans les réponses ni dans le journal. L’échange réel du code avec la clé de l’application reste à vérifier sur le poste de Nomena.
+
 ## Transition depuis le tutoriel
 
 Le [tutoriel actuel](https://docs.google.com/document/d/1eoEj6O8WRvc27uwUNv0by7wk5qcgjOKPams_406FI70) distingue le jeton utilisateur, son extension et le jeton de page. Conserver cette distinction côté serveur. L’étape 9 du document décrit encore le fichier `.env`. La révision étudiée dispose aussi d’un formulaire dans Collecte. Le pilote conserve la saisie manuelle pour démarrer vite et enregistrer une page. Facebook Login évite ensuite de manipuler ces secrets.
@@ -439,7 +459,7 @@ Réutiliser la vérification actuelle, qui compare l’identifiant renvoyé par 
 
 Un jeton de courte durée [expire en quelques heures](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/). La collecte de 1 722 publications du 27 décembre a duré environ 36 minutes. Si le jeton expire pendant la pagination ou le traitement, arrêter la tâche, laisser l’historique intact et demander un nouveau jeton. Conseiller un jeton longue durée avant d’enregistrer une page.
 
-Un jeton créé avec une autre application Meta reste utilisable pour la collecte. Son diagnostic est partiel, car `/debug_token` demande une autorisation de l’application émettrice.
+Un jeton créé avec une autre application Meta reste utilisable pour la collecte. Son diagnostic passe par le jeton lui-même, voir le [bilan de la phase 5](#bilan-de-la-phase-5). Il reste partiel si Meta le refuse.
 
 ## Séquence d’autorisation
 
@@ -524,7 +544,7 @@ Les notes de version v22.0 à v27.0 ne signalent aucun changement sur ces appels
 
 Ces variables concernent le poste local. Déclarer côté serveur `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI`, `META_GRAPH_VERSION`, `VINANY_TOKEN_KEY_ID` et `CSV_OUTPUT_DIR`. Résoudre la clé active et les anciennes clés depuis un stockage de secrets externe. Réserver `.env` au développement local et documenter les noms sans valeurs sensibles dans `.env.example`. Valider la configuration du pilote au démarrage. Sans `META_APP_ID` ni `META_APP_SECRET`, masquer l’ajout via Facebook et garder la saisie manuelle.
 
-L’URL de retour locale proposée est `http://localhost:5173/vinany/facebook/retour`. Les [règles de sécurité de Meta](https://developers.facebook.com/docs/facebook-login/security/) prévoient HTTPS pour les redirections et ne précisent pas le cas de `localhost`. Tester ce point au début de la phase 5, avant tout développement.
+L’URL de retour locale est `http://localhost:5173/vinany/facebook/retour`. Les [règles de sécurité de Meta](https://developers.facebook.com/docs/facebook-login/security/) prévoient HTTPS pour les redirections. L’essai du 28 décembre 2026 confirme que HTTP fonctionne en local, voir le [bilan de la phase 5](#bilan-de-la-phase-5). Procédure pour le refaire :
 
 1. Déclarer cette URL dans l’application Meta commune.
 

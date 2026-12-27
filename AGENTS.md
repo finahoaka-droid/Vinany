@@ -15,7 +15,7 @@ Le code Java se trouve dans `Vinany/src/main/java/org/example/vinany/`, le code 
 | Parcours | Interface | Backend |
 | --- | --- | --- |
 | Comptes et session | `views/public`, `views/compte`, `useSessionStore`, `router/gardes.ts`, `services/http.ts` | `AuthController`, `DefaultCompteService`, `SessionCompteService`, `SecurityConfig` |
-| Pages et jetons | `views/pages`, `components/page`, `usePagesStore`, `useChangementPage` | `PagesController`, `DefaultPageService`, `ChiffrementJetons`, `AccesPageActive` |
+| Pages et jetons | `views/pages`, `components/page`, `usePagesStore`, `useChangementPage`, `useFacebook` | `PagesController`, `DefaultPageService`, `ChiffrementJetons`, `AccesPageActive`, `FacebookController`, `AutorisationsFacebook`, `ConnexionMeta` |
 | Collecte | `views/collecte`, `useCollecte`, `CollecteService.ts` | `CollecteController`, `FacebookGraphApiService`, `CollecteService`, `ExecutionService`, `FichiersPage` |
 | Encodage et apprentissage | `views/entrainement`, `useEntrainement` | `FacebookEncoderService`, `ClassesFacebook`, `WekaEntrainementService`, `ModelQuality`, `VerdictFiabilite`, `FicheModele` |
 | Prédiction | `views/simulation`, `useSimulation`, `useVersionsModeles` | `ModelesPage`, `SimulationRequest.toRawMap`, `FacebookEncoder.encodeRow`, `SimulationService` |
@@ -106,6 +106,7 @@ Signaler toute nouvelle faille à Nomena et convenir avec lui du traitement.
 - Transmettre un `AccesPage` à chaque appel vers Meta. Ne pas garder de page ou de jeton dans un service partagé.
 - Côté Vue, passer par `services/http.ts` pour tout appel, afin de garder le jeton CSRF, la page active et la fin de session. Déclarer une route `donnees` si elle lit des publications ou des modèles. Conserver une écoute locale pour les essais.
 - Les jetons sont chiffrés dans `acces_facebook`, avec une clé lue dans `VINANY_TOKEN_KEYS`. Ne jamais les renvoyer, même partiellement, ni les écrire dans un message ou un journal. Sur une ancienne base, `configuration_facebook.access_token` reste en clair jusqu'à la commande `--reprendre-jeton`. Exclure secrets, journaux sensibles et sauvegardes des commits et des captures.
+- Le consentement Facebook garde les jetons dans la session du serveur (`AutorisationsFacebook`), jamais en base avant confirmation. `/facebook/retour` est publique : elle n'appelle Meta que pour un `state` connu de la session et ne renvoie qu'une redirection interne. Ajouter tout nouveau cas à `FacebookIntegrationTest`.
 - `ModelQuality.deserialiser` relit des objets Java depuis la base. Les modèles viennent uniquement de l'entraînement : l'API n'accepte, ne renvoie et n'exporte aucun binaire. Conserver cette règle et réserver les essais aux modèles produits par une source de confiance.
 
 ## Style des échanges

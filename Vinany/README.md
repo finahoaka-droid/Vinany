@@ -14,7 +14,7 @@ Depuis `Vinany/`, utilisez `sh ./mvnw spring-boot:run` sous macOS ou Linux, ou `
 
 ## Connexion Facebook
 
-Créez d'abord la [clé de chiffrement](../README.md#clé-de-chiffrement-des-jetons). Dans [Mes pages](http://localhost:5173/pages), saisissez ensuite l'identifiant et le jeton de la page. Vinany vérifie auprès de Meta que le jeton appartient à cette page, puis le chiffre dans `acces_facebook`. L'API ne le renvoie jamais. Les variables `FACEBOOK_ACCESS_TOKEN` et `FACEBOOK_PAGE_ID` ne sont plus lues.
+Créez d'abord la [clé de chiffrement](../README.md#clé-de-chiffrement-des-jetons). Dans [Mes pages](http://localhost:5173/pages), saisissez ensuite l'identifiant et le jeton de la page. Vinany vérifie auprès de Meta que le jeton appartient à cette page, puis le chiffre dans `acces_facebook`. L'API ne le renvoie jamais. Avec une [application Meta](../README.md#application-meta), l'ajout et la reconnexion se font aussi par le consentement Facebook. Les variables `FACEBOOK_ACCESS_TOKEN` et `FACEBOOK_PAGE_ID` ne sont plus lues.
 
 `META_GRAPH_VERSION` choisit la version de l'API Graph, `v27.0` par défaut.
 

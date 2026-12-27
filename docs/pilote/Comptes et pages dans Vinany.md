@@ -81,7 +81,7 @@ Depuis la phase 3, les publications, les modèles, la progression, les rapports 
 
 **Ajout via Facebook.** Après autorisation, Vinany présente les [pages accessibles](https://developers.facebook.com/docs/pages-api/getting-started/). Pour chaque page sélectionnée, le serveur obtient le jeton longue durée, vérifie l’identité de la page et les permissions, puis chiffre le jeton avant de l’enregistrer.
 
-**Fiche de page.** Afficher la validité, la page, l’application émettrice, les permissions, les dates disponibles et le dernier contrôle. Le [diagnostic de Meta](https://developers.facebook.com/docs/graph-api/reference/debug_token/) exige une autorisation liée à l’application qui a délivré le jeton. Un jeton saisi à la main et créé avec une autre application donne donc un diagnostic partiel. Distinguer un diagnostic indisponible d’un jeton invalide.
+**Fiche de page.** Afficher la validité, la page, l’application émettrice, les permissions, les dates disponibles et le dernier contrôle. Le [diagnostic de Meta](https://developers.facebook.com/docs/graph-api/reference/debug_token/) accepte le jeton de l’application émettrice ou le jeton de page lui-même. S’il est refusé, le diagnostic reste partiel. Distinguer un diagnostic indisponible d’un jeton invalide.
 
 **Renouvellement.** Un [jeton de page longue durée](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/) peut être invalidé même sans échéance fixe. L’utilisateur colle un nouveau jeton ou réautorise la même page via Facebook. Si la vérification échoue, le serveur conserve la configuration précédente et l’historique.
 
@@ -89,7 +89,7 @@ Depuis la phase 3, les publications, les modèles, la progression, les rapports 
 
 **Inscription libre.** Tout inscrit peut se connecter à Vinany et utiliser le démarrage rapide avec un jeton valide pour sa page.
 
-**Connexion Facebook.** Elle est prévue en phase 5, après la saisie manuelle. L’adresse de retour en `localhost` est à tester avant son développement. Pour ajouter une page par ce moyen, il faut un rôle dans l’application Meta commune et les droits nécessaires sur la page. Avec un [accès standard](https://developers.facebook.com/docs/graph-api/overview/access-levels/), Meta réserve les permissions aux personnes ayant un rôle dans l’application.
+**Connexion Facebook.** Disponible depuis la phase 5, si l’application Meta est configurée sur le poste. L’essai de l’adresse de retour en `localhost` a réussi le 28 décembre 2026. Pour ajouter une page par ce moyen, il faut un rôle dans l’application Meta commune et les droits nécessaires sur la page. Avec un [accès standard](https://developers.facebook.com/docs/graph-api/overview/access-levels/), Meta réserve les permissions aux personnes ayant un rôle dans l’application.
 
 **Parcours en cas de refus.** L’utilisateur reste connecté à Vinany. « Mes pages » explique les conditions du pilote, permet de réessayer et propose la saisie manuelle. Si Meta ne précise pas la cause du refus, Vinany ne déduit pas qu’un rôle manque. Aucune page ni aucun jeton ne sont enregistrés en cas d’échec.
 

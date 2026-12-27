@@ -43,7 +43,7 @@ Prévoyez un JDK 21, PostgreSQL avec `psql`, Node.js `^20.19.0 || >=22.12.0` et 
 
 ### Nouvelle base PostgreSQL
 
-Cette étape concerne uniquement une installation neuve. [create.sql](create.sql) contient la création de la base et des quatre premières tables, sans changement automatique de connexion. Les scripts [01](Vinany/sql/01_comptes_et_pages.sql) et [02](Vinany/sql/02_executions_et_liens.sql) ajoutent les comptes, les pages et les exécutions. Le script [04](Vinany/sql/04_contraintes_et_bascule.sql) impose le rattachement de chaque ligne à une page. Dans pgAdmin, exécutez la première instruction, reconnectez-vous à `vinany`, puis exécutez les instructions `CREATE TABLE` et les trois scripts. Avec `psql`, depuis la racine du dépôt, utilisez les commandes suivantes.
+Cette étape concerne uniquement une installation neuve. [create.sql](create.sql) contient la création de la base et des quatre premières tables, sans changement automatique de connexion. Les scripts [01](Vinany/sql/01_comptes_et_pages.sql) et [02](Vinany/sql/02_executions_et_liens.sql) ajoutent les comptes, les pages et les exécutions. Le script [04](Vinany/sql/04_contraintes_et_bascule.sql) impose le rattachement de chaque ligne à une page et [05](Vinany/sql/05_fin_acces_donnees.sql) complète le diagnostic des jetons. Dans pgAdmin, exécutez la première instruction, reconnectez-vous à `vinany`, puis exécutez les instructions `CREATE TABLE` et les quatre scripts. Avec `psql`, depuis la racine du dépôt, utilisez les commandes suivantes.
 
 ```sh
 export PGHOST=localhost PGPORT=5432 PGUSER=postgres
@@ -51,7 +51,8 @@ createdb vinany &&
 sed -n '/^CREATE TABLE/,$p' create.sql | psql -X -v ON_ERROR_STOP=1 -1 -d vinany -f - &&
 psql -X -v ON_ERROR_STOP=1 -d vinany -f Vinany/sql/01_comptes_et_pages.sql &&
 psql -X -v ON_ERROR_STOP=1 -d vinany -f Vinany/sql/02_executions_et_liens.sql &&
-psql -X -v ON_ERROR_STOP=1 -d vinany -f Vinany/sql/04_contraintes_et_bascule.sql
+psql -X -v ON_ERROR_STOP=1 -d vinany -f Vinany/sql/04_contraintes_et_bascule.sql &&
+psql -X -v ON_ERROR_STOP=1 -d vinany -f Vinany/sql/05_fin_acces_donnees.sql
 psql -X -d vinany -c '\dt'
 ```
 
@@ -66,7 +67,7 @@ psql -X -d vinany -c '\dt'
 
 Hibernate laisse le schéma intact (`ddl-auto: none`). Pour une ancienne installation, comparez le schéma existant aux [migrations](Vinany/sql/) avant d'appliquer les changements nécessaires.
 
-Pour une base qui contient déjà des publications, sauvegardez-la, exécutez 01 et 02, puis [03](Vinany/sql/03_reprise_controlee.sql) avec le compte destinataire, et enfin [04](Vinany/sql/04_contraintes_et_bascule.sql), API arrêtée. L'en-tête de chaque script donne la commande. Sans 04, l'application fonctionne, mais deux comptes ne peuvent pas collecter la même page Facebook.
+Pour une base qui contient déjà des publications, sauvegardez-la, exécutez 01 et 02, puis [03](Vinany/sql/03_reprise_controlee.sql) avec le compte destinataire, et enfin [04](Vinany/sql/04_contraintes_et_bascule.sql), API arrêtée. L'en-tête de chaque script donne la commande. Sans 04, l'application fonctionne, mais deux comptes ne peuvent pas collecter la même page Facebook. Exécutez aussi [05](Vinany/sql/05_fin_acces_donnees.sql), sur toute base existante : sans lui, « Mes pages » ne répond plus.
 
 ### Configuration du backend
 
@@ -135,13 +136,23 @@ sh ./mvnw -q spring-boot:run -Dspring-boot.run.arguments=--reprendre-jeton=ident
 
 Pour changer de clé, ajoutez la nouvelle à `VINANY_TOKEN_KEYS` (séparées par une virgule), désignez-la dans `VINANY_TOKEN_KEY_ID`, puis lancez la même commande avec `--rechiffrer-jetons`. Retirez l'ancienne clé ensuite.
 
+### Application Meta
+
+Facultative. Elle permet d'ajouter une page sans copier de jeton. Sans elle, les boutons Facebook restent cachés et la saisie du jeton suffit.
+
+1. Dans l'application Meta, ajoutez `http://localhost:5173/vinany/facebook/retour` aux URI de redirection OAuth valides.
+2. Donnez un rôle dans l'application aux personnes du pilote. En mode développement, Meta refuse les autres.
+3. Renseignez `META_APP_ID` et `META_APP_SECRET` dans `Vinany/.env`, puis redémarrez l'API. Ouvrez Vinany sur `localhost`, pas sur `127.0.0.1` : l'adresse de retour doit être la même que celle de la session.
+
+`META_REDIRECT_URI` change l'adresse de retour. Hors de ce poste, elle doit être en HTTPS.
+
 ## Parcours métier
 
 ### Pages Facebook
 
-[Mes pages](http://localhost:5173/pages) liste les pages du compte. Pour en ajouter une, saisissez son identifiant et son jeton. Le serveur demande à Meta si le jeton est celui de cette page avant de le chiffrer. Deux comptes peuvent rattacher la même page, chacun avec son jeton, sans se voir.
+[Mes pages](http://localhost:5173/pages) liste les pages du compte. Pour en ajouter une, choisissez « Continuer avec Facebook » si l'[application Meta](#application-meta) est configurée, ou saisissez son identifiant et son jeton. Facebook demande votre accord, puis vous confirmez dans Vinany les pages à enregistrer. Le serveur demande à Meta si le jeton est celui de cette page avant de le chiffrer. Deux comptes peuvent rattacher la même page, chacun avec son jeton, sans se voir.
 
-La fiche d'une page permet de contrôler, remplacer ou oublier son jeton et de lui donner un nom. Un remplacement refusé par Meta conserve l'ancien jeton. Une page « Non enregistrée » n'a pas de jeton : son historique et ses modèles restent utilisables, et chaque collecte demande un jeton.
+La fiche d'une page montre les droits et les échéances de son jeton, si Meta les communique. Elle permet de le contrôler, le remplacer, le renouveler via Facebook ou l'oublier, et de donner un nom à la page. Un rappel s'affiche quatorze jours avant la première échéance. Un remplacement refusé par Meta conserve l'ancien jeton. Une page « Non enregistrée » n'a pas de jeton : son historique et ses modèles restent utilisables, et chaque collecte demande un jeton.
 
 Supprimer une page efface son jeton, ses publications, ses modèles et ses fichiers pour ce compte, après saisie de son nom. Rien ne change sur Facebook ni dans les autres comptes. Supprimer le compte efface toutes ses pages. Les deux sont refusés pendant une tâche.
 
@@ -180,12 +191,13 @@ Weka compare un arbre J48 contraint et une forêt aléatoire sur cinq blocs chro
 
 ## Repères API
 
-Les chemins suivants sont relatifs à `http://127.0.0.1:9000/vinany`. Toutes les routes demandent une session, sauf `/auth/csrf`, `/auth/inscription` et `/auth/connexion`. Une fois connecté dans l'interface, consultez [Swagger UI](http://localhost:5173/vinany/swagger-ui/index.html) sur la même origine. Swagger n'envoie pas le jeton CSRF : ses essais d'écriture sont refusés. Plusieurs appels métier répondent HTTP 200 même en cas d'échec. Vérifiez `erreur`, `erreurApi` et les verdicts par cible.
+Les chemins suivants sont relatifs à `http://127.0.0.1:9000/vinany`. Toutes les routes demandent une session, sauf `/auth/csrf`, `/auth/inscription`, `/auth/connexion` et le retour de Meta, `/facebook/retour`. Une fois connecté dans l'interface, consultez [Swagger UI](http://localhost:5173/vinany/swagger-ui/index.html) sur la même origine. Swagger n'envoie pas le jeton CSRF : ses essais d'écriture sont refusés. Plusieurs appels métier répondent HTTP 200 même en cas d'échec. Vérifiez `erreur`, `erreurApi` et les verdicts par cible.
 
 | Fonction | Requêtes principales |
 | --- | --- |
 | Compte | `GET /auth/csrf`, `POST /auth/inscription`, `POST /auth/connexion`, `GET /auth/moi`, `POST /auth/mot-de-passe`, `POST /auth/deconnexion`, `DELETE /auth/moi` |
 | Pages | `GET` et `POST /pages`, `GET`, `PATCH` et `DELETE /pages/{id}`, `PUT /pages/{id}/active`, `PUT` et `DELETE /pages/{id}/acces`, `POST /pages/{id}/verifier` |
+| Ajout via Facebook | `GET /facebook/disponibilite`, `POST /facebook/autorisation`, `GET /facebook/retour` (appelée par Meta), `GET` et `DELETE /facebook/choix/{ref}`, `POST /facebook/choix/{ref}/confirmer` |
 | Page active | `GET /configuration/facebook`, `GET /collecte/test-connexion`. `PUT /configuration/facebook` est retiré (410). |
 | Collecte immédiate | `POST /collecte/rapide` avec `pageId`, `accessToken`, `since`, `until` et `enregistrer`. Réponse 202 avec `rattachementId` et `executionId`. |
 | Collecte | `POST /collecte/lancer-async` avec `since` et `until` au format `AAAA-MM-JJ`, puis `GET /collecte/progression`. Variante synchrone `POST /collecte/lancer`. |
@@ -232,7 +244,7 @@ curl -sS -b "$SESSION" "$API/simulation/predire" \
 
 Utilisez une base de test et les paramètres précédents. Depuis `Vinany/`, `sh ./mvnw test` exécute les tests et `sh ./mvnw package` produit le JAR avec les tests. Depuis `VinanyWebapp/`, `npm run test:unit -- --run` lance Vitest une fois et `npm run build` contrôle les types et produit `dist/`.
 
-Les tests de comptes et de pages écrivent en base. Meta y est remplacé par un serveur local, défini par `META_GRAPH_URL`, qui n'accepte que l'adresse officielle ou ce poste. Ils sont ignorés tant que `DB_TEST_URL` n'est pas défini, et refusent une base dont le nom ne contient pas `test`. Créez-la avec `create.sql` (à partir des `CREATE TABLE`), puis les scripts 01, 02 et 04.
+Les tests de comptes et de pages écrivent en base. Meta y est remplacé par un serveur local, défini par `META_GRAPH_URL`, qui n'accepte que l'adresse officielle ou ce poste. Ils sont ignorés tant que `DB_TEST_URL` n'est pas défini, et refusent une base dont le nom ne contient pas `test`. Créez-la avec `create.sql` (à partir des `CREATE TABLE`), puis les scripts 01, 02, 04 et 05.
 
 ```sh
 DB_TEST_URL=jdbc:postgresql://localhost:5432/vinany_test sh ./mvnw test
@@ -249,6 +261,8 @@ Pour éviter d'écraser le CSV suivi par Git, définissez `CSV_OUTPUT_DIR` sur u
 | Connexion réussie, écrans de données fermés | Le compte n'a pas encore de page. Lancez une première [collecte](#collecte-facebook) ou ajoutez une page. |
 | « Aucune clé de chiffrement n'est configurée » | Créez la [clé](#clé-de-chiffrement-des-jetons), puis redémarrez l'API. |
 | Démarrage arrêté sur `VINANY_TOKEN_KEYS` | La clé doit suivre le format `identifiant:clé` avec 32 octets en Base64, et l'identifiant actif doit y figurer. |
+| Facebook refuse l'adresse de retour | Elle doit figurer telle quelle dans les URI de redirection de l'[application Meta](#application-meta). |
+| « Cette autorisation Facebook a expiré » | Recommencez depuis « Mes pages », dans le même navigateur et en moins de dix minutes. |
 | Listes vides | Vérifiez la page active dans la barre de navigation. Chaque page a ses propres publications et modèles. |
 | « Une collecte ou un entraînement est déjà en cours » | Attendez la fin de la collecte ou de l'entraînement. Après un arrêt brutal de l'API, la page se libère au bout de deux minutes. |
 
