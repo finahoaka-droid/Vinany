@@ -34,10 +34,12 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/inscription", "/auth/connexion").permitAll()
+                        // Retour de Meta : sans session ou sans demande en cours, il renvoie seulement vers l'interface.
+                        .requestMatchers(HttpMethod.GET, "/facebook/retour").permitAll()
                         .requestMatchers("/auth/**").authenticated()
                         .requestMatchers("/", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                                 "/v3/api-docs.yaml", "/api/config/columns/**",
-                                "/pages", "/collecte/rapide").hasAuthority(Droits.COMPTE_PRET)
+                                "/pages", "/collecte/rapide", "/facebook/**").hasAuthority(Droits.COMPTE_PRET)
                         .requestMatchers("/pages/{id}/**").access(pageActive.pageDuChemin())
                         .anyRequest().access(pageActive.pageDuCompte()))
                 .csrf(csrf -> csrf.csrfTokenRepository(jetonsCsrf))
