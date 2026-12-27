@@ -8,6 +8,7 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import i18n from '@/config/i18n'
+import { FacebookService } from '@/services/FacebookService'
 import { PageService } from '@/services/PageService'
 import { usePagesStore } from '@/stores/usePagesStore'
 import { rechargerVers } from '@/utils/navigation'
@@ -57,6 +58,7 @@ beforeEach(() => {
   vi.mocked(rechargerVers).mockReset()
   sessionStorage.clear()
   setActivePinia(createPinia())
+  vi.spyOn(FacebookService, 'disponible').mockResolvedValue(false)
 })
 
 describe('page active', () => {

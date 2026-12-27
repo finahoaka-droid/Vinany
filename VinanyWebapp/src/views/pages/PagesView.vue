@@ -43,6 +43,7 @@
       </li>
     </ul>
 
+    <AjoutFacebookCard />
     <AjoutPageForm />
   </div>
 </template>
@@ -51,6 +52,7 @@
 import PageHeader from '@/components/common/PageHeader.vue'
 import AlertBanner from '@/components/common/AlertBanner.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import AjoutFacebookCard from '@/components/page/AjoutFacebookCard.vue'
 import AjoutPageForm from '@/components/page/AjoutPageForm.vue'
 import BadgesPage from '@/components/page/BadgesPage.vue'
 import { useChangementPage } from '@/composables/useChangementPage'
