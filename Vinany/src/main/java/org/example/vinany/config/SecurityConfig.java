@@ -37,10 +37,9 @@ public class SecurityConfig {
                         .requestMatchers("/auth/**").authenticated()
                         .requestMatchers("/", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                                 "/v3/api-docs.yaml", "/api/config/columns/**",
-                                "/pages").hasAuthority(Droits.COMPTE_PRET)
+                                "/pages", "/collecte/rapide").hasAuthority(Droits.COMPTE_PRET)
                         .requestMatchers("/pages/{id}/**").access(pageActive.pageDuChemin())
-                        .requestMatchers("/configuration/facebook").access(pageActive.pageDuCompte())
-                        .anyRequest().access(pageActive.pageAvecDonnees()))
+                        .anyRequest().access(pageActive.pageDuCompte()))
                 .csrf(csrf -> csrf.csrfTokenRepository(jetonsCsrf))
                 .securityContext(contexte -> contexte.securityContextRepository(contextes))
                 .addFilterAfter(new SessionCompteFilter(utilisateurs), SecurityContextHolderFilter.class)

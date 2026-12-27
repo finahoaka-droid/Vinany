@@ -18,7 +18,7 @@ public interface CompteService {
     /** Remplace le mot de passe et ferme les autres sessions. */
     Utilisateur changerMotDePasse(UUID id, String ancien, String nouveau);
 
-    /** Efface le compte, ses préférences et ses pages. Refuse si l'une d'elles possède un historique. */
+    /** Efface le compte, ses préférences, ses pages et leur historique. Refuse si une tâche est en cours. */
     void supprimer(UUID id, String motDePasse);
 
     /**

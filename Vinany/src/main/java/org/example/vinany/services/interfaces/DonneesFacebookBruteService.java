@@ -5,24 +5,25 @@ import org.example.vinany.models.dto.DonneesFacebookBruteSearch;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;    
 import java.util.List;
+import java.util.UUID;
 
 
 public interface DonneesFacebookBruteService {
-    Page<DonneesFacebookBrute> getAllDonneesFacebookBrute(Pageable pageable);
+    Page<DonneesFacebookBrute> getAllDonneesFacebookBrute(UUID page, Pageable pageable);
 
-    Page<DonneesFacebookBrute> getAllDonneesFacebookBrute(Pageable pageable, DonneesFacebookBruteSearch object);
+    Page<DonneesFacebookBrute> getAllDonneesFacebookBrute(UUID page, Pageable pageable, DonneesFacebookBruteSearch object);
 
-    DonneesFacebookBrute getDonneesFacebookBruteById(Integer id);
+    DonneesFacebookBrute getDonneesFacebookBruteById(UUID page, Integer id);
 
-    public String exportDonneesFacebookBruteToCSV(List<DonneesFacebookBrute> donneesFacebookBrute);
+    public String exportDonneesFacebookBruteToCSV(UUID page, List<DonneesFacebookBrute> donneesFacebookBrute);
 
     
 
-    DonneesFacebookBrute createDonneesFacebookBrute(DonneesFacebookBrute donneesFacebookBrute);
+    DonneesFacebookBrute createDonneesFacebookBrute(UUID page, DonneesFacebookBrute donneesFacebookBrute);
 
-    DonneesFacebookBrute updateDonneesFacebookBrute(Integer id, DonneesFacebookBrute donneesFacebookBrute);
+    DonneesFacebookBrute updateDonneesFacebookBrute(UUID page, Integer id, DonneesFacebookBrute donneesFacebookBrute);
 
-    void deleteDonneesFacebookBrute(Integer id);
+    void deleteDonneesFacebookBrute(UUID page, Integer id);
     
 
 }

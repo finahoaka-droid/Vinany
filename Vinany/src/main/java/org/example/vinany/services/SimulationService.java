@@ -4,18 +4,14 @@ import org.example.vinany.dto.SimulationRequest;
 import org.example.vinany.dto.SimulationResultat;
 import org.example.vinany.weka.FacebookEncoder;
 import org.example.vinany.weka.ModelQuality;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import weka.core.DenseInstance;
 import weka.core.Instance;
 import weka.core.Instances;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Service pour la simulation de publications Facebook et la prédiction
@@ -24,16 +20,13 @@ import java.util.Map;
 @Service
 public class SimulationService {
 
-    @Value("${app.prediction.db-url:jdbc:postgresql://localhost:5433/facebook}")
-    private String dbUrl;
+    private final ModelesPage modeles;
 
-    @Value("${app.prediction.db-user:postgres}")
-    private String dbUser;
+    public SimulationService(ModelesPage modeles) {
+        this.modeles = modeles;
+    }
 
-    @Value("${app.prediction.db-password:}")
-    private String dbPassword;
-
-    public SimulationResultat simuler(SimulationRequest request) {
+    public SimulationResultat simuler(UUID page, SimulationRequest request) {
         SimulationResultat resultat = new SimulationResultat();
 
         if (request == null) {
@@ -44,10 +37,10 @@ public class SimulationService {
         Map<String, String> encode = FacebookEncoder.encodeRow(raw);
         String typePost = raw.getOrDefault("type_post", "photo");
 
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPassword)) {
+        try {
 
             // 1. Charger et prédire les réactions
-            ModelQuality.Lot lotReactions = chargerDernierModele(conn, "reactions_classe");
+            ModelQuality.Lot lotReactions = modeles.dernier(page, "reactions_classe");
             if (lotReactions == null) {
                 resultat.setErreur("Aucun modèle trouvé pour 'reactions_classe'. Veuillez d'abord exécuter l'entraînement (POST /entrainement/lancer).");
                 resultat.setMessage("Échec de la simulation : modèle manquant.");
@@ -56,7 +49,7 @@ public class SimulationService {
             resultat.setReactions(predire("reactions_classe", lotReactions, encode));
 
             // 2. Charger et prédire les commentaires
-            ModelQuality.Lot lotCommentaires = chargerDernierModele(conn, "commentaires_classe");
+            ModelQuality.Lot lotCommentaires = modeles.dernier(page, "commentaires_classe");
             if (lotCommentaires == null) {
                 resultat.setErreur("Aucun modèle trouvé pour 'commentaires_classe'. Veuillez d'abord exécuter l'entraînement (POST /entrainement/lancer).");
                 resultat.setMessage("Échec de la simulation : modèle manquant.");
@@ -69,7 +62,7 @@ public class SimulationService {
             detailVues.setCible("vues_classe");
             detailVues.setApplicable(true);
 
-            ModelQuality.Lot lotVues = chargerDernierModele(conn, "vues_classe");
+            ModelQuality.Lot lotVues = modeles.dernier(page, "vues_classe");
             if (lotVues != null) {
                 detailVues = predire("vues_classe", lotVues, encode);
                 detailVues.setApplicable(true);
@@ -166,27 +159,5 @@ public class SimulationService {
         if (rapport == null) return null;
         Map<String, String> descriptions = rapport.descriptions();
         return descriptions.isEmpty() ? null : descriptions;
-    }
-
-    private ModelQuality.Lot chargerDernierModele(Connection conn, String cible) throws Exception {
-        String sql = """
-                SELECT modele_binaire FROM modeles_classification_facebook
-                WHERE variable_cible = ?
-                ORDER BY date_entrainement DESC, id DESC
-                LIMIT 1
-                """;
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, cible);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
-                }
-                byte[] bytes = rs.getBytes("modele_binaire");
-                if (bytes == null || bytes.length == 0) {
-                    return null;
-                }
-                return ModelQuality.deserialiser(bytes);
-            }
-        }
     }
 }

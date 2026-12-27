@@ -1,8 +1,11 @@
 package org.example.vinany.utils;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,7 +21,9 @@ public class ExportUtils {
         PrintWriter writer = new PrintWriter(stringWriter);
 
         Class<?> clazz = data.get(0).getClass();
-        Field[] fields = clazz.getDeclaredFields();
+        // Mêmes champs que les réponses JSON : ni identifiant interne de page, ni modèle binaire.
+        Field[] fields = Arrays.stream(clazz.getDeclaredFields())
+                .filter(f -> !f.isAnnotationPresent(JsonIgnore.class)).toArray(Field[]::new);
 
         // header
         String header = String.join(",",

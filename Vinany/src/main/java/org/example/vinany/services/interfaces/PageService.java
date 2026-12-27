@@ -18,6 +18,12 @@ public interface PageService {
     /** Vérifie le jeton auprès de Meta puis enregistre la page. Une page connue sans jeton garde son historique. */
     PageInfo ajouter(UUID compteId, String fbPageId, String jeton);
 
+    /**
+     * Vérifie le jeton puis prépare une collecte immédiate. Une page inconnue est créée sans jeton enregistré.
+     * Le jeton n'est conservé que si l'utilisateur le demande. Sinon, un jeton déjà enregistré ne change pas.
+     */
+    PageActive ouvrirPourCollecte(UUID compteId, String fbPageId, String jeton, boolean enregistrer);
+
     PageInfo renommer(UUID compteId, UUID pageId, String alias);
 
     /** Enregistre ou remplace le jeton, seulement s'il appartient à cette page. */
@@ -31,10 +37,10 @@ public interface PageService {
 
     void activer(UUID compteId, UUID pageId);
 
-    /** Supprime une page sans historique. */
+    /** Supprime la page et tout son historique. Refuse pendant une collecte ou un entraînement. */
     void supprimer(UUID compteId, UUID pageId);
 
-    /** Supprime toutes les pages du compte, ou aucune si l'une d'elles possède un historique. */
+    /** Supprime toutes les pages du compte et leur historique, ou aucune si une tâche est en cours. */
     void supprimerToutes(UUID compteId);
 
     /** Jeton en clair, pour une opération en cours seulement. */

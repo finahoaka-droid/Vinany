@@ -1,5 +1,6 @@
 package org.example.vinany.services;
 
+import org.example.vinany.exception.JetonRefuseException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -172,6 +173,16 @@ public class FacebookGraphApiService {
         return derniere;
     }
 
+    /** Un jeton refusé en cours de collecte arrête la tâche : continuer écarterait à tort les publications. */
+    private Map<String, Object> fetchMesure(String url, AccesPage acces) {
+        Map<String, Object> resp = fetchJson(url, acces);
+        Map<String, Object> erreur = obj(resp.get("error"));
+        if (intOf(erreur.get("code"), 0) == 190) {
+            throw new JetonRefuseException("Meta n'accepte plus le jeton : " + text(erreur.get("message"), "jeton refusé"));
+        }
+        return resp;
+    }
+
     private static boolean estTemporaire(Map<String, Object> resp) {
         Map<String, Object> error = obj(resp.get("error"));
         Object code = error.get("code");
@@ -249,17 +260,21 @@ public class FacebookGraphApiService {
     }
 
     public PostsResult getPosts(AccesPage acces, String since, String until) {
-        List<Map<String, Object>> posts = new ArrayList<>();
-
-        Map<String, String> params = avecJeton(acces,
-                "fields",
+        return lirePosts(acces, since, until, "50",
                 "id,created_time,message,message_tags,"
               + "attachments{media_type,url,title,media{image{height,width}},"
-              + "target,subattachments{media_type,target}}",
-                "since", since,
-                "until", until,
-                "limit", "50"
-        );
+              + "target,subattachments{media_type,target}}");
+    }
+
+    /** Identifiants et dates seulement, pour calculer la fréquence de publication. */
+    public PostsResult getDates(AccesPage acces, String since, String until) {
+        return lirePosts(acces, since, until, "100", "id,created_time");
+    }
+
+    private PostsResult lirePosts(AccesPage acces, String since, String until, String limite, String champs) {
+        List<Map<String, Object>> posts = new ArrayList<>();
+        Map<String, String> params = avecJeton(acces,
+                "fields", champs, "since", since, "until", until, "limit", limite);
 
         String nextUrl = buildUrl(graphUrl + "/" + acces.fbPageId() + "/posts", params);
 
@@ -320,7 +335,7 @@ public class FacebookGraphApiService {
     public Map<String, Object> getVideoInfo(AccesPage acces, String videoId) {
         if (videoId == null) return new LinkedHashMap<>();
         Map<String, String> params = avecJeton(acces, "fields", "length,title,live_status");
-        return fetchJson(buildUrl(graphUrl + "/" + videoId, params), acces);
+        return fetchMesure(buildUrl(graphUrl + "/" + videoId, params), acces);
     }
 
     /**
@@ -333,7 +348,7 @@ public class FacebookGraphApiService {
 
     public Insights getInsights(AccesPage acces, String postId) {
         Map<String, String> params = avecJeton(acces, "metric", "post_media_view,post_reactions_by_type_total");
-        Map<String, Object> resp = fetchJson(buildUrl(graphUrl + "/" + postId + "/insights", params), acces);
+        Map<String, Object> resp = fetchMesure(buildUrl(graphUrl + "/" + postId + "/insights", params), acces);
 
         if (resp.containsKey("error")) {
             String detail = text(obj(resp.get("error")).get("message"), "erreur inconnue");
@@ -366,7 +381,7 @@ public class FacebookGraphApiService {
      */
     public Integer getCommentsCount(AccesPage acces, String postId) {
         Map<String, String> params = avecJeton(acces, "summary", "true", "filter", "stream", "limit", "0");
-        Map<String, Object> resp = fetchJson(buildUrl(graphUrl + "/" + postId + "/comments", params), acces);
+        Map<String, Object> resp = fetchMesure(buildUrl(graphUrl + "/" + postId + "/comments", params), acces);
         if (resp.containsKey("error")) {
             System.err.println("[FacebookGraphApiService] Erreur commentaires " + postId + " : "
                     + text(obj(resp.get("error")).get("message"), "erreur inconnue"));

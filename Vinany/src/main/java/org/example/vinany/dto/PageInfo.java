@@ -31,11 +31,11 @@ public record PageInfo(
         @Schema(description = "Dernière sélection de la page")
         OffsetDateTime dateDerniereUtilisation,
 
-        @Schema(description = "Vrai si la collecte, les listes, les modèles et les conseils sont ouverts pour cette page")
-        boolean donneesDisponibles,
+        @Schema(description = "Publications collectées", example = "120")
+        long nbPublications,
 
-        @Schema(description = "Vrai si la page peut être supprimée, faux si elle possède un historique")
-        boolean supprimable,
+        @Schema(description = "Modèles entraînés", example = "3")
+        long nbModeles,
 
         @Schema(description = "État du jeton, absent pour une page non enregistrée")
         AccesInfo acces) {

@@ -10,11 +10,17 @@ import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
 import java.util.Optional;
 import org.example.vinany.services.interfaces.DonneesFacebookEncodedService;
 import org.example.vinany.specification.DonneesFacebookEncodedSpecification;
+import org.example.vinany.specification.PageSpecification;
 import org.example.vinany.exception.ResourceNotFoundException;
 import org.example.vinany.exception.InternalServerErrorException;
 import org.example.vinany.utils.ExportUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -25,24 +31,28 @@ public class DefaultDonneesFacebookEncodedService implements DonneesFacebookEnco
 	   this.donneesFacebookEncodedRepository = donneesFacebookEncodedRepository;
 	}
 
+	/** Relit les lignes en base : la liste reçue ne sert qu'à désigner les identifiants et leur ordre. */
 	@Override
-	public String exportDonneesFacebookEncodedToCSV(List<DonneesFacebookEncoded> donneesFacebookEncoded) {
-	   return ExportUtils.generateCsv(donneesFacebookEncoded);
+	public String exportDonneesFacebookEncodedToCSV(UUID page, List<DonneesFacebookEncoded> donneesFacebookEncoded) {
+	   List<Integer> ids = donneesFacebookEncoded.stream().map(DonneesFacebookEncoded::getId).filter(Objects::nonNull).toList();
+	   Map<Integer, DonneesFacebookEncoded> lignes = donneesFacebookEncodedRepository.findByRattachementIdAndIdIn(page, ids).stream()
+	           .collect(Collectors.toMap(DonneesFacebookEncoded::getId, Function.identity()));
+	   return ExportUtils.generateCsv(ids.stream().distinct().map(lignes::get).filter(Objects::nonNull).toList());
 	}  
 
 	@Override
-	public Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(Pageable pageable) {
+	public Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(UUID page, Pageable pageable) {
 	    try {
-	        return donneesFacebookEncodedRepository.findAll(pageable);
+	        return donneesFacebookEncodedRepository.findAll(PageSpecification.dePage(page), pageable);
 	    } catch (Exception ex) {
 	        throw new InternalServerErrorException("Error while retrieving donnees facebook encoded", ex);
 	    }
 	}
 
 	@Override
-	public Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(Pageable pageable, DonneesFacebookEncodedSearch object) {
+	public Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(UUID page, Pageable pageable, DonneesFacebookEncodedSearch object) {
 	    try {
-	        Specification<DonneesFacebookEncoded> spec=DonneesFacebookEncodedSpecification.filter(object);
+	        Specification<DonneesFacebookEncoded> spec=PageSpecification.<DonneesFacebookEncoded>dePage(page).and(DonneesFacebookEncodedSpecification.filter(object));
 	        return donneesFacebookEncodedRepository.findAll(spec, pageable);
 	    } catch (Exception ex) {
 	        throw new InternalServerErrorException("Error while retrieving donnees facebook encoded", ex);
@@ -50,8 +60,8 @@ public class DefaultDonneesFacebookEncodedService implements DonneesFacebookEnco
 	}
 
 	@Override
-	public DonneesFacebookEncoded getDonneesFacebookEncodedById(Integer id) {
-	    Optional<DonneesFacebookEncoded> donneesFacebookEncoded = donneesFacebookEncodedRepository.findById(id);
+	public DonneesFacebookEncoded getDonneesFacebookEncodedById(UUID page, Integer id) {
+	    Optional<DonneesFacebookEncoded> donneesFacebookEncoded = donneesFacebookEncodedRepository.findByIdAndRattachementId(id, page);
 	    if (donneesFacebookEncoded.isPresent()) {
 	        return donneesFacebookEncoded.get();
 	    } else {
@@ -60,8 +70,10 @@ public class DefaultDonneesFacebookEncodedService implements DonneesFacebookEnco
 	}
 
 	@Override
-	public DonneesFacebookEncoded createDonneesFacebookEncoded(DonneesFacebookEncoded donneesFacebookEncoded) {
+	public DonneesFacebookEncoded createDonneesFacebookEncoded(UUID page, DonneesFacebookEncoded donneesFacebookEncoded) {
 	    try {
+	        donneesFacebookEncoded.setId(null);
+	        donneesFacebookEncoded.setRattachementId(page);
 	        return donneesFacebookEncodedRepository.save(donneesFacebookEncoded);
 	    } catch (DataIntegrityViolationException ex) {
 	        throw ex;
@@ -71,10 +83,11 @@ public class DefaultDonneesFacebookEncodedService implements DonneesFacebookEnco
 	}
 
 	@Override
-	public DonneesFacebookEncoded updateDonneesFacebookEncoded(Integer id, DonneesFacebookEncoded donneesFacebookEncoded) {
-	    Optional<DonneesFacebookEncoded> existingDonneesFacebookEncoded = donneesFacebookEncodedRepository.findById(id);
+	public DonneesFacebookEncoded updateDonneesFacebookEncoded(UUID page, Integer id, DonneesFacebookEncoded donneesFacebookEncoded) {
+	    Optional<DonneesFacebookEncoded> existingDonneesFacebookEncoded = donneesFacebookEncodedRepository.findByIdAndRattachementId(id, page);
 	    if (existingDonneesFacebookEncoded.isPresent()) {
 	        donneesFacebookEncoded.setId(id);
+	        donneesFacebookEncoded.setRattachementId(page);
 	        try {
 	            return donneesFacebookEncodedRepository.save(donneesFacebookEncoded);
 	    } catch (DataIntegrityViolationException ex) {
@@ -88,9 +101,9 @@ public class DefaultDonneesFacebookEncodedService implements DonneesFacebookEnco
 	}
 
 	@Override
-	public void deleteDonneesFacebookEncoded(Integer id) {
+	public void deleteDonneesFacebookEncoded(UUID page, Integer id) {
 	    try {
-	        donneesFacebookEncodedRepository.deleteById(id);
+	        donneesFacebookEncodedRepository.findByIdAndRattachementId(id, page).ifPresent(donneesFacebookEncodedRepository::delete);
 	    } catch (Exception ex) {
 	        throw new InternalServerErrorException("Error while deleting donnees facebook encoded", ex);
 	    }

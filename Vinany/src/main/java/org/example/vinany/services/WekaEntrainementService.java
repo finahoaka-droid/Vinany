@@ -1,156 +1,140 @@
 package org.example.vinany.services;
 
+import lombok.extern.slf4j.Slf4j;
 import org.example.vinany.dto.EntrainementResultat;
 import org.example.vinany.models.DonneesFacebookEncoded;
+import org.example.vinany.models.Execution;
+import org.example.vinany.models.ModelesClassificationFacebook;
 import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
+import org.example.vinany.repositories.ModelesClassificationFacebookRepository;
 import org.example.vinany.weka.ClassesFacebook;
 import org.example.vinany.weka.FacebookEncoder;
 import org.example.vinany.weka.ModelQuality;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import weka.classifiers.Classifier;
 import weka.core.Instances;
+import weka.core.UnsupportedAttributeTypeException;
 import weka.core.converters.CSVLoader;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-
 /**
- * Service Spring qui encapsule la logique de WekaFacebookClassification :
- * évalue, entraîne et stocke les modèles de classification Facebook.
- *
- * <ul>
- *   <li>Lit le CSV encodé {@code output/features_facebook_encoded.csv} (ou le génère depuis la BD)</li>
- *   <li>Lance une validation croisée répétée (ModelQuality) pour chaque cible</li>
- *   <li>Entraîne le meilleur candidat sur tout le jeu de données</li>
- *   <li>Stocke le modèle sérialisé dans la table {@code modeles_classification_facebook}</li>
- * </ul>
- *
- * Endpoint exposé : {@code POST /entrainement/lancer}
+ * Évalue, entraîne et enregistre les modèles d'une page, à partir de ses seules publications.
+ * Le calcul se fait hors transaction. Les modèles sont enregistrés ensemble à la fin.
  */
+@Slf4j
 @Service
 public class WekaEntrainementService {
 
     private static final String[] CIBLES = {
         "reactions_classe", "commentaires_classe", "vues_classe"
     };
+    private static final String FICHIER = "features_facebook_encoded.csv";
 
     private final DonneesFacebookEncodedRepository encodedRepo;
+    private final ModelesClassificationFacebookRepository modeles;
+    private final ExecutionService executions;
+    private final FichiersPage fichiers;
+    private final TransactionTemplate transaction;
 
-    public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo) {
+    public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo,
+                                   ModelesClassificationFacebookRepository modeles,
+                                   ExecutionService executions,
+                                   FichiersPage fichiers,
+                                   PlatformTransactionManager transactions) {
         this.encodedRepo = encodedRepo;
+        this.modeles = modeles;
+        this.executions = executions;
+        this.fichiers = fichiers;
+        this.transaction = new TransactionTemplate(transactions);
     }
 
-    // Credentials PostgreSQL pour le pipeline Weka
-    @Value("${app.prediction.db-url:jdbc:postgresql://localhost:5433/facebook}")
-    private String dbUrl;
-
-    @Value("${app.prediction.db-user:postgres}")
-    private String dbUser;
-
-    @Value("${app.prediction.db-password:}")
-    private String dbPassword;
-
-    // Répertoire contenant les CSV générés par la collecte
-    @Value("${app.collecte.csv-output-dir:output}")
-    private String csvOutputDir;
-
-    private EntrainementResultat dernierResultat;
-
-    public EntrainementResultat getDernierResultat() {
-        return dernierResultat;
+    /** Dernier entraînement réussi de la page, ou null. */
+    public EntrainementResultat getDernierResultat(UUID page) {
+        return executions.dernierResultat(page, Execution.ENTRAINEMENT, EntrainementResultat.class).orElse(null);
     }
-
-    // ------------------------------------------------------------------
-    // Point d'entrée principal
-    // ------------------------------------------------------------------
 
     /**
-     * Lance le pipeline complet : lecture/génération CSV → évaluation → entraînement → stockage en base.
+     * Lance le pipeline complet pour une page.
      *
      * @return {@link EntrainementResultat} avec le détail par cible
      */
-    public EntrainementResultat lancer() {
+    public EntrainementResultat lancer(UUID page) {
         // Désactiver les logs verbeux de Weka pendant le traitement
-        Logger.getLogger("").setLevel(Level.SEVERE);
+        Logger.getLogger("weka").setLevel(Level.SEVERE);
+
+        UUID execution = executions.ouvrir(page, Execution.ENTRAINEMENT, Map.of());
+        EntrainementResultat resultat;
+        try {
+            executions.demarrer(execution);
+            executions.avancer(execution, "ENTRAINEMENT_MODELES", 0, CIBLES.length);
+            resultat = entrainer(page, execution);
+        } catch (Exception e) {
+            log.error("Entraînement {} interrompu", execution, e);
+            resultat = echec("L'entraînement a échoué. Les modèles précédents sont conservés.");
+        }
+        boolean partiel = resultat.getCibles().stream().anyMatch(c -> !c.isStocke());
+        executions.clore(execution, resultat.getErreur() != null ? Execution.ERREUR
+                : partiel ? Execution.PARTIEL : Execution.TERMINE, resultat);
+        return resultat;
+    }
+
+    private EntrainementResultat entrainer(UUID page, UUID execution) throws Exception {
+        // Classes recalculées sur tout l'historique de la page, et enregistrées en base.
+        List<DonneesFacebookEncoded> lignes = transaction.execute(t -> {
+            List<DonneesFacebookEncoded> l = encodedRepo.chronologie(page);
+            ClassesFacebook.appliquer(l);
+            return l;
+        });
+        if (lignes.isEmpty()) {
+            return echec("Aucune publication disponible pour cette page. Lancez d'abord une collecte.");
+        }
+
+        String fichier = fichiers.dossier(page).resolve(FICHIER).toString();
+        genererCsvEncoded(lignes, fichier);
+        CSVLoader loader = new CSVLoader();
+        loader.setNominalAttributes(indicesColonnesClasse(fichier));
+        loader.setSource(new File(fichier));
+        Instances data = loader.getDataSet();
+        log.info("Entraînement {} : page {}, {} publications", execution, page, data.numInstances());
+
+        List<EntrainementResultat.CibleResultat> details = new ArrayList<>();
+        List<ModelesClassificationFacebook> nouveaux = new ArrayList<>();
+        for (String cible : CIBLES) {
+            details.add(traiterCible(data, cible, nouveaux));
+            executions.avancer(execution, "ENTRAINEMENT_MODELES", details.size(), CIBLES.length);
+        }
+        transaction.executeWithoutResult(t -> {
+            executions.exigerActive(execution);
+            nouveaux.forEach(m -> {
+                m.setRattachementId(page);
+                m.setExecutionId(execution);
+            });
+            modeles.saveAll(nouveaux);
+        });
 
         EntrainementResultat resultat = new EntrainementResultat();
-        List<EntrainementResultat.CibleResultat> details = new ArrayList<>();
-
-        String fichier = csvOutputDir + "/features_facebook_encoded.csv";
-        File file = new File(fichier);
-
-        // Si la base contient des données encodées, synchroniser/générer le CSV automatiquement
-        List<DonneesFacebookEncoded> instancesDb = encodedRepo.findAllChronologique();
-        if (!instancesDb.isEmpty()) {
-            // Classes faible / moyen / élevé recalculées sur tout l'historique (et enregistrées en base).
-            ClassesFacebook.appliquer(instancesDb);
-            encodedRepo.saveAll(instancesDb);
-            System.out.printf("[WekaEntrainement] Génération automatique du CSV %s depuis %d lignes en base...%n",
-                    fichier, instancesDb.size());
-            try {
-                genererCsvEncoded(instancesDb, fichier);
-            } catch (Exception e) {
-                System.err.println("[WekaEntrainement] Attention, échec de la génération automatique du CSV : " + e.getMessage());
-            }
-        } else if (!file.exists()) {
-            resultat.setErreur("Aucune donnée disponible pour l'entraînement. La base est vide et le fichier "
-                    + fichier + " est introuvable. Veuillez d'abord lancer une collecte (/collecte/lancer).");
-            resultat.setMessage("Échec du pipeline d'entraînement.");
-            resultat.setCibles(details);
-            return resultat;
-        }
-
-        System.out.printf("[WekaEntrainement] Démarrage pipeline – CSV : %s%n", fichier);
-
-        // 1. Charger le CSV encodé
-        Instances data;
-        try {
-            CSVLoader loader = new CSVLoader();
-            loader.setNominalAttributes(indicesColonnesClasse(fichier));
-            loader.setSource(new File(fichier));
-            data = loader.getDataSet();
-            System.out.printf("[WekaEntrainement] %d instances chargées.%n", data.numInstances());
-        } catch (Exception e) {
-            resultat.setErreur("Impossible de lire le CSV encodé (" + fichier + ") : " + e.getMessage());
-            resultat.setMessage("Échec du pipeline d'entraînement.");
-            resultat.setCibles(details);
-            return resultat;
-        }
-
-        // 2. Traiter chaque cible et stocker en base
-        int nbStockes = 0;
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPassword)) {
-            for (String cible : CIBLES) {
-                System.out.printf("[WekaEntrainement] Traitement cible : %s%n", cible);
-                EntrainementResultat.CibleResultat cr = traiterCible(data, cible, conn);
-                details.add(cr);
-                if (cr.isStocke()) nbStockes++;
-                System.out.printf("[WekaEntrainement]   → %s (stocké=%s)%n", cr.getVerdict(), cr.isStocke());
-            }
-        } catch (SQLException e) {
-            resultat.setErreur("Connexion PostgreSQL impossible : " + e.getMessage());
-            resultat.setMessage("Échec du pipeline d'entraînement.");
-            resultat.setCibles(details);
-            return resultat;
-        } catch (Exception e) {
-            resultat.setErreur("Erreur inattendue pendant le pipeline : " + e.getMessage());
-            resultat.setMessage("Échec du pipeline d'entraînement.");
-            resultat.setCibles(details);
-            return resultat;
-        }
-
-        resultat.setMessage(nbStockes + " modèle(s) entraîné(s) et stocké(s) sur "
-                + CIBLES.length + " cibles.");
+        resultat.setMessage(nouveaux.size() + " modèle(s) entraîné(s) et stocké(s) sur " + CIBLES.length + " cibles.");
         resultat.setCibles(details);
-        this.dernierResultat = resultat;
-        System.out.println("[WekaEntrainement] Pipeline terminé : " + resultat.getMessage());
+        log.info("Entraînement {} : {}", execution, resultat.getMessage());
+        return resultat;
+    }
+
+    private static EntrainementResultat echec(String erreur) {
+        EntrainementResultat resultat = new EntrainementResultat();
+        resultat.setErreur(erreur);
+        resultat.setMessage("Échec du pipeline d'entraînement.");
+        resultat.setCibles(new ArrayList<>());
         return resultat;
     }
 
@@ -159,7 +143,7 @@ public class WekaEntrainementService {
     // ------------------------------------------------------------------
 
     private EntrainementResultat.CibleResultat traiterCible(
-            Instances data, String cible, Connection conn) {
+            Instances data, String cible, List<ModelesClassificationFacebook> nouveaux) {
 
         EntrainementResultat.CibleResultat cr = new EntrainementResultat.CibleResultat();
         cr.setCible(cible);
@@ -189,60 +173,36 @@ public class WekaEntrainementService {
             Classifier modele = ModelQuality.entrainer(prepare, cible, rapport.modele);
             Instances entete  = ModelQuality.retirerNum(prepare, cible);
 
-            // Construire le nom d'enregistrement et insérer en base
+            // Construire le nom d'enregistrement 
             String nomDb = "facebook_" + cible + "_" + rapport.verdict.toLowerCase();
-            stocker(nomDb, cible, modele, entete, rapport, conn);
+            nouveaux.add(modele(nomDb, cible, modele, entete, rapport));
 
             cr.setStocke(true);
             cr.setNomModeleDb(nomDb);
 
+        } catch (UnsupportedAttributeTypeException uneSeuleClasse) {
+            cr.setVerdict(ModelQuality.INSUFFISANT);
+            cr.setResume("Toutes les publications sont dans la même tranche : il n'y a rien à distinguer pour cette cible.");
+            cr.setStocke(false);
         } catch (Exception e) {
             cr.setVerdict("ERREUR");
-            cr.setResume("Erreur lors du traitement de " + cible + " : " + e.getMessage());
+            log.error("Cible {} non entraînée", cible, e);
+            cr.setResume("Erreur lors du traitement de " + cible + ".");
             cr.setStocke(false);
         }
         return cr;
     }
 
-    // ------------------------------------------------------------------
-    // Stockage dans modeles_classification_facebook
-    // ------------------------------------------------------------------
-
-    /**
-     * Insère le modèle sérialisé (modèle + entête Weka + rapport) dans la table PostgreSQL.
-     * La clé de déduplication est laissée à la table (pas d'UPSERT : chaque appel crée
-     * un nouvel enregistrement horodaté, conformément au comportement de
-     * {@code WekaFacebookClassification}).
-     */
-    private void stocker(String nom, String cible,
-                         Classifier modele, Instances entete,
-                         ModelQuality.Rapport rapport, Connection conn) throws Exception {
-        String createTableSql = """
-                CREATE TABLE IF NOT EXISTS modeles_classification_facebook (
-                    id SERIAL PRIMARY KEY,
-                    nom_modele VARCHAR(255),
-                    variable_cible VARCHAR(100),
-                    accuracy DOUBLE PRECISION,
-                    date_entrainement TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    modele_binaire BYTEA
-                );
-                """;
-        try (Statement stmtCreate = conn.createStatement()) {
-            stmtCreate.execute(createTableSql);
-        }
-
-        String sql = """
-                INSERT INTO modeles_classification_facebook
-                    (nom_modele, variable_cible, accuracy, modele_binaire)
-                VALUES (?, ?, ?, ?)
-                """;
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, nom);
-            stmt.setString(2, cible);
-            stmt.setDouble(3, Double.isNaN(rapport.accuracy) ? 0 : rapport.accuracy * 100);
-            stmt.setBytes(4, ModelQuality.serialiser(modele, entete, rapport));
-            stmt.executeUpdate();
-        }
+    /** Chaque entraînement ajoute un modèle daté : les précédents restent consultables. */
+    private static ModelesClassificationFacebook modele(String nom, String cible, Classifier modele, Instances entete,
+                                                       ModelQuality.Rapport rapport) throws Exception {
+        ModelesClassificationFacebook m = new ModelesClassificationFacebook();
+        m.setNomModele(nom);
+        m.setVariableCible(cible);
+        m.setAccuracy(Double.isNaN(rapport.accuracy) ? 0 : rapport.accuracy * 100);
+        m.setDateEntrainement(LocalDateTime.now());
+        m.setModeleBinaire(ModelQuality.serialiser(modele, entete, rapport));
+        return m;
     }
 
     // ------------------------------------------------------------------

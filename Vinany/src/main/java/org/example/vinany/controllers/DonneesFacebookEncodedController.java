@@ -26,6 +26,7 @@ import org.springframework.data.domain.Sort;
 
 import java.util.HashMap;
 
+import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.RestResponse;
 import org.example.vinany.exception.ResourceNotFoundException;
 import java.util.List;
@@ -57,6 +58,7 @@ public class DonneesFacebookEncodedController  {
 	})
 	@GetMapping
 	public ResponseEntity<RestResponse<Page<DonneesFacebookEncoded>>> getAllDonneesFacebookEncodeds(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Page number (0-indexed)", example = "0")
 	    @RequestParam(defaultValue = "0") int page,
 	
@@ -73,7 +75,7 @@ public class DonneesFacebookEncodedController  {
 	
 	    Sort sortObj = WebUtils.createSortObject(sortParam);
 	    Pageable pageable = PageRequest.of(page, size, sortObj);
-	    Page<DonneesFacebookEncoded> donneesfacebookencodeds = donneesfacebookencodedService.getAllDonneesFacebookEncoded(pageable);
+	    Page<DonneesFacebookEncoded> donneesfacebookencodeds = donneesfacebookencodedService.getAllDonneesFacebookEncoded(pageActive.id(), pageable);
 	
 	    String message = "donnees facebook encoded retrieved successfully";
 	
@@ -106,6 +108,7 @@ public class DonneesFacebookEncodedController  {
 	})
 	@PostMapping("/search")
 	public ResponseEntity<RestResponse<Page<DonneesFacebookEncoded>>> getAllDonneesFacebookEncodeds(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Page number (0-indexed)", example = "0")
 	    @RequestParam(defaultValue = "0") int page,
 	
@@ -123,7 +126,7 @@ public class DonneesFacebookEncodedController  {
 	
 	    Sort sortObj = WebUtils.createSortObject(sortParam);
 	    Pageable pageable = PageRequest.of(page, size, sortObj);
-	    Page<DonneesFacebookEncoded> donneesfacebookencodeds = donneesfacebookencodedService.getAllDonneesFacebookEncoded(pageable, object);
+	    Page<DonneesFacebookEncoded> donneesfacebookencodeds = donneesfacebookencodedService.getAllDonneesFacebookEncoded(pageActive.id(), pageable, object);
 	
 	    String message = "donnees facebook encoded retrieved successfully";
 	
@@ -156,10 +159,11 @@ public class DonneesFacebookEncodedController  {
 	})
 	@GetMapping("/{id}")
 	public ResponseEntity<RestResponse<DonneesFacebookEncoded>> getDonneesFacebookEncodedById(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the donnees facebook encoded to retrieve", required = true)
 	    @PathVariable Integer id
 	) {
-	    DonneesFacebookEncoded donneesfacebookencoded = donneesfacebookencodedService.getDonneesFacebookEncodedById(id);
+	    DonneesFacebookEncoded donneesfacebookencoded = donneesfacebookencodedService.getDonneesFacebookEncodedById(pageActive.id(), id);
 	    RestResponse<DonneesFacebookEncoded> response = RestResponse.buildSuccessResponse(HttpStatus.OK,
 	            "donnees facebook encoded retrieved successfully", donneesfacebookencoded);
 	    return ResponseEntity.ok(response);
@@ -180,9 +184,11 @@ public class DonneesFacebookEncodedController  {
 	   )
 	})
 	@PostMapping(value = "/export/csv", consumes = "application/json", produces = "text/csv")
-	public ResponseEntity<byte[]> exportDonneesFacebookEncodedToCsv(@RequestBody List<DonneesFacebookEncoded> donneesfacebookencoded) {
+	public ResponseEntity<byte[]> exportDonneesFacebookEncodedToCsv(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
+	    @RequestBody List<DonneesFacebookEncoded> donneesfacebookencoded) {
 	  
-	  String csvContent = donneesfacebookencodedService.exportDonneesFacebookEncodedToCSV(donneesfacebookencoded);
+	  String csvContent = donneesfacebookencodedService.exportDonneesFacebookEncodedToCSV(pageActive.id(), donneesfacebookencoded);
 	  
 	  return ResponseEntity.ok()
 	   .header("Content-Disposition", "attachment; filename=DonneesFacebookEncoded.csv")
@@ -209,6 +215,7 @@ public class DonneesFacebookEncodedController  {
 	})
 	@PostMapping
 	public ResponseEntity<?> createDonneesFacebookEncoded(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Donnees facebook encoded object to be created", required = true)
 	    @RequestBody @Valid DonneesFacebookEncoded donneesfacebookencoded
 	    ,BindingResult bindingResult
@@ -224,7 +231,7 @@ public class DonneesFacebookEncodedController  {
 	
 	       return ResponseEntity.badRequest().body(errorResponse);
 	    }
-	    DonneesFacebookEncoded newDonneesFacebookEncoded = donneesfacebookencodedService.createDonneesFacebookEncoded(donneesfacebookencoded);
+	    DonneesFacebookEncoded newDonneesFacebookEncoded = donneesfacebookencodedService.createDonneesFacebookEncoded(pageActive.id(), donneesfacebookencoded);
 	    RestResponse<DonneesFacebookEncoded> response = RestResponse.buildSuccessResponse(HttpStatus.CREATED,
 	            "donnees facebook encoded created successfully", newDonneesFacebookEncoded);
 	    return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -253,6 +260,7 @@ public class DonneesFacebookEncodedController  {
 	})
 	@PutMapping("/{id}")
 	public ResponseEntity<?> updateDonneesFacebookEncoded(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the donnees facebook encoded to update", required = true)
 	    @PathVariable Integer id,
 	    @Parameter(description = "Updated donnees facebook encoded object", required = true)
@@ -270,7 +278,7 @@ public class DonneesFacebookEncodedController  {
 	
 	       return ResponseEntity.badRequest().body(errorResponse);
 	    }
-	    DonneesFacebookEncoded updateDonneesFacebookEncoded = donneesfacebookencodedService.updateDonneesFacebookEncoded(id, donneesfacebookencoded);
+	    DonneesFacebookEncoded updateDonneesFacebookEncoded = donneesfacebookencodedService.updateDonneesFacebookEncoded(pageActive.id(), id, donneesfacebookencoded);
 	    RestResponse<DonneesFacebookEncoded> response = RestResponse.buildSuccessResponse(HttpStatus.OK,
 	            "donnees facebook encoded updated successfully", updateDonneesFacebookEncoded);
 	    return ResponseEntity.ok(response);
@@ -290,12 +298,13 @@ public class DonneesFacebookEncodedController  {
 	})
 	@DeleteMapping("/{id}")
 	public ResponseEntity<RestResponse<Void>> deleteDonneesFacebookEncodedById(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the donnees facebook encoded to delete", required = true)
 	    @PathVariable Integer id
 	) {
 		try {
-			donneesfacebookencodedService.getDonneesFacebookEncodedById(id);
-			donneesfacebookencodedService.deleteDonneesFacebookEncoded(id);
+			donneesfacebookencodedService.getDonneesFacebookEncodedById(pageActive.id(), id);
+			donneesfacebookencodedService.deleteDonneesFacebookEncoded(pageActive.id(), id);
 			return ResponseEntity.ok(
 				RestResponse.buildSuccessResponse(
 					HttpStatus.OK,

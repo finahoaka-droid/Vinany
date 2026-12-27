@@ -1,7 +1,9 @@
 package org.example.vinany.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.RecommandationRequest;
 import org.example.vinany.dto.RecommandationResultat;
 import org.example.vinany.services.RecommandationService;
@@ -30,8 +32,9 @@ public class RecommandationController {
         description = "Retourne les classes extraites des derniers modèles entraînés (reactions_classe, commentaires_classe, vues_classe)."
     )
     @GetMapping("/classes")
-    public ResponseEntity<java.util.Map<String, java.util.List<String>>> getClasses() {
-        return ResponseEntity.ok(recommandationService.getClassesDisponibles());
+    public ResponseEntity<java.util.Map<String, java.util.List<String>>> getClasses(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        return ResponseEntity.ok(recommandationService.getClassesDisponibles(page.id()));
     }
 
     @Operation(
@@ -40,8 +43,9 @@ public class RecommandationController {
                 + "(ex. faible = 0 à 16 réactions)."
     )
     @GetMapping("/classes/descriptions")
-    public ResponseEntity<java.util.Map<String, java.util.Map<String, String>>> getDescriptionsClasses() {
-        return ResponseEntity.ok(recommandationService.getDescriptionsClasses());
+    public ResponseEntity<java.util.Map<String, java.util.Map<String, String>>> getDescriptionsClasses(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        return ResponseEntity.ok(recommandationService.getDescriptionsClasses(page.id()));
     }
 
     @Operation(
@@ -60,22 +64,28 @@ public class RecommandationController {
             """
     )
     @PostMapping
-    public ResponseEntity<RecommandationResultat> recommander(@RequestBody RecommandationRequest request) {
-        RecommandationResultat resultat = recommandationService.recommander(request);
+    public ResponseEntity<RecommandationResultat> recommander(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page,
+            @RequestBody RecommandationRequest request) {
+        RecommandationResultat resultat = recommandationService.recommander(page.id(), request);
         return ResponseEntity.ok(resultat);
     }
 
     @Operation(summary = "Alias mode RECOMMANDER", description = "Raccourci pour POST /recommandation avec mode=RECOMMANDER")
     @PostMapping("/recommander")
-    public ResponseEntity<RecommandationResultat> recommanderExplicite(@RequestBody RecommandationRequest request) {
+    public ResponseEntity<RecommandationResultat> recommanderExplicite(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page,
+            @RequestBody RecommandationRequest request) {
         if (request != null) request.setMode(RecommandationRequest.Mode.RECOMMANDER);
-        return recommander(request);
+        return recommander(page, request);
     }
 
     @Operation(summary = "Alias mode SUGGERER", description = "Raccourci pour POST /recommandation avec mode=SUGGERER")
     @PostMapping("/suggerer")
-    public ResponseEntity<RecommandationResultat> suggerer(@RequestBody RecommandationRequest request) {
+    public ResponseEntity<RecommandationResultat> suggerer(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page,
+            @RequestBody RecommandationRequest request) {
         if (request != null) request.setMode(RecommandationRequest.Mode.SUGGERER);
-        return recommander(request);
+        return recommander(page, request);
     }
 }

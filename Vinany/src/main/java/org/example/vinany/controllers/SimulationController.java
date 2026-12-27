@@ -1,16 +1,19 @@
 package org.example.vinany.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.SimulationRequest;
 import org.example.vinany.dto.SimulationResultat;
 import org.example.vinany.services.SimulationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -60,8 +63,10 @@ public class SimulationController {
         )
     })
     @PostMapping("/predire")
-    public ResponseEntity<SimulationResultat> predire(@RequestBody(required = false) SimulationRequest request) {
-        SimulationResultat resultat = simulationService.simuler(request);
+    public ResponseEntity<SimulationResultat> predire(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page,
+            @RequestBody(required = false) SimulationRequest request) {
+        SimulationResultat resultat = simulationService.simuler(page.id(), request);
         return ResponseEntity.ok(resultat);
     }
 
@@ -70,7 +75,9 @@ public class SimulationController {
         description = "Même fonctionnement que /simulation/predire."
     )
     @PostMapping("/simuler")
-    public ResponseEntity<SimulationResultat> simuler(@RequestBody(required = false) SimulationRequest request) {
-        return predire(request);
+    public ResponseEntity<SimulationResultat> simuler(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page,
+            @RequestBody(required = false) SimulationRequest request) {
+        return predire(page, request);
     }
 }

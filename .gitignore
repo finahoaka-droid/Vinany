@@ -15,3 +15,6 @@ dist/
 !.env.example
 
 genesis-context.json
+
+# Fichiers propres à une page rattachée : publications d'un utilisateur
+Vinany/output/*-*-*-*-*/

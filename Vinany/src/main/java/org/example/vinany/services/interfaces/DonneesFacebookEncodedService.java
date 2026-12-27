@@ -5,24 +5,25 @@ import org.example.vinany.models.dto.DonneesFacebookEncodedSearch;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;    
 import java.util.List;
+import java.util.UUID;
 
 
 public interface DonneesFacebookEncodedService {
-    Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(Pageable pageable);
+    Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(UUID page, Pageable pageable);
 
-    Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(Pageable pageable, DonneesFacebookEncodedSearch object);
+    Page<DonneesFacebookEncoded> getAllDonneesFacebookEncoded(UUID page, Pageable pageable, DonneesFacebookEncodedSearch object);
 
-    DonneesFacebookEncoded getDonneesFacebookEncodedById(Integer id);
+    DonneesFacebookEncoded getDonneesFacebookEncodedById(UUID page, Integer id);
 
-    public String exportDonneesFacebookEncodedToCSV(List<DonneesFacebookEncoded> donneesFacebookEncoded);
+    public String exportDonneesFacebookEncodedToCSV(UUID page, List<DonneesFacebookEncoded> donneesFacebookEncoded);
 
     
 
-    DonneesFacebookEncoded createDonneesFacebookEncoded(DonneesFacebookEncoded donneesFacebookEncoded);
+    DonneesFacebookEncoded createDonneesFacebookEncoded(UUID page, DonneesFacebookEncoded donneesFacebookEncoded);
 
-    DonneesFacebookEncoded updateDonneesFacebookEncoded(Integer id, DonneesFacebookEncoded donneesFacebookEncoded);
+    DonneesFacebookEncoded updateDonneesFacebookEncoded(UUID page, Integer id, DonneesFacebookEncoded donneesFacebookEncoded);
 
-    void deleteDonneesFacebookEncoded(Integer id);
+    void deleteDonneesFacebookEncoded(UUID page, Integer id);
     
 
 }

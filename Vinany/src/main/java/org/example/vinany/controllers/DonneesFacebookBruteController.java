@@ -26,6 +26,7 @@ import org.springframework.data.domain.Sort;
 
 import java.util.HashMap;
 
+import org.example.vinany.dto.PageActive;
 import org.example.vinany.dto.RestResponse;
 import org.example.vinany.exception.ResourceNotFoundException;
 import java.util.List;
@@ -57,6 +58,7 @@ public class DonneesFacebookBruteController  {
 	})
 	@GetMapping
 	public ResponseEntity<RestResponse<Page<DonneesFacebookBrute>>> getAllDonneesFacebookBrutes(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Page number (0-indexed)", example = "0")
 	    @RequestParam(defaultValue = "0") int page,
 	
@@ -73,7 +75,7 @@ public class DonneesFacebookBruteController  {
 	
 	    Sort sortObj = WebUtils.createSortObject(sortParam);
 	    Pageable pageable = PageRequest.of(page, size, sortObj);
-	    Page<DonneesFacebookBrute> donneesfacebookbrutes = donneesfacebookbruteService.getAllDonneesFacebookBrute(pageable);
+	    Page<DonneesFacebookBrute> donneesfacebookbrutes = donneesfacebookbruteService.getAllDonneesFacebookBrute(pageActive.id(), pageable);
 	
 	    String message = "donnees facebook brute retrieved successfully";
 	
@@ -106,6 +108,7 @@ public class DonneesFacebookBruteController  {
 	})
 	@PostMapping("/search")
 	public ResponseEntity<RestResponse<Page<DonneesFacebookBrute>>> getAllDonneesFacebookBrutes(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Page number (0-indexed)", example = "0")
 	    @RequestParam(defaultValue = "0") int page,
 	
@@ -123,7 +126,7 @@ public class DonneesFacebookBruteController  {
 	
 	    Sort sortObj = WebUtils.createSortObject(sortParam);
 	    Pageable pageable = PageRequest.of(page, size, sortObj);
-	    Page<DonneesFacebookBrute> donneesfacebookbrutes = donneesfacebookbruteService.getAllDonneesFacebookBrute(pageable, object);
+	    Page<DonneesFacebookBrute> donneesfacebookbrutes = donneesfacebookbruteService.getAllDonneesFacebookBrute(pageActive.id(), pageable, object);
 	
 	    String message = "donnees facebook brute retrieved successfully";
 	
@@ -156,10 +159,11 @@ public class DonneesFacebookBruteController  {
 	})
 	@GetMapping("/{id}")
 	public ResponseEntity<RestResponse<DonneesFacebookBrute>> getDonneesFacebookBruteById(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the donnees facebook brute to retrieve", required = true)
 	    @PathVariable Integer id
 	) {
-	    DonneesFacebookBrute donneesfacebookbrute = donneesfacebookbruteService.getDonneesFacebookBruteById(id);
+	    DonneesFacebookBrute donneesfacebookbrute = donneesfacebookbruteService.getDonneesFacebookBruteById(pageActive.id(), id);
 	    RestResponse<DonneesFacebookBrute> response = RestResponse.buildSuccessResponse(HttpStatus.OK,
 	            "donnees facebook brute retrieved successfully", donneesfacebookbrute);
 	    return ResponseEntity.ok(response);
@@ -180,9 +184,11 @@ public class DonneesFacebookBruteController  {
 	   )
 	})
 	@PostMapping(value = "/export/csv", consumes = "application/json", produces = "text/csv")
-	public ResponseEntity<byte[]> exportDonneesFacebookBruteToCsv(@RequestBody List<DonneesFacebookBrute> donneesfacebookbrute) {
+	public ResponseEntity<byte[]> exportDonneesFacebookBruteToCsv(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
+	    @RequestBody List<DonneesFacebookBrute> donneesfacebookbrute) {
 	  
-	  String csvContent = donneesfacebookbruteService.exportDonneesFacebookBruteToCSV(donneesfacebookbrute);
+	  String csvContent = donneesfacebookbruteService.exportDonneesFacebookBruteToCSV(pageActive.id(), donneesfacebookbrute);
 	  
 	  return ResponseEntity.ok()
 	   .header("Content-Disposition", "attachment; filename=DonneesFacebookBrute.csv")
@@ -209,6 +215,7 @@ public class DonneesFacebookBruteController  {
 	})
 	@PostMapping
 	public ResponseEntity<?> createDonneesFacebookBrute(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Donnees facebook brute object to be created", required = true)
 	    @RequestBody @Valid DonneesFacebookBrute donneesfacebookbrute
 	    ,BindingResult bindingResult
@@ -224,7 +231,7 @@ public class DonneesFacebookBruteController  {
 	
 	       return ResponseEntity.badRequest().body(errorResponse);
 	    }
-	    DonneesFacebookBrute newDonneesFacebookBrute = donneesfacebookbruteService.createDonneesFacebookBrute(donneesfacebookbrute);
+	    DonneesFacebookBrute newDonneesFacebookBrute = donneesfacebookbruteService.createDonneesFacebookBrute(pageActive.id(), donneesfacebookbrute);
 	    RestResponse<DonneesFacebookBrute> response = RestResponse.buildSuccessResponse(HttpStatus.CREATED,
 	            "donnees facebook brute created successfully", newDonneesFacebookBrute);
 	    return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -253,6 +260,7 @@ public class DonneesFacebookBruteController  {
 	})
 	@PutMapping("/{id}")
 	public ResponseEntity<?> updateDonneesFacebookBrute(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the donnees facebook brute to update", required = true)
 	    @PathVariable Integer id,
 	    @Parameter(description = "Updated donnees facebook brute object", required = true)
@@ -270,7 +278,7 @@ public class DonneesFacebookBruteController  {
 	
 	       return ResponseEntity.badRequest().body(errorResponse);
 	    }
-	    DonneesFacebookBrute updateDonneesFacebookBrute = donneesfacebookbruteService.updateDonneesFacebookBrute(id, donneesfacebookbrute);
+	    DonneesFacebookBrute updateDonneesFacebookBrute = donneesfacebookbruteService.updateDonneesFacebookBrute(pageActive.id(), id, donneesfacebookbrute);
 	    RestResponse<DonneesFacebookBrute> response = RestResponse.buildSuccessResponse(HttpStatus.OK,
 	            "donnees facebook brute updated successfully", updateDonneesFacebookBrute);
 	    return ResponseEntity.ok(response);
@@ -290,12 +298,13 @@ public class DonneesFacebookBruteController  {
 	})
 	@DeleteMapping("/{id}")
 	public ResponseEntity<RestResponse<Void>> deleteDonneesFacebookBruteById(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the donnees facebook brute to delete", required = true)
 	    @PathVariable Integer id
 	) {
 		try {
-			donneesfacebookbruteService.getDonneesFacebookBruteById(id);
-			donneesfacebookbruteService.deleteDonneesFacebookBrute(id);
+			donneesfacebookbruteService.getDonneesFacebookBruteById(pageActive.id(), id);
+			donneesfacebookbruteService.deleteDonneesFacebookBrute(pageActive.id(), id);
 			return ResponseEntity.ok(
 				RestResponse.buildSuccessResponse(
 					HttpStatus.OK,

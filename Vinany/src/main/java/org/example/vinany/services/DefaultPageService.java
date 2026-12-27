@@ -15,7 +15,9 @@ import org.example.vinany.models.TypeRattachement;
 import org.example.vinany.models.Utilisateur;
 import org.example.vinany.repositories.AccesFacebookRepository;
 import org.example.vinany.repositories.ConfigurationFacebookRepository;
+import org.example.vinany.repositories.DonneesFacebookBruteRepository;
 import org.example.vinany.repositories.EtatAccesRepository;
+import org.example.vinany.repositories.ModelesClassificationFacebookRepository;
 import org.example.vinany.repositories.RattachementPageRepository;
 import org.example.vinany.repositories.TypeRattachementRepository;
 import org.example.vinany.repositories.UtilisateurRepository;
@@ -27,6 +29,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
@@ -44,6 +48,10 @@ public class DefaultPageService implements PageService {
     private final EtatAccesRepository etats;
     private final ConfigurationFacebookRepository anciennesConfigurations;
     private final UtilisateurRepository utilisateurs;
+    private final DonneesFacebookBruteRepository brutes;
+    private final ModelesClassificationFacebookRepository modeles;
+    private final ExecutionService executions;
+    private final FichiersPage fichiers;
     private final ChiffrementJetons chiffrement;
     private final FacebookGraphApiService graphApi;
     private final TransactionTemplate transaction;
@@ -54,6 +62,10 @@ public class DefaultPageService implements PageService {
                               EtatAccesRepository etats,
                               ConfigurationFacebookRepository anciennesConfigurations,
                               UtilisateurRepository utilisateurs,
+                              DonneesFacebookBruteRepository brutes,
+                              ModelesClassificationFacebookRepository modeles,
+                              ExecutionService executions,
+                              FichiersPage fichiers,
                               ChiffrementJetons chiffrement,
                               FacebookGraphApiService graphApi,
                               PlatformTransactionManager transactions) {
@@ -63,6 +75,10 @@ public class DefaultPageService implements PageService {
         this.etats = etats;
         this.anciennesConfigurations = anciennesConfigurations;
         this.utilisateurs = utilisateurs;
+        this.brutes = brutes;
+        this.modeles = modeles;
+        this.executions = executions;
+        this.fichiers = fichiers;
         this.chiffrement = chiffrement;
         this.graphApi = graphApi;
         this.transaction = new TransactionTemplate(transactions);
@@ -97,6 +113,24 @@ public class DefaultPageService implements PageService {
             conserverJeton(page, nom, jeton);
             log.info("Page ajoutée : {}", page.getId());
             return decrire(page);
+        });
+    }
+
+    @Override
+    public PageActive ouvrirPourCollecte(UUID compteId, String fbPageId, String jeton, boolean enregistrer) {
+        if (enregistrer) chiffrement.exigerDisponible();
+        String nom = exigerJetonDeLaPage(new AccesPage(fbPageId, jeton));
+        return transaction.execute(t -> {
+            RattachementPage page = pages.verrouillerPage(compteId, fbPageId)
+                    .orElseGet(() -> creer(compteId, fbPageId));
+            if (enregistrer) {
+                conserverJeton(page, nom, jeton);
+            } else if (nom != null) {
+                page.setNomOfficiel(nom);
+            }
+            page.setDateDerniereUtilisation(OffsetDateTime.now());
+            return new PageActive(page.getId(), compteId, fbPageId,
+                    page.getAlias() != null ? page.getAlias() : page.getNomOfficiel());
         });
     }
 
@@ -174,24 +208,13 @@ public class DefaultPageService implements PageService {
     @Override
     @Transactional
     public void supprimer(UUID compteId, UUID pageId) {
-        RattachementPage page = verrouiller(compteId, pageId);
-        if (pages.possedeUnHistorique(pageId)) {
-            throw new CompteException(HttpStatus.CONFLICT, "PAGE_AVEC_DONNEES",
-                    "Cette page possède un historique. Sa suppression n'est pas disponible pour l'instant.");
-        }
-        effacer(page);
+        effacer(verrouiller(compteId, pageId));
     }
 
     @Override
     @Transactional
     public void supprimerToutes(UUID compteId) {
-        List<RattachementPage> duCompte = pages.duCompte(compteId);
-        if (duCompte.stream().anyMatch(p -> pages.possedeUnHistorique(p.getId()))) {
-            throw new CompteException(HttpStatus.CONFLICT, "COMPTE_AVEC_DONNEES",
-                    "Ce compte possède encore des données Facebook. Leur suppression n'est pas disponible pour l'instant.");
-        }
-        duCompte.forEach(this::effacer);
-        pages.flush();
+        for (RattachementPage p : pages.duCompte(compteId)) effacer(verrouiller(compteId, p.getId()));
     }
 
     @Override
@@ -261,7 +284,7 @@ public class DefaultPageService implements PageService {
     /** L'ancienne version gardait en clair le jeton de la page reprise. Seule cette page peut l'effacer. */
     private void effacerAncienJeton(RattachementPage page) {
         anciennesConfigurations.findById(ConfigurationFacebook.ID_UNIQUE)
-                .filter(c -> c.getPageId().equals(page.getFbPageId()) && pages.possedeUnHistorique(page.getId()))
+                .filter(c -> c.getPageId().equals(page.getFbPageId()) && pages.estReprise(page.getId()))
                 .ifPresent(anciennesConfigurations::delete);
     }
 
@@ -273,10 +296,26 @@ public class DefaultPageService implements PageService {
         });
     }
 
+    /** Efface une page verrouillée. Les données d'un autre compte sur la même page Facebook restent. */
     private void effacer(RattachementPage page) {
-        effacerAcces(page.getId());
+        UUID id = page.getId();
+        executions.exigerAucune(id);
+        effacerAncienJeton(page);
+        effacerAcces(id);
+        pages.effacerModeles(id);
+        pages.effacerEncodees(id);
+        pages.effacerBrutes(id);
+        pages.effacerArtefacts(id);
+        pages.effacerExecutions(id);
         pages.delete(page);
-        log.info("Page supprimée : {}", page.getId());
+        pages.flush();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                fichiers.supprimer(id);
+                log.info("Page supprimée : {}", id);
+            }
+        });
     }
 
     private String dechiffrer(AccesFacebook a) {
@@ -311,7 +350,7 @@ public class DefaultPageService implements PageService {
         return new PageInfo(p.getId(), p.getFbPageId(), p.getNomOfficiel(), p.getAlias(), p.getTypeCode(),
                 types.findById(p.getTypeCode()).map(TypeRattachement::getLibelle).orElse(p.getTypeCode()),
                 p.getDateCreation(), p.getDateDerniereUtilisation(),
-                pages.detientLesDonnees(p.getId()), !pages.possedeUnHistorique(p.getId()), etat);
+                brutes.countByRattachementId(p.getId()), modeles.countByRattachementId(p.getId()), etat);
     }
 
     private RattachementPage verrouiller(UUID compteId, UUID pageId) {

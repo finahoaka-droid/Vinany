@@ -24,7 +24,10 @@ import org.springframework.data.domain.Sort;
 
 import java.util.HashMap;
 
+import org.example.vinany.dto.PageActive;
+import org.example.vinany.dto.RenommageModeleRequest;
 import org.example.vinany.dto.RestResponse;
+import org.example.vinany.exception.CompteException;
 import org.example.vinany.exception.ResourceNotFoundException;
 import java.util.List;
 
@@ -55,6 +58,7 @@ public class ModelesClassificationFacebookController {
 	})
 	@GetMapping
 	public ResponseEntity<RestResponse<Page<ModelesClassificationFacebook>>> getAllModelesClassificationFacebooks(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Page number (0-indexed)", example = "0")
 	    @RequestParam(defaultValue = "0") int page,
 	
@@ -71,7 +75,7 @@ public class ModelesClassificationFacebookController {
 	
 	    Sort sortObj = WebUtils.createSortObject(sortParam);
 	    Pageable pageable = PageRequest.of(page, size, sortObj);
-	    Page<ModelesClassificationFacebook> modelesclassificationfacebooks = modelesclassificationfacebookService.getAllModelesClassificationFacebook(pageable);
+	    Page<ModelesClassificationFacebook> modelesclassificationfacebooks = modelesclassificationfacebookService.getAllModelesClassificationFacebook(pageActive.id(), pageable);
 	
 	    String message = "modeles classification facebook retrieved successfully";
 	
@@ -105,6 +109,7 @@ public class ModelesClassificationFacebookController {
 	})
 	@PostMapping("/search")
 	public ResponseEntity<RestResponse<Page<ModelesClassificationFacebook>>> getAllModelesClassificationFacebooks(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "Page number (0-indexed)", example = "0")
 	    @RequestParam(defaultValue = "0") int page,
 	
@@ -122,7 +127,7 @@ public class ModelesClassificationFacebookController {
 	
 	    Sort sortObj = WebUtils.createSortObject(sortParam);
 	    Pageable pageable = PageRequest.of(page, size, sortObj);
-	    Page<ModelesClassificationFacebook> modelesclassificationfacebooks = modelesclassificationfacebookService.getAllModelesClassificationFacebook(pageable, object);
+	    Page<ModelesClassificationFacebook> modelesclassificationfacebooks = modelesclassificationfacebookService.getAllModelesClassificationFacebook(pageActive.id(), pageable, object);
 	
 	    String message = "modeles classification facebook retrieved successfully";
 	
@@ -156,10 +161,11 @@ public class ModelesClassificationFacebookController {
 	})
 	@GetMapping("/{id}")
 	public ResponseEntity<RestResponse<ModelesClassificationFacebook>> getModelesClassificationFacebookById(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the modeles classification facebook to retrieve", required = true)
 	    @PathVariable Integer id
 	) {
-	    ModelesClassificationFacebook modelesclassificationfacebook = modelesclassificationfacebookService.getModelesClassificationFacebookById(id);
+	    ModelesClassificationFacebook modelesclassificationfacebook = modelesclassificationfacebookService.getModelesClassificationFacebookById(pageActive.id(), id);
 	    RestResponse<ModelesClassificationFacebook> response = RestResponse.buildSuccessResponse(HttpStatus.OK,
 	            "modeles classification facebook retrieved successfully", modelesclassificationfacebook);
 	    return ResponseEntity.ok(response);
@@ -181,9 +187,11 @@ public class ModelesClassificationFacebookController {
 	   )
 	})
 	@PostMapping(value = "/export/csv", consumes = "application/json", produces = "text/csv")
-	public ResponseEntity<byte[]> exportModelesClassificationFacebookToCsv(@RequestBody List<ModelesClassificationFacebook> modelesclassificationfacebook) {
+	public ResponseEntity<byte[]> exportModelesClassificationFacebookToCsv(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
+	    @RequestBody List<ModelesClassificationFacebook> modelesclassificationfacebook) {
 	  
-	  String csvContent = modelesclassificationfacebookService.exportModelesClassificationFacebookToCSV(modelesclassificationfacebook);
+	  String csvContent = modelesclassificationfacebookService.exportModelesClassificationFacebookToCSV(pageActive.id(), modelesclassificationfacebook);
 	  
 	  return ResponseEntity.ok()
 	   .header("Content-Disposition", "attachment; filename=ModelesClassificationFacebook.csv")
@@ -192,46 +200,19 @@ public class ModelesClassificationFacebookController {
 	}
 
 	@Operation(
-	    summary = "Create new modeles classification facebook",
-	    description = "Create a new modeles classification facebook item with the provided information"
+	    summary = "Route retirée",
+	    description = "Un modèle vient toujours d'un entraînement : POST /entrainement/lancer."
 	)
-	@ApiResponses({
-	    @ApiResponse(
-	        responseCode = "201",
-	        description = "Modeles classification facebook created successfully",
-	        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiResponse.class))
-	    ),
-	    @ApiResponse(
-	        responseCode = "400",
-	        description = "Invalid modeles classification facebook supplied"
-	    )
-	})
+	@ApiResponse(responseCode = "410", description = "Route retirée")
 	@PostMapping
-	public ResponseEntity<?> createModelesClassificationFacebook(
-	    @Parameter(description = "Modeles classification facebook object to be created", required = true)
-	    @RequestBody @Valid ModelesClassificationFacebook modelesclassificationfacebook,
-	    BindingResult bindingResult
-	) {
-	    if (bindingResult.hasErrors()) {
-	       HashMap<String, String> errors = new HashMap<>();
-	       bindingResult.getFieldErrors().forEach(error -> {
-	           errors.put(error.getField(), error.getDefaultMessage());
-	       });
-	       RestResponse<HashMap<String, String>> errorResponse =
-	       RestResponse.buildErrorResponse(HttpStatus.BAD_REQUEST,
-	       "Validation failed", errors);
-	
-	       return ResponseEntity.badRequest().body(errorResponse);
-	    }
-	    ModelesClassificationFacebook newModelesClassificationFacebook = modelesclassificationfacebookService.createModelesClassificationFacebook(modelesclassificationfacebook);
-	    RestResponse<ModelesClassificationFacebook> response = RestResponse.buildSuccessResponse(HttpStatus.CREATED,
-	            "modeles classification facebook created successfully", newModelesClassificationFacebook);
-	    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	public ResponseEntity<?> createModelesClassificationFacebook() {
+	    throw new CompteException(HttpStatus.GONE, "ROUTE_RETIREE",
+	            "Un modèle ne s'ajoute plus à la main. Lancez un entraînement.");
 	}
 
 	@Operation(
-	    summary = "Update existing modeles classification facebook",
-	    description = "Update an existing modeles classification facebook item with the provided information"
+	    summary = "Rename a modeles classification facebook",
+	    description = "Only the name changes. The other values come from the training."
 	)
 	@ApiResponses({
 	    @ApiResponse(
@@ -250,10 +231,11 @@ public class ModelesClassificationFacebookController {
 	})
 	@PutMapping("/{id}")
 	public ResponseEntity<?> updateModelesClassificationFacebook(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the modeles classification facebook to update", required = true)
 	    @PathVariable Integer id,
 	    @Parameter(description = "Updated modeles classification facebook object", required = true)
-	    @RequestBody @Valid ModelesClassificationFacebook modelesclassificationfacebook,
+	    @RequestBody @Valid RenommageModeleRequest demande,
 	    BindingResult bindingResult
 	) {
 	    if (bindingResult.hasErrors()) {
@@ -267,7 +249,7 @@ public class ModelesClassificationFacebookController {
 	
 	       return ResponseEntity.badRequest().body(errorResponse);
 	    }
-	    ModelesClassificationFacebook updateModelesClassificationFacebook = modelesclassificationfacebookService.updateModelesClassificationFacebook(id, modelesclassificationfacebook);
+	    ModelesClassificationFacebook updateModelesClassificationFacebook = modelesclassificationfacebookService.renommer(pageActive.id(), id, demande.nomModele());
 	    RestResponse<ModelesClassificationFacebook> response = RestResponse.buildSuccessResponse(HttpStatus.OK,
 	            "modeles classification facebook updated successfully", updateModelesClassificationFacebook);
 	    return ResponseEntity.ok(response);
@@ -285,12 +267,13 @@ public class ModelesClassificationFacebookController {
 	})
 	@DeleteMapping("/{id}")
 	public ResponseEntity<RestResponse<Void>> deleteModelesClassificationFacebookById(
+	    @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive pageActive,
 	    @Parameter(description = "ID of the modeles classification facebook to delete", required = true)
 	    @PathVariable Integer id
 	) {
 		try {
-			modelesclassificationfacebookService.getModelesClassificationFacebookById(id);
-			modelesclassificationfacebookService.deleteModelesClassificationFacebook(id);
+			modelesclassificationfacebookService.getModelesClassificationFacebookById(pageActive.id(), id);
+			modelesclassificationfacebookService.deleteModelesClassificationFacebook(pageActive.id(), id);
 			return ResponseEntity.ok(
 				RestResponse.buildSuccessResponse(
 					HttpStatus.OK,

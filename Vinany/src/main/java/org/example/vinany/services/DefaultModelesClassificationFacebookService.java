@@ -10,11 +10,17 @@ import org.example.vinany.repositories.ModelesClassificationFacebookRepository;
 import java.util.Optional;
 import org.example.vinany.services.interfaces.ModelesClassificationFacebookService;
 import org.example.vinany.specification.ModelesClassificationFacebookSpecification;
+import org.example.vinany.specification.PageSpecification;
 import org.example.vinany.exception.ResourceNotFoundException;
 import org.example.vinany.exception.InternalServerErrorException;
 import org.example.vinany.utils.ExportUtils;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class DefaultModelesClassificationFacebookService implements ModelesClassificationFacebookService {
@@ -24,24 +30,28 @@ public class DefaultModelesClassificationFacebookService implements ModelesClass
 	   this.modelesClassificationFacebookRepository = modelesClassificationFacebookRepository;
 	}
 
+	/** Relit les lignes en base : la liste reçue ne sert qu'à désigner les identifiants et leur ordre. */
 	@Override
-	public String exportModelesClassificationFacebookToCSV(List<ModelesClassificationFacebook> modelesClassificationFacebook) {
-	   return ExportUtils.generateCsv(modelesClassificationFacebook);
+	public String exportModelesClassificationFacebookToCSV(UUID page, List<ModelesClassificationFacebook> modelesClassificationFacebook) {
+	   List<Integer> ids = modelesClassificationFacebook.stream().map(ModelesClassificationFacebook::getId).filter(Objects::nonNull).toList();
+	   Map<Integer, ModelesClassificationFacebook> lignes = modelesClassificationFacebookRepository.findByRattachementIdAndIdIn(page, ids).stream()
+	           .collect(Collectors.toMap(ModelesClassificationFacebook::getId, Function.identity()));
+	   return ExportUtils.generateCsv(ids.stream().distinct().map(lignes::get).filter(Objects::nonNull).toList());
 	}
 
 	@Override
-	public Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(Pageable pageable) {
+	public Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(UUID page, Pageable pageable) {
 	    try {
-	        return modelesClassificationFacebookRepository.findAll(pageable);
+	        return modelesClassificationFacebookRepository.findAll(PageSpecification.dePage(page), pageable);
 	    } catch (Exception ex) {
 	        throw new InternalServerErrorException("Error while retrieving modeles classification facebook", ex);
 	    }
 	}
 
 	@Override
-	public Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(Pageable pageable, ModelesClassificationFacebookSearch object) {
+	public Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(UUID page, Pageable pageable, ModelesClassificationFacebookSearch object) {
 	    try {
-	        Specification<ModelesClassificationFacebook> spec = ModelesClassificationFacebookSpecification.filter(object);
+	        Specification<ModelesClassificationFacebook> spec = PageSpecification.<ModelesClassificationFacebook>dePage(page).and(ModelesClassificationFacebookSpecification.filter(object));
 	        return modelesClassificationFacebookRepository.findAll(spec, pageable);
 	    } catch (Exception ex) {
 	        throw new InternalServerErrorException("Error while retrieving modeles classification facebook", ex);
@@ -49,8 +59,8 @@ public class DefaultModelesClassificationFacebookService implements ModelesClass
 	}
 
 	@Override
-	public ModelesClassificationFacebook getModelesClassificationFacebookById(Integer id) {
-	    Optional<ModelesClassificationFacebook> modelesClassificationFacebook = modelesClassificationFacebookRepository.findById(id);
+	public ModelesClassificationFacebook getModelesClassificationFacebookById(UUID page, Integer id) {
+	    Optional<ModelesClassificationFacebook> modelesClassificationFacebook = modelesClassificationFacebookRepository.findByIdAndRattachementId(id, page);
 	    if (modelesClassificationFacebook.isPresent()) {
 	        return modelesClassificationFacebook.get();
 	    } else {
@@ -59,37 +69,17 @@ public class DefaultModelesClassificationFacebookService implements ModelesClass
 	}
 
 	@Override
-	public ModelesClassificationFacebook createModelesClassificationFacebook(ModelesClassificationFacebook modelesClassificationFacebook) {
-	    try {
-	        return modelesClassificationFacebookRepository.save(modelesClassificationFacebook);
-	    } catch (DataIntegrityViolationException ex) {
-	        throw ex;
-	    } catch (Exception ex) {
-	        throw new InternalServerErrorException("Error while creating modeles classification facebook", ex);
-	    }
+	@Transactional
+	public ModelesClassificationFacebook renommer(UUID page, Integer id, String nom) {
+	    ModelesClassificationFacebook modele = getModelesClassificationFacebookById(page, id);
+	    modele.setNomModele(nom);
+	    return modele;
 	}
 
 	@Override
-	public ModelesClassificationFacebook updateModelesClassificationFacebook(Integer id, ModelesClassificationFacebook modelesClassificationFacebook) {
-	    Optional<ModelesClassificationFacebook> existingModelesClassificationFacebook = modelesClassificationFacebookRepository.findById(id);
-	    if (existingModelesClassificationFacebook.isPresent()) {
-	        modelesClassificationFacebook.setId(id);
-	        try {
-	            return modelesClassificationFacebookRepository.save(modelesClassificationFacebook);
-	        } catch (DataIntegrityViolationException ex) {
-	            throw ex;
-	        } catch (Exception ex) {
-	            throw new InternalServerErrorException("Error while updating modeles classification facebook", ex);
-	        }
-	    } else {
-	        throw new ResourceNotFoundException("ModelesClassificationFacebook not found with id : " + id);
-	    }
-	}
-
-	@Override
-	public void deleteModelesClassificationFacebook(Integer id) {
+	public void deleteModelesClassificationFacebook(UUID page, Integer id) {
 	    try {
-	        modelesClassificationFacebookRepository.deleteById(id);
+	        modelesClassificationFacebookRepository.findByIdAndRattachementId(id, page).ifPresent(modelesClassificationFacebookRepository::delete);
 	    } catch (Exception ex) {
 	        throw new InternalServerErrorException("Error while deleting modeles classification facebook", ex);
 	    }

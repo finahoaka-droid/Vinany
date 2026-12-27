@@ -11,15 +11,10 @@ import org.example.vinany.weka.FacebookInverseOptimizer;
 import org.example.vinany.weka.FacebookSuggestionEngine;
 import org.example.vinany.weka.FacebookSupportAnalysis;
 import org.example.vinany.weka.ModelQuality;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import weka.classifiers.Classifier;
 import weka.core.Instances;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.util.*;
 
 /**
@@ -40,22 +35,16 @@ public class RecommandationService {
     private static final String[] CIBLES = {"reactions_classe", "commentaires_classe", "vues_classe"};
     private static final int MAX_PROFILS = 3;
 
-    @Value("${app.prediction.db-url:jdbc:postgresql://localhost:5433/facebook}")
-    private String dbUrl;
-
-    @Value("${app.prediction.db-user:postgres}")
-    private String dbUser;
-
-    @Value("${app.prediction.db-password:}")
-    private String dbPassword;
-
     private final DonneesFacebookBruteRepository bruteRepo;
     private final DonneesFacebookEncodedRepository encodedRepo;
+    private final ModelesPage modeles;
 
     public RecommandationService(DonneesFacebookBruteRepository bruteRepo,
-                                  DonneesFacebookEncodedRepository encodedRepo) {
+                                  DonneesFacebookEncodedRepository encodedRepo,
+                                  ModelesPage modeles) {
         this.bruteRepo   = bruteRepo;
         this.encodedRepo = encodedRepo;
+        this.modeles = modeles;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -66,10 +55,10 @@ public class RecommandationService {
      * Retourne les classes disponibles pour chaque variable cible à partir des
      * derniers modèles entraînés en base (en excluant "non_applicable").
      */
-    public Map<String, List<String>> getClassesDisponibles() {
+    public Map<String, List<String>> getClassesDisponibles(UUID page) {
         Map<String, List<String>> result = new LinkedHashMap<>();
         try {
-            Map<String, ModelQuality.Lot> lots = chargerModeles();
+            Map<String, ModelQuality.Lot> lots = chargerModeles(page);
             for (String cible : CIBLES) {
                 List<String> classes = new ArrayList<>();
                 ModelQuality.Lot lot = lots.get(cible);
@@ -94,10 +83,10 @@ public class RecommandationService {
     }
 
     /** Ce que contient chaque classe, pour chaque cible, d'après les derniers modèles entraînés. */
-    public Map<String, Map<String, String>> getDescriptionsClasses() {
+    public Map<String, Map<String, String>> getDescriptionsClasses(UUID page) {
         Map<String, Map<String, String>> result = new LinkedHashMap<>();
         try {
-            Map<String, ModelQuality.Lot> lots = chargerModeles();
+            Map<String, ModelQuality.Lot> lots = chargerModeles(page);
             for (String cible : CIBLES) {
                 ModelQuality.Lot lot = lots.get(cible);
                 result.put(cible, lot != null && lot.rapport != null ? lot.rapport.descriptions() : Map.of());
@@ -108,7 +97,7 @@ public class RecommandationService {
         return result;
     }
 
-    public RecommandationResultat recommander(RecommandationRequest req) {
+    public RecommandationResultat recommander(UUID page, RecommandationRequest req) {
         RecommandationResultat res = new RecommandationResultat();
 
         if (req == null || req.getCibles() == null || req.getCibles().isEmpty()) {
@@ -118,7 +107,7 @@ public class RecommandationService {
 
         try {
             // 1. Charger modèles
-            Map<String, ModelQuality.Lot> lots = chargerModeles();
+            Map<String, ModelQuality.Lot> lots = chargerModeles(page);
             if (lots.isEmpty()) {
                 res.setErreur("Aucun modèle trouvé en base. Veuillez d'abord lancer l'entraînement.");
                 return res;
@@ -134,16 +123,20 @@ public class RecommandationService {
             }
 
             // 2. Charger données brutes et encodées depuis la base
-            List<DonneesFacebookBrute> brutes = bruteRepo.findAll();
-            List<DonneesFacebookEncoded> encodes = encodedRepo.findAll();
-
-            // Construire les listes de Maps pour l'analyse statistique
+            List<DonneesFacebookBrute> brutes = bruteRepo.findByRattachementIdOrderById(page);
             List<Map<String, String>> brutMaps = toBruteMapList(brutes);
-            List<Map<String, String>> encodedMaps = toEncodedMapList(encodes);
+
+            // L'analyse statistique lit les deux listes par position : une publication, une place.
+            Map<String, DonneesFacebookEncoded> parPost = new HashMap<>();
+            encodedRepo.chronologie(page).forEach(e -> parPost.put(e.getFbPostId(), e));
+            List<DonneesFacebookBrute> appariees = brutes.stream()
+                    .filter(b -> b.getFbPostId() != null && parPost.containsKey(b.getFbPostId())).toList();
+            List<Map<String, String>> encodedMaps = toEncodedMapList(
+                    appariees.stream().map(b -> parPost.get(b.getFbPostId())).toList());
 
             // 3. Analyse support (toujours calculée)
             Map<String, String> cibles = req.getCibles();
-            FacebookSupportAnalysis.Resultat support = FacebookSupportAnalysis.analyser(brutMaps, encodedMaps, cibles);
+            FacebookSupportAnalysis.Resultat support = FacebookSupportAnalysis.analyser(toBruteMapList(appariees), encodedMaps, cibles);
             remplirSupport(res, support, support.tauxGlobal);
 
             // 4. Mode spécifique
@@ -335,35 +328,15 @@ public class RecommandationService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Chargement des modèles (même pattern que SimulationService)
+    // Chargement des modèles de la page
     // ─────────────────────────────────────────────────────────────────────────
 
-    private Map<String, ModelQuality.Lot> chargerModeles() throws Exception {
+    private Map<String, ModelQuality.Lot> chargerModeles(UUID page) throws Exception {
         Map<String, ModelQuality.Lot> lots = new LinkedHashMap<>();
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPassword)) {
-            for (String cible : CIBLES) {
-                ModelQuality.Lot lot = chargerDernierModele(conn, cible);
-                if (lot != null) lots.put(cible, lot);
-            }
+        for (String cible : CIBLES) {
+            ModelQuality.Lot lot = modeles.dernier(page, cible);
+            if (lot != null) lots.put(cible, lot);
         }
         return lots;
-    }
-
-    private ModelQuality.Lot chargerDernierModele(Connection conn, String cible) throws Exception {
-        String sql = """
-                SELECT modele_binaire FROM modeles_classification_facebook
-                WHERE variable_cible = ?
-                ORDER BY date_entrainement DESC, id DESC
-                LIMIT 1
-                """;
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, cible);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (!rs.next()) return null;
-                byte[] bytes = rs.getBytes("modele_binaire");
-                if (bytes == null || bytes.length == 0) return null;
-                return ModelQuality.deserialiser(bytes);
-            }
-        }
     }
 }

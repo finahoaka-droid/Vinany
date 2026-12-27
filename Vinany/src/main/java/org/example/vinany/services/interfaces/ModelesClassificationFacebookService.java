@@ -5,20 +5,20 @@ import org.example.vinany.models.dto.ModelesClassificationFacebookSearch;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.util.List;
+import java.util.UUID;
 
 public interface ModelesClassificationFacebookService {
-    Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(Pageable pageable);
+    Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(UUID page, Pageable pageable);
 
-    Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(Pageable pageable, ModelesClassificationFacebookSearch object);
+    Page<ModelesClassificationFacebook> getAllModelesClassificationFacebook(UUID page, Pageable pageable, ModelesClassificationFacebookSearch object);
 
-    ModelesClassificationFacebook getModelesClassificationFacebookById(Integer id);
+    ModelesClassificationFacebook getModelesClassificationFacebookById(UUID page, Integer id);
 
-    String exportModelesClassificationFacebookToCSV(List<ModelesClassificationFacebook> modelesClassificationFacebook);
+    String exportModelesClassificationFacebookToCSV(UUID page, List<ModelesClassificationFacebook> modelesClassificationFacebook);
 
-    ModelesClassificationFacebook createModelesClassificationFacebook(ModelesClassificationFacebook modelesClassificationFacebook);
+    /** Seul le nom se modifie : les autres valeurs viennent de l'entraînement. */
+    ModelesClassificationFacebook renommer(UUID page, Integer id, String nom);
 
-    ModelesClassificationFacebook updateModelesClassificationFacebook(Integer id, ModelesClassificationFacebook modelesClassificationFacebook);
-
-    void deleteModelesClassificationFacebook(Integer id);
+    void deleteModelesClassificationFacebook(UUID page, Integer id);
 }
 

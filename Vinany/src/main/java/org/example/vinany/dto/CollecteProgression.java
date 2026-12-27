@@ -9,6 +9,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "État et progression en temps réel de la collecte")
 public class CollecteProgression {
 
+    @Schema(description = "Tâche décrite, absente si la page n'a jamais été collectée")
+    private java.util.UUID executionId;
+
     @Schema(description = "Indique si une collecte est actuellement en cours", example = "true")
     private boolean enCours;
 
@@ -52,6 +55,14 @@ public class CollecteProgression {
         this.pourcentage = 0.0;
         this.etape = "EN_ATTENTE";
         this.message = "Prêt à démarrer la collecte";
+    }
+
+    public java.util.UUID getExecutionId() {
+        return executionId;
+    }
+
+    public void setExecutionId(java.util.UUID executionId) {
+        this.executionId = executionId;
     }
 
     public boolean isEnCours() {

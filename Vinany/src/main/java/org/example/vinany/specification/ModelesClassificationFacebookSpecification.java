@@ -44,14 +44,6 @@ public class ModelesClassificationFacebookSpecification {
             }
             WebUtils.addInterval(criteriaBuilder, root.get("dateEntrainement"), object.getDateEntrainementMin(), object.getDateEntrainementMax(), predicates);
 
-            if(object.getModeleBinaire()!=null){
-                predicates.add(
-                    criteriaBuilder.equal(
-                        root.get("modeleBinaire"), object.getModeleBinaire()
-                    )
-                );
-            }
-
             return criteriaBuilder.and(predicates.toArray(new Predicate[predicates.size()]));
         };
     }

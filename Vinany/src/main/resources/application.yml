@@ -54,10 +54,6 @@ app:
     csv-output-dir: ${CSV_OUTPUT_DIR:${user.dir}/output}
     age-min-jours: 7
     fuseau-horaire: Indian/Antananarivo
-  prediction:
-    db-url: ${spring.datasource.url}
-    db-user: ${spring.datasource.username}
-    db-password: ${spring.datasource.password}
   meta:
     # Un serveur local n'est admis que pour les tests.
     graph-url: ${META_GRAPH_URL:https://graph.facebook.com}

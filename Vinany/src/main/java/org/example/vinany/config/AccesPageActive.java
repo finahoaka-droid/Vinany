@@ -30,12 +30,7 @@ public class AccesPageActive {
 
     /** La page appartient au compte. */
     public AuthorizationManager<RequestAuthorizationContext> pageDuCompte() {
-        return (compte, contexte) -> autoriser(compte.get(), contexte.getRequest(), false);
-    }
-
-    /** La page appartient au compte et les données du poste sont les siennes. */
-    public AuthorizationManager<RequestAuthorizationContext> pageAvecDonnees() {
-        return (compte, contexte) -> autoriser(compte.get(), contexte.getRequest(), true);
+        return (compte, contexte) -> autoriser(compte.get(), contexte.getRequest());
     }
 
     /** Le chemin désigne la page. Un en-tête qui en désigne une autre révèle une erreur du client. */
@@ -54,15 +49,11 @@ public class AccesPageActive {
         return a != null && a.getAuthorities().stream().anyMatch(d -> Droits.COMPTE_PRET.equals(d.getAuthority()));
     }
 
-    private AuthorizationDecision autoriser(Authentication a, HttpServletRequest requete, boolean donnees) {
+    private AuthorizationDecision autoriser(Authentication a, HttpServletRequest requete) {
         if (!estPret(a) || !(a.getPrincipal() instanceof CompteConnecte compte)) {
             return new AuthorizationDecision(false);
         }
         RattachementPage page = choisir(compte.id(), requete.getHeader(PageActive.EN_TETE));
-        if (donnees && !pages.detientLesDonnees(page.getId())) {
-            throw new RefusPage(HttpStatus.FORBIDDEN, "DONNEES_PAGE_INDISPONIBLES",
-                    "La collecte et l'analyse ne sont pas encore ouvertes pour cette page.");
-        }
         requete.setAttribute(PageActive.ATTRIBUT, new PageActive(page.getId(), compte.id(), page.getFbPageId(),
                 page.getAlias() != null ? page.getAlias() : page.getNomOfficiel()));
         return new AuthorizationDecision(true);

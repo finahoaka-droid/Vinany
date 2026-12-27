@@ -42,25 +42,33 @@ public interface RattachementPageRepository extends JpaRepository<RattachementPa
     @Query("UPDATE RattachementPage r SET r.dateDerniereUtilisation = :date WHERE r.id = :id AND r.utilisateurId = :compte")
     int noterUtilisation(@Param("id") UUID id, @Param("compte") UUID compte, @Param("date") OffsetDateTime date);
 
-    /**
-     * Les listes, les modèles et les traitements lisent encore toutes les lignes, sans distinguer les pages.
-     * Ils ne sont donc ouverts qu'à la page reprise, et seulement si aucune autre page n'a de lignes.
-     * À remplacer en phase 3 par un filtre sur le rattachement dans chaque requête.
-     */
+    /** La page vient de l'ancienne version, qui gardait son jeton en clair. */
     @Query(value = """
             SELECT EXISTS (SELECT 1 FROM execution
                            WHERE rattachement_id = :id AND type_code = 'REPRISE' AND etat_code = 'TERMINE')
-               AND NOT EXISTS (SELECT 1 FROM donnees_facebook_brutes WHERE rattachement_id <> :id)
-               AND NOT EXISTS (SELECT 1 FROM donnees_facebook_encoded WHERE rattachement_id <> :id)
-               AND NOT EXISTS (SELECT 1 FROM modeles_classification_facebook WHERE rattachement_id <> :id)
             """, nativeQuery = true)
-    boolean detientLesDonnees(@Param("id") UUID id);
+    boolean estReprise(@Param("id") UUID id);
 
-    @Query(value = """
-            SELECT EXISTS (SELECT 1 FROM execution WHERE rattachement_id = :id)
-                OR EXISTS (SELECT 1 FROM donnees_facebook_brutes WHERE rattachement_id = :id)
-                OR EXISTS (SELECT 1 FROM donnees_facebook_encoded WHERE rattachement_id = :id)
-                OR EXISTS (SELECT 1 FROM modeles_classification_facebook WHERE rattachement_id = :id)
-            """, nativeQuery = true)
-    boolean possedeUnHistorique(@Param("id") UUID id);
+    // Effacement de l'historique d'une page, dans l'ordre des dépendances.
+
+    @Modifying
+    @Query(value = "DELETE FROM modeles_classification_facebook WHERE rattachement_id = :id", nativeQuery = true)
+    int effacerModeles(@Param("id") UUID id);
+
+    @Modifying
+    @Query(value = "DELETE FROM donnees_facebook_encoded WHERE rattachement_id = :id", nativeQuery = true)
+    int effacerEncodees(@Param("id") UUID id);
+
+    @Modifying
+    @Query(value = "DELETE FROM donnees_facebook_brutes WHERE rattachement_id = :id", nativeQuery = true)
+    int effacerBrutes(@Param("id") UUID id);
+
+    @Modifying
+    @Query(value = "DELETE FROM artefact_execution WHERE execution_id IN "
+            + "(SELECT id FROM execution WHERE rattachement_id = :id)", nativeQuery = true)
+    int effacerArtefacts(@Param("id") UUID id);
+
+    @Modifying
+    @Query(value = "DELETE FROM execution WHERE rattachement_id = :id", nativeQuery = true)
+    int effacerExecutions(@Param("id") UUID id);
 }

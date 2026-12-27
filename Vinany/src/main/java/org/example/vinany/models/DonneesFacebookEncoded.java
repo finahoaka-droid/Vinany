@@ -1,9 +1,12 @@
 package org.example.vinany.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.UUID;
 
 @Setter
 @Getter
@@ -79,11 +82,13 @@ public class DonneesFacebookEncoded  {
 	@Column(name="date_insertion", unique = false, nullable = true)
 	private java.time.LocalDateTime dateInsertion;
 	/** Identifiant Facebook du post (clé naturelle : évite les doublons entre deux collectes). */
-	@Column(name="fb_post_id", unique = true, nullable = true, length = 64)
+	@Column(name="fb_post_id", unique = false, nullable = true, length = 64)
 	private String fbPostId;
 	/** Date de publication du post, en UTC (sert à ordonner les données chronologiquement). */
 	@Column(name="date_publication", unique = false, nullable = true)
 	private java.time.LocalDateTime datePublication;
-	
-
+	/** Page propriétaire de la ligne. Fixée par le serveur à la création, jamais par une requête. */
+	@JsonIgnore
+	@Column(name="rattachement_id", updatable = false)
+	private UUID rattachementId;
 }

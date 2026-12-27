@@ -16,9 +16,11 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,38 +56,58 @@ public class FacebookEncoderService {
         return publication.atZoneSameInstant(fuseau);
     }
 
+    private LocalDate jourLocal(LocalDateTime utc) {
+        return enHeureLocale(utc.atOffset(ZoneOffset.UTC), fuseau).toLocalDate();
+    }
+
+    /** Date de publication d'un post renvoyé par Meta, en UTC. */
+    static LocalDateTime dateUtc(Map<String, Object> post) {
+        return OffsetDateTime.parse(text(post.get("created_time"), ""), DT_FMT)
+                .withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    }
+
     /**
+     * @param posts          publications à traiter
+     * @param precedentes    publications des semaines précédentes : elles comptent dans la fréquence de
+     *                       publication mais ne sont pas traitées. Un post présent dans les deux listes est traité
+     * @param dernierConnu   date UTC de la dernière publication avant ces deux listes, ou null
      * @param avertissements reçoit une ligne par post ignoré, avec la raison (jamais de zéro silencieux)
      * @param ageMinJours    les posts publiés depuis moins de ce nombre de jours sont ignorés :
      *                       leurs réactions et leurs vues ne sont pas encore stabilisées
      */
     public List<DonneesFacebookBrute> buildBruteEntities(AccesPage acces,
                                                          List<Map<String, Object>> posts,
+                                                         List<Map<String, Object>> precedentes,
+                                                         LocalDateTime dernierConnu,
                                                          java.util.function.BiConsumer<Integer, Integer> onProgress,
                                                          List<String> avertissements,
                                                          int ageMinJours) {
+        Set<String> aTraiter = new HashSet<>();
+        for (Map<String, Object> p : posts) aTraiter.add(text(p.get("id"), ""));
         List<Map<String, Object>> sorted = new ArrayList<>(posts);
+        for (Map<String, Object> p : precedentes) {
+            if (!aTraiter.contains(text(p.get("id"), ""))) sorted.add(p);
+        }
         sorted.sort(Comparator.comparing(p -> text(p.get("created_time"), "")));
 
         List<LocalDate> dates = new ArrayList<>();
-        for (Map<String, Object> p : sorted) {
-            dates.add(enHeureLocale(OffsetDateTime.parse(text(p.get("created_time"), ""), DT_FMT), fuseau)
-                    .toLocalDate());
-        }
+        for (Map<String, Object> p : sorted) dates.add(jourLocal(dateUtc(p)));
 
         List<DonneesFacebookBrute> result = new ArrayList<>();
-        int n = sorted.size();
-        for (int i = 0; i < n; i++) {
+        int n = posts.size();
+        int currentNum = 0;
+        for (int i = 0; i < sorted.size(); i++) {
             Map<String, Object> post = sorted.get(i);
-            int currentNum = i + 1;
-            System.out.printf("[%d/%d] Traitement brut du post %s%n", currentNum, n, text(post.get("id"), ""));
+            if (!aTraiter.contains(text(post.get("id"), ""))) continue;
+            currentNum++;
             if (onProgress != null) {
                 onProgress.accept(currentNum, n);
             }
 
             LocalDate current = dates.get(i);
-            Integer joursDepuisDernierPost = i == 0 ? null
-                    : (int) ChronoUnit.DAYS.between(dates.get(i - 1), current);
+            LocalDate precedent = i > 0 ? dates.get(i - 1) : dernierConnu == null ? null : jourLocal(dernierConnu);
+            Integer joursDepuisDernierPost = precedent == null ? null
+                    : (int) ChronoUnit.DAYS.between(precedent, current);
 
             int nbPosts7j = 0;
             int nbPosts30j = 0;

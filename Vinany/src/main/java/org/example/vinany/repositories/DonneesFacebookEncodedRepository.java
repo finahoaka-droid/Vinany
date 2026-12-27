@@ -1,35 +1,28 @@
 package org.example.vinany.repositories;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.example.vinany.models.DonneesFacebookEncoded;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+/** Toute lecture demandée par un utilisateur porte la page. */
 public interface DonneesFacebookEncodedRepository extends JpaRepository<DonneesFacebookEncoded, Integer>, JpaSpecificationExecutor<DonneesFacebookEncoded> {
 
-    java.util.List<DonneesFacebookEncoded> findByFbPostIdIn(java.util.Collection<String> fbPostIds);
+    Optional<DonneesFacebookEncoded> findByIdAndRattachementId(Integer id, UUID rattachementId);
 
-    /** Attribue à la page les lignes qui viennent d'être créées. Une ligne déjà attribuée ne change pas de page. */
-    @Transactional
-    @Modifying(flushAutomatically = true)
-    @Query(value = "UPDATE donnees_facebook_encoded SET rattachement_id = :rattachement "
-            + "WHERE rattachement_id IS NULL AND fb_post_id IN (:publications)", nativeQuery = true)
-    int rattacher(@Param("rattachement") UUID rattachement, @Param("publications") Collection<String> publications);
+    List<DonneesFacebookEncoded> findByRattachementIdAndIdIn(UUID rattachementId, Collection<Integer> ids);
 
-    /**
-     * Toutes les lignes, de la plus ancienne à la plus récente. Les anciennes lignes sans date
-     * de publication passent en premier (elles datent d'avant la migration), puis l'id départage.
-     */
-    default java.util.List<DonneesFacebookEncoded> findAllChronologique() {
-        return findAll(org.springframework.data.domain.Sort.by(
-                org.springframework.data.domain.Sort.Order.asc("datePublication").nullsFirst(),
-                org.springframework.data.domain.Sort.Order.asc("id")));
-    }
+    List<DonneesFacebookEncoded> findByRattachementIdAndFbPostIdIn(UUID rattachementId, Collection<String> fbPostIds);
 
+    void deleteByRattachementIdAndFbPostId(UUID rattachementId, String fbPostId);
+
+    /** Publications de la page, de la plus ancienne à la plus récente. Une ligne sans date passe en premier. */
+    @Query("SELECT e FROM DonneesFacebookEncoded e WHERE e.rattachementId = :page ORDER BY e.datePublication NULLS FIRST, e.id")
+    List<DonneesFacebookEncoded> chronologie(@Param("page") UUID page);
 }

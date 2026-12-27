@@ -18,7 +18,5 @@ public class ModelesClassificationFacebookSearch {
 	private java.time.LocalDateTime dateEntrainementMin;
 	private java.time.LocalDateTime dateEntrainementMax;
 
-	private byte[] modeleBinaire;
-
 }
 

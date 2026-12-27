@@ -1,16 +1,20 @@
 package org.example.vinany.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.example.vinany.dto.EntrainementResultat;
+import org.example.vinany.dto.PageActive;
+import org.example.vinany.dto.RestResponse;
 import org.example.vinany.services.WekaEntrainementService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <pre>
  * POST /entrainement/lancer
- *   → Lit output/features_facebook_encoded.csv
+ *   → Lit les publications encodées de la page active
  *   → Évalue chaque cible par validation croisée répétée
  *   → Entraîne le meilleur candidat (J48 / Random Forest)
  *   → Stocke les modèles dans modeles_classification_facebook (PostgreSQL)
@@ -44,7 +48,7 @@ public class EntrainementController {
      * Lance le pipeline d'entraînement complet.
      *
      * <p>L'opération peut prendre plusieurs secondes (validation croisée répétée 5-plis × 10).
-     * En cas d'erreur globale (CSV absent, BD inaccessible), le champ {@code erreur} du JSON
+     * En cas d'erreur globale (aucune publication collectée), le champ {@code erreur} du JSON
      * est renseigné ; en cas d'erreur partielle sur une cible, c'est le champ
      * {@code cibles[].resume} qui porte le message d'erreur avec le verdict {@code ERREUR}.</p>
      *
@@ -54,7 +58,7 @@ public class EntrainementController {
     @Operation(
         summary = "Lancer l'entraînement des modèles Weka",
         description = """
-            Lit le fichier output/features_facebook_encoded.csv produit par la collecte,
+            Lit les publications encodées de la page active,
             évalue chaque modèle candidat (J48 contraint, Random Forest) par validation
             croisée stratifiée répétée (5 plis × 10 répétitions), compare à la classe
             majoritaire, sélectionne le meilleur, l'entraîne sur toutes les données et
@@ -74,21 +78,25 @@ public class EntrainementController {
                 mediaType = "application/json",
                 schema = @Schema(implementation = EntrainementResultat.class)
             )
-        )
+        ),
+        @ApiResponse(responseCode = "409", description = "Tâche déjà active sur cette page",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
     })
     @PostMapping("/lancer")
-    public ResponseEntity<EntrainementResultat> lancer() {
-        EntrainementResultat resultat = entrainementService.lancer();
+    public ResponseEntity<EntrainementResultat> lancer(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        EntrainementResultat resultat = entrainementService.lancer(page.id());
         return ResponseEntity.ok(resultat);
     }
 
     /**
-     * Récupère le dernier résultat d'entraînement produit en session.
+     * Récupère le dernier résultat d'entraînement de la page active.
      */
     @Operation(summary = "Obtenir le dernier rapport d'entraînement Weka")
     @GetMapping("/dernier-resultat")
-    public ResponseEntity<EntrainementResultat> getDernierResultat() {
-        EntrainementResultat resultat = entrainementService.getDernierResultat();
+    public ResponseEntity<EntrainementResultat> getDernierResultat(
+            @Parameter(hidden = true) @RequestAttribute(PageActive.ATTRIBUT) PageActive page) {
+        EntrainementResultat resultat = entrainementService.getDernierResultat(page.id());
         return ResponseEntity.ok(resultat);
     }
 }
