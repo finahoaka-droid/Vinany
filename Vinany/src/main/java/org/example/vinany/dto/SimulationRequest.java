@@ -1,6 +1,8 @@
 package org.example.vinany.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
+import org.example.vinany.weka.StyleTexte;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,6 +61,17 @@ public class SimulationRequest {
     @Schema(description = "Nombre de publications publiées sur les 30 derniers jours", example = "10")
     private Integer nbPosts30j = 0;
 
+    @Schema(description = "Texte de la publication. Facultatif : sans lui, sa mise en forme et sa ressemblance "
+            + "avec d'anciens textes restent inconnues du modèle", example = "Nouveau clip ce soir à 19h !")
+    @Size(max = 63206, message = "Le texte dépasse la longueur maximale d'une publication Facebook")
+    private String message;
+
+    @Schema(description = "La vidéo sera publiée en reel (si type = video)", example = "false")
+    private Boolean reel = false;
+
+    @Schema(description = "Une publicité payante est prévue pour cette publication", example = "false")
+    private Boolean sponsorisee = false;
+
     public SimulationRequest() {
     }
 
@@ -88,10 +101,37 @@ public class SimulationRequest {
         p.put("jours_depuis_dernier_post", String.valueOf(joursDepuisDernierPost != null ? joursDepuisDernierPost : 1));
         p.put("nb_posts_7j", String.valueOf(nbPosts7j != null ? nbPosts7j : 0));
         p.put("nb_posts_30j", String.valueOf(nbPosts30j != null ? nbPosts30j : 0));
+        p.put("reel", type.equals("video") && Boolean.TRUE.equals(reel) ? "true" : "false");
+        p.put("sponsorisee", Boolean.TRUE.equals(sponsorisee) ? "true" : "false");
+        StyleTexte.mesurer(message).forEach((colonne, valeur) -> p.put(colonne, String.valueOf(valeur)));
         return p;
     }
 
     // Getters et Setters
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public Boolean getReel() {
+        return reel;
+    }
+
+    public void setReel(Boolean reel) {
+        this.reel = reel;
+    }
+
+    public Boolean getSponsorisee() {
+        return sponsorisee;
+    }
+
+    public void setSponsorisee(Boolean sponsorisee) {
+        this.sponsorisee = sponsorisee;
+    }
 
     public String getTypePost() {
         return typePost;
