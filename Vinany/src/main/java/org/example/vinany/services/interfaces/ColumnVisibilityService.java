@@ -1,24 +1,30 @@
 package org.example.vinany.services.interfaces;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface ColumnVisibilityService {
 
     /**
-    * Récupère les champs visibles pour une entité et un type de vue
+    * Récupère les champs visibles pour un compte, une entité et un type de vue
     * 
-    * @param entityName    Nom de l'entité (ex: "personne")
-    * @param componentType Type de vue (ex: "list", "detail")
-    * @return Liste des champs visibles
+    * @param utilisateurId Compte de la session
+    * @param entityName    Nom de l'entité (ex: "donneesFacebookBrute")
+    * @param componentType Type de vue ("list" ou "detail")
+    * @return Choix du compte, sinon valeurs par défaut. Liste vide si aucune valeur par défaut n'existe.
     */
-    List<String> getVisibleFields(String entityName, String componentType);
+    List<String> getVisibleFields(UUID utilisateurId, String entityName, String componentType);
 
     /**
-    * Met à jour les champs visibles pour une entité et un type de vue
+    * Enregistre les champs visibles pour ce compte uniquement
     * 
-    * @param entityName    Nom de l'entité (ex: "personne")
-    * @param componentType Type de vue (ex: "list", "detail")
+    * @param utilisateurId Compte de la session
+    * @param entityName    Nom de l'entité (ex: "donneesFacebookBrute")
+    * @param componentType Type de vue ("list" ou "detail")
     * @param fields        Liste des champs à afficher
     */
-    void updateVisibleFields(String entityName, String componentType, List<String> fields);
+    void updateVisibleFields(UUID utilisateurId, String entityName, String componentType, List<String> fields);
+
+    /** Oublie le choix du compte et renvoie les valeurs par défaut. */
+    List<String> resetVisibleFields(UUID utilisateurId, String entityName, String componentType);
 }

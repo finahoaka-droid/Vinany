@@ -10,12 +10,12 @@
     "detail" : [ "id", "longueurMessage", "nbHashtags", "nbTags", "contientLienExterne", "contientEmoji", "contientQuestion", "typePostPhoto", "typePostAlbum", "typePostVideo", "typePostLien", "typePostEvenement", "ratioImage", "nbPhotosAlbum", "dureeVideo", "longueurTitreVideo", "jourLundi", "jourMardi", "jourMercredi", "jourJeudi", "jourVendredi", "jourSamedi", "heurePublication", "joursDepuisDernierPost", "nbPosts7j", "nbPosts30j", "vues", "reactions", "commentaires", "dateInsertion" ]
   },
   "modeles_classification_facebook" : {
-    "list" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement", "modeleBinaire" ],
-    "detail" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement", "modeleBinaire" ]
+    "list" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement" ],
+    "detail" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement" ]
   },
   "modelesclassificationfacebook" : {
     "list" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement" ],
-    "detail" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement", "modeleBinaire" ]
+    "detail" : [ "id", "nomModele", "variableCible", "accuracy", "dateEntrainement" ]
   },
   "donnees_facebook_brutes" : {
     "list" : [ "id", "longueurMessage", "nbHashtags", "nbTags", "contientLienExterne", "contientEmoji", "contientQuestion", "typePost", "ratioImage", "nbPhotosAlbum", "dureeVideo", "longueurTitreVideo", "jourSemaine", "heurePublication", "joursDepuisDernierPost", "nbPosts7j", "nbPosts30j", "vues", "reactions", "commentaires", "dateInsertion" ],
