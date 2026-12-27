@@ -73,6 +73,13 @@ const LABELS: Record<string, string> = {
   jours_depuis_dernier_post: 'Jours depuis dernier post',
   nb_posts_7j: 'Posts 7 jours',
   nb_posts_30j: 'Posts 30 jours',
+  reel: 'Reel',
+  sponsorisee: 'Sponsorisée',
+  nb_emojis: "Nombre d'emojis",
+  nb_sauts_ligne: 'Retours à la ligne',
+  nb_exclamations: "Points d'exclamation",
+  part_majuscules: 'Majuscules',
+  nb_chiffres: 'Chiffres',
 }
 
 function labelFeature(key: string) {
@@ -84,7 +91,9 @@ function profilItems(profil: Record<string, string>) {
 }
 
 function formatVal(key: string, val: string) {
-  if (key === 'contient_lien_externe' || key === 'contient_emoji' || key === 'contient_question') {
+  if (key === 'part_majuscules') return `${Math.round(Number(val) * 100)} %`
+  if (key.startsWith('nb_')) return String(Math.round(Number(val)))
+  if (key.startsWith('contient_') || key === 'reel' || key === 'sponsorisee') {
     return val === 'true' ? 'Oui' : 'Non'
   }
   if (key === 'heure_publication') return `${val}h`
