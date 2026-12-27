@@ -2,6 +2,8 @@ package org.example.vinany.controllers;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.example.vinany.config.CompteParDefaut;
+import org.example.vinany.repositories.UtilisateurRepository;
 import org.example.vinany.services.interfaces.CompteService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -46,6 +49,8 @@ class ComptesIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate sql;
     @Autowired CompteService comptes;
+    @Autowired CompteParDefaut compteParDefaut;
+    @Autowired UtilisateurRepository utilisateurs;
     @Value("${app.config.column-visibility.file}") String fichierColonnes;
 
     private String alice;
@@ -126,6 +131,22 @@ class ComptesIntegrationTest {
         n.connecter(alice, MDP).andExpect(status().isOk());
         assertThat(n.session.getId()).isNotEqualTo(avant);
         n.lire("/auth/moi").andExpect(status().isOk());
+    }
+
+    @Test
+    void ouvreLeCompteParDefautSansLeRecreer() throws Exception {
+        new Navigateur(mvc, json).connecter(CompteParDefaut.IDENTIFIANT, CompteParDefaut.MOT_DE_PASSE)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.motDePasseAChanger").value(false));
+        String empreinte = "SELECT empreinte_mot_de_passe FROM utilisateur WHERE identifiant = 'admin'";
+        String avant = sql.queryForObject(empreinte, String.class);
+        compteParDefaut.run(null);
+        assertThat(sql.queryForObject(empreinte, String.class)).isEqualTo(avant);
+
+        sql.update("DELETE FROM utilisateur WHERE identifiant = 'admin'");
+        new CompteParDefaut(utilisateurs, comptes, InetAddress.getByName("192.0.2.1")).run(null);
+        assertThat(utilisateurs.existsByIdentifiant("admin")).isFalse();
+        compteParDefaut.run(null);
+        assertThat(utilisateurs.existsByIdentifiant("admin")).isTrue();
     }
 
     @Test

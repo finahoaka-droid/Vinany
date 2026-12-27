@@ -100,7 +100,7 @@ Constats sur la révision `7a7c7f5`, à réévaluer après modification.
 
 Signaler toute nouvelle faille à Nomena et convenir avec lui du traitement.
 
-- `SecurityConfig` refuse toute route par défaut. Les droits sont relus en base à chaque requête par `SessionCompteFilter`. Déclarer explicitement toute nouvelle route publique et l'ajouter aux tests de `ComptesIntegrationTest`. `CommandesLocales` regroupe les commandes du responsable.
+- `SecurityConfig` refuse toute route par défaut. Les droits sont relus en base à chaque requête par `SessionCompteFilter`. Déclarer explicitement toute nouvelle route publique et l'ajouter aux tests de `ComptesIntegrationTest`. `CommandesLocales` regroupe les commandes du responsable. `CompteParDefaut` crée `admin` / `vinany`, un mot de passe public : ne pas ouvrir l'API au réseau tant que ce compte l'utilise.
 - `AccesPageActive` vérifie que la page de l'en-tête `X-Vinany-Rattachement` appartient au compte, sinon 404. Les listes, les modèles et les traitements lisent encore toutes les lignes : ils ne sont ouverts qu'à la page reprise, tant qu'aucune autre page n'a de lignes (`detientLesDonnees`). Ne lever cette restriction qu'après avoir filtré chaque requête par rattachement.
 - Transmettre un `AccesPage` à chaque appel vers Meta. Ne pas garder de page ou de jeton dans un service partagé.
 - Côté Vue, passer par `services/http.ts` pour tout appel, afin de garder le jeton CSRF, la page active et la fin de session. Déclarer une route `donnees` si elle lit des publications ou des modèles. Conserver une écoute locale pour les essais.

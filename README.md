@@ -103,7 +103,9 @@ Si `VinanyWebapp/.env.local` contient une ancienne ligne `VITE_APP_API_URL=http:
 
 ### Comptes et mots de passe
 
-Chacun crée son compte depuis l'accueil. L'identifiant compte 3 à 50 caractères (lettres sans accent, chiffres, point, tiret, tiret bas), le mot de passe 12 caractères au minimum. La session se ferme après 60 minutes d'inactivité.
+Au premier démarrage, Vinany crée un compte prêt à l'emploi : identifiant `admin`, mot de passe `vinany`. Ce mot de passe est public et plus court que la règle habituelle : il convient à un pilote sur un seul poste. Le compte n'est créé que si l'API écoute en local, et son mot de passe se change dans « Mon compte ». Supprimé, il revient au démarrage suivant.
+
+Chacun peut aussi créer son compte depuis l'accueil. L'identifiant compte 3 à 50 caractères (lettres sans accent, chiffres, point, tiret, tiret bas), le mot de passe 12 caractères au minimum. La session se ferme après 60 minutes d'inactivité.
 
 En cas d'oubli, le responsable du pilote lance cette commande depuis `Vinany/`, sans arrêter l'API. Elle affiche une seule fois un mot de passe provisoire, à remplacer dès la connexion, et ferme les sessions ouvertes du compte.
 

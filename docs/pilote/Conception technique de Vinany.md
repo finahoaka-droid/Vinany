@@ -412,11 +412,12 @@ Réalisée le 28 décembre 2026 : rattachements, jetons chiffrés, « Mes pages 
 | - | - |
 | Accès aux données | Les requêtes métier lisent encore toutes les lignes. Elles sont ouvertes à la seule page reprise, tant qu’aucune autre page ne possède de lignes. Lever cette restriction en phase 3, après le filtrage par rattachement. |
 | État du jeton | Un contrôle réussi donne `PARTIEL` : l’identité est confirmée, pas les droits ni l’échéance. `VALIDE` attend le diagnostic de la phase 5. |
+| Compte par défaut | `admin` / `vinany`, créé au démarrage s’il manque et si l’API écoute en local. Exception voulue à la règle des 12 caractères, pour simplifier le pilote. |
 | Panne de Meta | L’état précédent et l’ancien jeton sont conservés. |
 | Suppression | Page sans historique uniquement, après saisie de son nom. Un compte se supprime si aucune de ses pages n’a d’historique. |
 | Lignes collectées | Rattachées à la page dès l’enregistrement. Les modèles entraînés le seront en phase 4. |
 
-Vérifié par 101 tests Java et 22 tests Vue, puis dans le navigateur avec un serveur Meta simulé. Essai réel en lecture seule avec les pages e-Fanamby et VDFI, sur des bases de test : ajout, refus du jeton de l’autre page et d’un jeton abîmé, contrôle, deux collectes identiques sans doublon. Aucun jeton dans les réponses ni dans les journaux.
+Vérifié par 102 tests Java et 22 tests Vue, puis dans le navigateur avec un serveur Meta simulé. Essai réel en lecture seule avec les pages e-Fanamby et VDFI, sur des bases de test : ajout, refus du jeton de l’autre page et d’un jeton abîmé, contrôle, deux collectes identiques sans doublon. Aucun jeton dans les réponses ni dans les journaux.
 
 **À traiter en phase 3.** Une collecte sur une période courte recalcule le délai et les compteurs à 7 et 30 jours sans les publications qui précèdent, puis remplace les valeurs déjà enregistrées. Récupérer le contexte antérieur avant de calculer ces variables.
 
