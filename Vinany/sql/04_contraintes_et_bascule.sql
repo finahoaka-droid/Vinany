@@ -1,9 +1,12 @@
--- Migration 04 : rend les rattachements obligatoires et retire le stockage global.
--- À exécuter après 03 : psql -h localhost -U postgres -d vinany -v ON_ERROR_STOP=1 -f sql/04_contraintes_et_bascule.sql
+-- Migration 04 : rend les rattachements obligatoires et remplace les unicités globales par des unicités par page.
+-- Base existante : après 03. Installation neuve : après 02.
+--   psql -h localhost -U postgres -d vinany -v ON_ERROR_STOP=1 -f sql/04_contraintes_et_bascule.sql
 --
--- NE PAS EXÉCUTER avec l'application actuelle : elle écrit sans rattachement et lit configuration_facebook.
--- À réserver à la version qui gère les comptes et les pages, après sauvegarde et rejeu de 03.
--- Le script s'arrête sans rien modifier si une ligne n'est pas rattachée ou si le jeton n'est pas repris.
+-- À exécuter avec la version qui gère les données par page, API arrêtée et sauvegarde faite.
+-- Sans ce script, deux comptes ne peuvent pas collecter la même page Facebook.
+-- Il s'arrête sans rien modifier si une ligne n'est pas rattachée. Il peut être rejoué.
+-- configuration_facebook n'est pas touchée : son jeton en clair disparaît lors de l'enregistrement d'un jeton
+-- pour cette page, ou avec la commande --reprendre-jeton.
 
 BEGIN;
 
@@ -21,20 +24,15 @@ BEGIN
     IF n > 0 THEN
         RAISE EXCEPTION '% ligne(s) sans rattachement : rejouer 03 ou traiter les exceptions du journal.', n;
     END IF;
-
-    SELECT count(*) INTO n
-    FROM configuration_facebook c
-    WHERE NOT EXISTS (
-        SELECT 1 FROM rattachement_page r JOIN acces_facebook a ON a.rattachement_id = r.id
-        WHERE r.fb_page_id = c.page_id AND r.type_code = 'ENREGISTREE');
-    IF n > 0 THEN
-        RAISE EXCEPTION 'Le jeton de configuration_facebook n''a pas encore été chiffré dans acces_facebook.';
-    END IF;
 END $$;
+
+ALTER TABLE donnees_facebook_encoded
+    DROP CONSTRAINT IF EXISTS fk_encoded_brute;
 
 ALTER TABLE donnees_facebook_brutes
     ALTER COLUMN rattachement_id SET NOT NULL,
     ALTER COLUMN fb_post_id SET NOT NULL,
+    DROP CONSTRAINT IF EXISTS fk_brutes_derniere_collecte,
     ADD CONSTRAINT fk_brutes_derniere_collecte
         FOREIGN KEY (rattachement_id, derniere_collecte_id) REFERENCES execution (rattachement_id, id),
     DROP CONSTRAINT IF EXISTS ux_brutes_fb_post_id;
@@ -50,14 +48,14 @@ ALTER TABLE modeles_classification_facebook
     ALTER COLUMN rattachement_id SET NOT NULL,
     ALTER COLUMN execution_id SET NOT NULL,
     ALTER COLUMN variable_cible SET NOT NULL,
+    DROP CONSTRAINT IF EXISTS fk_modeles_cible,
     ADD CONSTRAINT fk_modeles_cible FOREIGN KEY (variable_cible) REFERENCES cible (code),
+    DROP CONSTRAINT IF EXISTS fk_modeles_execution,
     ADD CONSTRAINT fk_modeles_execution
         FOREIGN KEY (rattachement_id, execution_id) REFERENCES execution (rattachement_id, id);
 
 -- Une ancienne installation porte ces unicités sous forme d'index et non de contrainte.
 DROP INDEX IF EXISTS ux_brutes_fb_post_id;
 DROP INDEX IF EXISTS ux_encoded_fb_post_id;
-
-DROP TABLE configuration_facebook;
 
 COMMIT;
