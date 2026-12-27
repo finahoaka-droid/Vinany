@@ -66,6 +66,25 @@
               {{ (gain > 0 ? '+' : '') + gain.toFixed(1) }}%
             </span>
           </div>
+          <div
+            v-if="cible.nbTestFinal && cible.accuracyTestFinal != null"
+            class="p-3 rounded-lg bg-base-200/70 text-xs space-y-1"
+          >
+            <span class="font-semibold text-base-content/70 block">
+              {{ $t('entrainement.finalTest', { n: cible.nbTestFinal }) }}
+            </span>
+            <span class="font-mono">
+              {{
+                $t('entrainement.finalTestResult', {
+                  accuracy: cible.accuracyTestFinal.toFixed(1),
+                  baseline: (cible.baselineTestFinal ?? 0).toFixed(1),
+                })
+              }}
+            </span>
+            <span v-if="cible.margeTestFinal != null" class="block text-base-content/70">
+              {{ $t('entrainement.finalTestMargin', { marge: cible.margeTestFinal.toFixed(1) }) }}
+            </span>
+          </div>
         </template>
         <AlertBanner v-else type="info" :message="$t('entrainement.noAccuracy')" />
       </div>
