@@ -34,13 +34,14 @@ public class EntrainementResultat {
         /** Nom de la variable cible (ex. "reactions_classe"). */
         private String cible;
 
-        /** Verdict d'évaluation : FIABLE | NON_FIABLE | INSUFFISANT | ERREUR. */
+        /** Verdict d'évaluation : FIABLE | A_CONFIRMER | NON_FIABLE | INSUFFISANT | ERREUR. */
         private String verdict;
 
-        /** Nom du meilleur candidat sélectionné : "J48 contraint" | "Random Forest" | "aucun". */
+        /** Nom du meilleur candidat sélectionné : "J48 contraint", "Random Forest", "Random Forest régularisé",
+         *  "Random Forest très régularisé" ou "aucun". */
         private String modele;
 
-        /** Exactitude en validation croisée répétée, 0–100 (null si non calculée). */
+        /** Exactitude en validation dans le temps, 0–100 (null si non calculée). */
         private Double accuracy;
 
         /** Exactitude du modèle classe majoritaire, 0–100 (null si non calculée). */
@@ -61,7 +62,31 @@ public class EntrainementResultat {
         /** Ce que contient chaque classe de ce modèle, ex. {faible="0 à 16 réactions", ...}. */
         private java.util.Map<String, String> descriptionsClasses;
 
+        /** Publications des derniers mois, gardées hors de l'entraînement (null sans test final). */
+        private Integer nbTestFinal;
+
+        /** Exactitude du modèle sur ces publications, 0 à 100. */
+        private Double accuracyTestFinal;
+
+        /** Exactitude de la meilleure règle naïve sur ces publications, 0 à 100. */
+        private Double baselineTestFinal;
+
+        /** Marge d'erreur de l'écart entre ces deux exactitudes, en points. */
+        private Double margeTestFinal;
+
         public CibleResultat() {}
+
+        public Double getMargeTestFinal() { return margeTestFinal; }
+        public void setMargeTestFinal(Double margeTestFinal) { this.margeTestFinal = margeTestFinal; }
+
+        public Integer getNbTestFinal() { return nbTestFinal; }
+        public void setNbTestFinal(Integer nbTestFinal) { this.nbTestFinal = nbTestFinal; }
+
+        public Double getAccuracyTestFinal() { return accuracyTestFinal; }
+        public void setAccuracyTestFinal(Double accuracyTestFinal) { this.accuracyTestFinal = accuracyTestFinal; }
+
+        public Double getBaselineTestFinal() { return baselineTestFinal; }
+        public void setBaselineTestFinal(Double baselineTestFinal) { this.baselineTestFinal = baselineTestFinal; }
 
         public String getCible() { return cible; }
         public void setCible(String cible) { this.cible = cible; }
