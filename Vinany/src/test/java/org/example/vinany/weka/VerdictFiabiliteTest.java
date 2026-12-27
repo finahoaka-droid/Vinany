@@ -65,4 +65,19 @@ class VerdictFiabiliteTest {
         assertTrue(VerdictFiabilite.alerteEcart(.74, .86).contains("dépend de l'époque"));
         assertTrue(VerdictFiabilite.alerteEcart(.8545, .669).contains("plus régulier"));
     }
+
+    @Test
+    void leTestFinalNeTrancheQuHorsDeLaMargeDErreur() {
+        // 70 posts, 2 réussites de plus que la référence : trop peu pour conclure
+        double marge = VerdictFiabilite.margeEcart(14, 12, 70);
+        assertEquals(VerdictFiabilite.TestFinal.INCERTAIN, VerdictFiabilite.testFinal(70, 2 / 70.0, marge));
+        assertEquals(VerdictFiabilite.TestFinal.CONFIRME,
+                VerdictFiabilite.testFinal(70, 20 / 70.0, VerdictFiabilite.margeEcart(25, 5, 70)));
+        assertEquals(VerdictFiabilite.TestFinal.CONTREDIT,
+                VerdictFiabilite.testFinal(70, -20 / 70.0, VerdictFiabilite.margeEcart(5, 25, 70)));
+        // Mêmes résultats partout, ou aucun test : rien n'est confirmé
+        assertEquals(VerdictFiabilite.TestFinal.INCERTAIN,
+                VerdictFiabilite.testFinal(70, 0, VerdictFiabilite.margeEcart(0, 0, 70)));
+        assertEquals(VerdictFiabilite.TestFinal.INCERTAIN, VerdictFiabilite.testFinal(0, Double.NaN, Double.NaN));
+    }
 }
