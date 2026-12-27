@@ -155,36 +155,14 @@ Chaque collecte génère aussi un CSV horodaté dans `output/`
 (`trace_collecte_<since>_<until>_<horodatage>.csv`) qui contient les deux jeux
 de données, pour audit.
 
-## Niveau récent et bornes
+## Amélioration des modèles
 
-Le niveau d'une page change beaucoup d'un mois à l'autre. Les classes comparent donc chaque publication au niveau récent de la page, et non à tout l'historique.
+Les classes, les variables et les verdicts sont décrits dans `docs/amelioration-modeles` :
 
-- **Niveau** : médiane des 30 dernières publications parues au moins 7 jours plus tôt (`NiveauPage`). Le même calcul sert à l'entraînement et à la prédiction. Neuf variables `niveau_...` le transmettent aussi aux modèles.
-- **Bornes** : tiers des écarts à ce niveau, convertis en valeurs entières (`BornesDynamiques`). Elles bougent à chaque collecte. Si une classe contient moins de 15 % des publications, Vinany passe à deux classes.
-- **Vues** : Meta a changé cette mesure fin 2024. Les vues d'avant 2025 restent en base, mais elles sont écartées des bornes et de l'entraînement.
-- **Test final** : les trois derniers mois (20 % des publications au plus) ne servent ni au choix du modèle, ni aux bornes, ni à l'entraînement (`PartageTemporel`). En dessous de 20 publications, il n'y a pas de test final. Ajuster les réglages d'après ce test lui ferait perdre sa valeur.
-- **Anciens modèles** : ils restent utilisables avec leurs tranches fixes. Relancer l'entraînement pour obtenir les nouvelles bornes.
-
-## Texte et diffusion
-
-La collecte enregistre aussi le texte, le format reel et les vues payantes de chaque publication. Les modèles en tirent trois groupes de variables.
-
-- **Mise en forme** (`StyleTexte`) : reel, absence de texte, nombre d'emojis, de retours à la ligne, de points d'exclamation et de chiffres, part de majuscules.
-- **Textes proches** (`TextesProches`) : résultat des dix publications passées au texte le plus ressemblant, par rapport au niveau de la page à leur date. La comparaison porte sur des groupes de 3 à 5 lettres. Seules comptent les publications parues au moins 7 jours plus tôt.
-- **Publicité** : une publication est sponsorisée si une partie de ses vues vient de la publicité. Dans un brouillon, l'utilisateur l'indique lui-même.
-
-Une information non collectée reste inconnue, jamais lue comme 0. Après la migration, relancer une collecte sur tout l'historique, puis l'entraînement. Les anciens modèles restent utilisables sans ces variables.
-
-## Verdict et confiance
-
-Un modèle doit d'abord battre la règle simple dans la validation dans le temps, avec une marge à 95 % et de façon constante. Le test final tranche ensuite :
-
-- `FIABLE` : l'écart avec la règle simple dépasse sa marge d'erreur sur le test final ;
-- `A_CONFIRMER` : l'écart reste dans la marge d'erreur, faute d'assez de publications récentes ;
-- `NON_FIABLE` : les règles ne sont pas remplies, ou le test final les contredit ;
-- `INSUFFISANT` : moins de 60 publications.
-
-Chaque prédiction reçoit aussi une confiance, élevée ou modérée. Elle est élevée quand sa probabilité atteint celle des 30 % de prédictions les plus nettes de la validation. Le taux de réussite observé à ce niveau est affiché. Si les prédictions nettes ne battaient pas la règle simple, aucune confiance n'est donnée.
+- [Calcul des classes et fiabilité](../docs/amelioration-modeles/calcul-des-classes-et-fiabilite.md) ;
+- [Variables de texte et de publicité](../docs/amelioration-modeles/variables-texte-et-publicite.md) ;
+- [API d'entraînement et de prédiction](../docs/amelioration-modeles/api-entrainement-et-prediction.md) ;
+- [Changements et mise à niveau](../docs/amelioration-modeles/changements-et-mise-a-niveau.md).
 
 ## Règles de collecte et limites
 

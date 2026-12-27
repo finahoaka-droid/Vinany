@@ -36,6 +36,7 @@ Vinany/          API REST Spring Boot (collecte, entraînement, prédiction, rec
   sql/           migrations de la base
 VinanyWebapp/    interface Vue 3
 create.sql       création de la base et des tables
+docs/            documentation des évolutions
 ```
  
 ## Prérequis
@@ -129,8 +130,12 @@ Pour renouveler un token expiré ou changer de page, il suffit de saisir les
 nouvelles valeurs dans le même bloc de la page Collecte.
  
 Les classes faible, moyen et élevé situent une publication par rapport au niveau
-récent de la page. Leur calcul, le test final et la mise à niveau d'une ancienne
-installation sont décrits dans [changements_modeles.md](changements_modeles.md).
+récent de la page. La documentation des modèles est dans `docs/amelioration-modeles` :
+
+- [Changements et mise à niveau](docs/amelioration-modeles/changements-et-mise-a-niveau.md)
+- [Calcul des classes et fiabilité](docs/amelioration-modeles/calcul-des-classes-et-fiabilite.md)
+- [Variables de texte et de publicité](docs/amelioration-modeles/variables-texte-et-publicite.md)
+- [API d'entraînement et de prédiction](docs/amelioration-modeles/api-entrainement-et-prediction.md)
 
 ## Principales routes de l'API
  

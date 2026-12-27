@@ -273,7 +273,7 @@ Les endpoints sont **identiques en structure** à ceux des données brutes.
 5. Mesure ce modèle une seule fois sur les derniers mois
 6. Stocke le modèle testé en base PostgreSQL (`modeles_classification_facebook`)
 
-Les classes `faible`, `moyen` et `eleve` sont relatives au niveau récent de la page. Voir [Niveau récent et bornes](README.md#niveau-récent-et-bornes).
+Les classes `faible`, `moyen` et `eleve` sont relatives au niveau récent de la page. Voir [Calcul des classes et fiabilité](../docs/amelioration-modeles/calcul-des-classes-et-fiabilite.md).
 
 **Pas de corps de requête.**
 
