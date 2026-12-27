@@ -14,7 +14,7 @@ spring:
       - optional:file:Vinany/.env[.properties]
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/vinany}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/vinany}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:}
   jpa:
@@ -29,6 +29,7 @@ spring:
       write-dates-as-timestamps: false
 
 server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:9000}
   servlet:
     context-path: /vinany
@@ -42,13 +43,13 @@ app:
     column-visibility:
       file: ${user.dir}/config/column-visibility.json
   collecte:
-    csv-output-dir: ${user.dir}/output
+    csv-output-dir: ${CSV_OUTPUT_DIR:${user.dir}/output}
     age-min-jours: 7
     fuseau-horaire: Indian/Antananarivo
   prediction:
-    db-url: ${DB_URL:jdbc:postgresql://localhost:5433/vinany}
-    db-user: ${DB_USERNAME:postgres}
-    db-password: ${DB_PASSWORD:}
+    db-url: ${spring.datasource.url}
+    db-user: ${spring.datasource.username}
+    db-password: ${spring.datasource.password}
 
 # Secours facultatif : la page et le token se saisissent dans la page Collecte.
 facebook:
