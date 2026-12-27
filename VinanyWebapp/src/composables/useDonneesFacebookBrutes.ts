@@ -103,6 +103,20 @@ export function useDonneesFacebookBrutes() {
     }
   }
 
+  /** Rétablit les colonnes par défaut pour ce compte */
+  const resetColumnConfig = async () => {
+    try {
+      const response = await columnConfigService.resetVisibleFields('donneesFacebookBrute', 'list')
+      if (response.returnCode === 1 && response.data) {
+        visibleListFields.value = response.data
+        return { success: true, error: null }
+      }
+      return { success: false, error: response.message || 'Erreur lors du rétablissement' }
+    } catch {
+      return { success: false, error: 'Erreur réseau lors du rétablissement' }
+    }
+  }
+
   // Navigation functions
   /** Navigate to donneesFacebookBrute detail view */
   const viewDonneesFacebookBrute = (donneesFacebookBrute: DonneesFacebookBrute) => {
@@ -275,6 +289,7 @@ export function useDonneesFacebookBrutes() {
     visibleListFields,
     loadColumnConfig,
     saveColumnConfig,
+    resetColumnConfig,
 
     // Actions
     getPaginationData,

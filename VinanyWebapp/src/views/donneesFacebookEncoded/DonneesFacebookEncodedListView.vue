@@ -33,6 +33,7 @@
       :visible-fields="visibleListFields"
       :layout-mode="layoutMode"
       @update:visible-fields="handleUpdateVisibleFields"
+      @reset:visible-fields="handleResetVisibleFields"
       @export:csv="onExport"
     />
   </div>
@@ -59,6 +60,7 @@ const {
   visibleListFields,
   loadColumnConfig,
   saveColumnConfig,
+  resetColumnConfig,
   layoutMode,
 } = useDonneesFacebookEncodeds()
 
@@ -68,6 +70,13 @@ const handleUpdateVisibleFields = async (newFields: string[]) => {
   const result = await saveColumnConfig(newFields)
   if (!result.success) {
     console.error('Échec de la sauvegarde de la configuration des colonnes:', result.error)
+  }
+}
+
+const handleResetVisibleFields = async () => {
+  const result = await resetColumnConfig()
+  if (!result.success) {
+    console.error('Échec du rétablissement des colonnes:', result.error)
   }
 }
 

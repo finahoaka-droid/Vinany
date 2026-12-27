@@ -103,6 +103,23 @@ export function useDonneesFacebookEncodeds() {
     }
   }
 
+  /** Rétablit les colonnes par défaut pour ce compte */
+  const resetColumnConfig = async () => {
+    try {
+      const response = await columnConfigService.resetVisibleFields(
+        'donneesFacebookEncoded',
+        'list',
+      )
+      if (response.returnCode === 1 && response.data) {
+        visibleListFields.value = response.data
+        return { success: true, error: null }
+      }
+      return { success: false, error: response.message || 'Erreur lors du rétablissement' }
+    } catch {
+      return { success: false, error: 'Erreur réseau lors du rétablissement' }
+    }
+  }
+
   // Navigation functions
   /** Navigate to donneesFacebookEncoded detail view */
   const viewDonneesFacebookEncoded = (donneesFacebookEncoded: DonneesFacebookEncoded) => {
@@ -279,6 +296,7 @@ export function useDonneesFacebookEncodeds() {
     visibleListFields,
     loadColumnConfig,
     saveColumnConfig,
+    resetColumnConfig,
 
     // Actions
     getPaginationData,

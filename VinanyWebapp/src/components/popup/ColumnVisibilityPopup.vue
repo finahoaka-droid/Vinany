@@ -13,6 +13,9 @@
 
     <!-- Footer du popup -->
     <template #footer>
+      <button class="btn btn-ghost btn-sm mr-auto" @click="handleReset">
+        {{ $t('columns.reset') }}
+      </button>
       <button class="btn btn-ghost btn-sm" @click="emit('update:visible', false)">Fermer</button>
       <button class="btn btn-primary btn-sm" @click="handleApply">Appliquer</button>
     </template>
@@ -34,6 +37,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void
   (e: 'apply', value: string[]): void
+  (e: 'reset'): void
 }>()
 
 // État temporaire pour les modifications en cours dans le popup
@@ -47,6 +51,12 @@ const handleColumnToggle = (newFields: string[]) => {
 // Valide les changements et les envoie au parent
 const handleApply = () => {
   emit('apply', pendingVisibleFields.value)
+  emit('update:visible', false)
+}
+
+// Oublie le choix du compte. Le parent renvoie ensuite les colonnes par défaut
+const handleReset = () => {
+  emit('reset')
   emit('update:visible', false)
 }
 

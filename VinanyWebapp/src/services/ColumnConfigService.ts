@@ -40,3 +40,18 @@ export async function updateVisibleFields(
   const url = `${BASE_URL}/${entityName}/${componentType}`
   return await restApiVoid.PUT(url, fields)
 }
+
+/**
+ * Oublie le choix du compte et rétablit les colonnes par défaut
+ *
+ * @param entityName Nom de l'entité (ex: 'personne', 'adresse')
+ * @param componentType Type de vue ('list' ou 'detail')
+ * @returns RestResponse contenant les colonnes par défaut
+ */
+export async function resetVisibleFields(
+  entityName: string,
+  componentType: 'list' | 'detail',
+): Promise<RestResponse<string[]>> {
+  const url = `${BASE_URL}/${entityName}/${componentType}`
+  return await restApiStringArray.DELETE(url)
+}

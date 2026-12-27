@@ -93,6 +93,7 @@
       :visible-fields="visibleFields"
       @update:visible="isColumnPopupVisible = $event"
       @apply="handleApplyColumns"
+      @reset="emit('reset:visibleFields')"
     />
   </div>
 </template>
@@ -146,6 +147,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'export:csv'): void
   (e: 'update:visibleFields', value: string[]): void
+  (e: 'reset:visibleFields'): void
 }>()
 
 const onExport = () => {

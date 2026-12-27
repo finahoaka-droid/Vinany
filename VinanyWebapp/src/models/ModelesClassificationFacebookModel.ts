@@ -110,7 +110,7 @@ export class ModelesClassificationFacebook
       label: 'Modèle binaire',
       type: 'file',
       sortable: true,
-      showInTable: true,
+      showInTable: false,
       showInFilter: true,
     },
   ]
