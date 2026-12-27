@@ -2,6 +2,7 @@ package org.example.vinany.services;
 
 import org.example.vinany.models.DonneesFacebookBrute;
 import org.example.vinany.models.DonneesFacebookEncoded;
+import org.example.vinany.weka.StyleTexte;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -29,8 +30,6 @@ import static org.example.vinany.services.FacebookGraphApiService.*;
 public class FacebookEncoderService {
 
     private static final Pattern HASHTAG_PATTERN = Pattern.compile("#\\w+");
-    private static final Pattern EMOJI_PATTERN = Pattern.compile(
-            "[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{1F1E6}-\\x{1F1FF}]");
     /** Un lien dans le texte du post (même règle que la simulation côté frontend : http(s):// ou www.). */
     private static final Pattern URL_PATTERN = Pattern.compile("(?i)(?:https?://|www\\.)\\S+");
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
@@ -132,14 +131,8 @@ public class FacebookEncoderService {
                     + (insights.erreur() != null ? " (" + insights.erreur() + ")" : " (métrique absente)") + ".");
             return null;
         }
-        // Les vues (post_media_view) existent pour tous les types de posts. Pour une vidéo ou un album,
-        // un post sans vues reste ignoré (comportement historique) ; pour les autres types, des vues
-        // absentes restent NULL sans écarter le post, afin de ne pas réduire les données des réactions.
-        boolean vuesObligatoires = "video".equals(content.typePost) || "album".equals(content.typePost);
-        if (vuesObligatoires && insights.vues() == null) {
-            avertissements.add("Post " + postId + " ignoré : vues indisponibles pour un post " + content.typePost + ".");
-            return null;
-        }
+        // Des vues absentes restent NULL sans écarter le post, vidéos comprises : avant 2025, Meta ne les
+        // fournit pas toujours et l'apprentissage des vues ne les utilise pas. Réactions et commentaires servent.
         Integer commentairesApi = graphApi.getCommentsCount(postId);
         if (commentairesApi == null) {
             avertissements.add("Post " + postId + " ignoré : nombre de commentaires indisponible "
@@ -156,7 +149,7 @@ public class FacebookEncoderService {
         e.setNbHashtags(countHashtags(message));
         e.setNbTags(countTags(post));
         e.setContientLienExterne(containsExternalLink(post) || URL_PATTERN.matcher(message).find());
-        e.setContientEmoji(countEmojis(message) > 0);
+        e.setContientEmoji(StyleTexte.compterEmojis(message) > 0);
         e.setContientQuestion(message.contains("?"));
         e.setTypePost(content.typePost);
         e.setRatioImage(content.ratioImage);
@@ -173,6 +166,9 @@ public class FacebookEncoderService {
         e.setCommentaires(commentaires);
         e.setDateInsertion(LocalDateTime.now());
         e.setFbPostId(postId);
+        e.setMessage(message);
+        e.setReel("video".equals(content.typePost) && text(post.get("permalink_url"), "").contains("/reel/"));
+        e.setVuesSponsorisees(vuesFinales == null ? null : graphApi.getVuesSponsorisees(postId));
         e.setDatePublication(dt.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime());
         return e;
     }
@@ -233,6 +229,17 @@ public class FacebookEncoderService {
         e.setDateInsertion(LocalDateTime.now());
         e.setFbPostId(b.getFbPostId());
         e.setDatePublication(b.getDatePublication());
+
+        // NULL = information pas encore collectée, jamais lue comme 0.
+        e.setReel(b.getReel() == null ? null : encodeBoolean(b.getReel()));
+        e.setSponsorisee(b.getVuesSponsorisees() == null ? null : encodeBoolean(b.getVuesSponsorisees() > 0));
+        e.setSansTexte(b.getLongueurMessage() == null ? null : encodeBoolean(b.getLongueurMessage() == 0));
+        Map<String, Double> style = StyleTexte.mesurer(b.getMessage());
+        e.setNbEmojis(style.get("nb_emojis"));
+        e.setNbSautsLigne(style.get("nb_sauts_ligne"));
+        e.setNbExclamations(style.get("nb_exclamations"));
+        e.setPartMajuscules(style.get("part_majuscules"));
+        e.setNbChiffres(style.get("nb_chiffres"));
         return e;
     }
 
@@ -302,14 +309,6 @@ public class FacebookEncoderService {
     private static int countHashtags(String msg) {
         if (msg == null) return 0;
         Matcher m = HASHTAG_PATTERN.matcher(msg);
-        int c = 0;
-        while (m.find()) c++;
-        return c;
-    }
-
-    private static int countEmojis(String msg) {
-        if (msg == null) return 0;
-        Matcher m = EMOJI_PATTERN.matcher(msg);
         int c = 0;
         while (m.find()) c++;
         return c;
