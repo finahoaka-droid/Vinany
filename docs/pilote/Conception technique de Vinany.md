@@ -439,7 +439,9 @@ Réalisée le 28 décembre 2026 : ajout et reconnexion d’une page via Facebook
 | Échéances | L’expiration et la fin d’accès aux données sont distinctes. Un jeton sans échéance annoncée peut perdre l’accès aux données. Le rappel suit la première des deux dates. |
 | Schéma | `05_fin_acces_donnees.sql` ajoute `date_fin_donnees` à `acces_facebook`. À appliquer avant de démarrer cette version. |
 
-Vérifié par 142 tests Java et 36 tests Vue, puis dans le navigateur avec un serveur Meta simulé : ajout de plusieurs pages, droit manquant, annulation. Essai réel en lecture seule du diagnostic avec les jetons e-Fanamby et VDFI, sur une base de test : état `VALIDE`, quatre droits accordés, aucune expiration annoncée, fin d’accès aux données le 28 mars 2027. Aucun jeton dans les réponses ni dans le journal. L’échange réel du code avec la clé de l’application reste à vérifier sur le poste de Nomena.
+Vérifié par 142 tests Java et 36 tests Vue, puis dans le navigateur avec un serveur Meta simulé : ajout de plusieurs pages, droit manquant, annulation. Essai réel en lecture seule du diagnostic avec les jetons e-Fanamby et VDFI, sur une base de test : état `VALIDE`, quatre droits accordés, aucune expiration annoncée, fin d’accès aux données le 28 mars 2027. Aucun jeton dans les réponses ni dans le journal.
+
+**Reconnexion réelle.** Le 28 décembre 2026 à 08:48, Nomena a reconnecté VDFI depuis sa fiche, sans copier de jeton. Le jeton enregistré a été remplacé, l’état est passé de `PARTIEL` à `VALIDE` avec les quatre droits, et la fin d’accès aux données est fixée au 28 mars 2027. Les 1 545 publications et les 3 modèles n’ont pas changé. Aucun jeton dans le journal. L’ajout réel d’une nouvelle page par ce moyen reste à essayer.
 
 ## Transition depuis le tutoriel
 
