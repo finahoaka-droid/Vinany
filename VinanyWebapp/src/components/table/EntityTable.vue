@@ -56,8 +56,12 @@
       </div>
     </div>
 
-    <!-- TABLE CONTENT -->
-    <div class="max-h-[70vh] flex-1 overflow-auto rounded-2xl border border-base-300 bg-base-100">
+    <!-- TABLE CONTENT : pendant une recherche, la liste reste visible et s'estompe à peine -->
+    <div
+      class="max-h-[70vh] flex-1 overflow-auto rounded-2xl border border-base-300 bg-base-100 transition-opacity duration-200"
+      :class="{ 'opacity-60': enRecherche }"
+      :aria-busy="enRecherche"
+    >
       <component
         :is="listComponent"
         :message="message"
@@ -153,8 +157,16 @@ const onExport = () => {
   emit('export:csv')
 }
 
-const { updateFilters, changePage, page, totalPages, itemsPerPage, doSearch, sortByAndSearch } =
-  useEntityTable(props.searchFn, props.getPaginationData)
+const {
+  updateFilters,
+  changePage,
+  page,
+  totalPages,
+  itemsPerPage,
+  doSearch,
+  sortByAndSearch,
+  enRecherche,
+} = useEntityTable(props.searchFn, props.getPaginationData)
 
 function multiCriteriaSearch(filters?: Record<string, unknown>) {
   updateFilters(filters)

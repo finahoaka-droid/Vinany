@@ -4,7 +4,6 @@ import { usePagination } from '@/composables/usePagination'
 import { useSortData } from '@/composables/useSortData'
 import { PaginationData } from '@/models/api/PageResponseModel'
 import type { PaginationRequestParameter, SortFieldParameter } from '@/models/api/RequestModel'
-import { useFreezeScreenStore } from '@/stores/useFreezeScreenStore.ts'
 
 export function useEntityTable(
   searchFn: (
@@ -15,7 +14,8 @@ export function useEntityTable(
   ) => Promise<void>,
   getPaginationDataRef: () => PaginationData,
 ) {
-  const freezeScreenStore = useFreezeScreenStore()
+  /** Recherche en cours : la liste reste affichée (pas d'écran de chargement) */
+  const enRecherche = ref(false)
 
   // State
   const {
@@ -34,7 +34,7 @@ export function useEntityTable(
 
   // Actions
   const doSearch = async () => {
-    freezeScreenStore.freeze('Fetching data ...')
+    enRecherche.value = true
     console.log(
       `Searching with filters: ${JSON.stringify(currentFilters.value)}, pagination: ${jsonPaginationData()}, sorts: ${JSON.stringify(sortFieldsParameters.value)}`,
     )
@@ -45,7 +45,7 @@ export function useEntityTable(
       sortFieldsParameters.value,
     )
     setPagination(getPaginationDataRef())
-    freezeScreenStore.unfreeze()
+    enRecherche.value = false
   }
 
   const updateFilters = (filters?: Record<string, unknown>) => {
@@ -70,6 +70,8 @@ export function useEntityTable(
     itemsPerPage,
     totalPages,
     jsonPaginationData,
+
+    enRecherche,
 
     // Actions exposées
     doSearch,

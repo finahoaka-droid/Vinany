@@ -9,7 +9,22 @@
       </router-link>
 
       <!-- Navigation principale : entière dès la tablette paysage, sinon menu -->
-      <nav class="hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
+      <nav
+        ref="navRef"
+        class="relative hidden items-center gap-1 lg:flex"
+        aria-label="Navigation principale"
+      >
+        <!-- Pastille de la page active : elle glisse d'un lien à l'autre -->
+        <span
+          class="nav-indicator"
+          :class="{ 'nav-indicator--ready': indicateur.pret }"
+          :style="{
+            transform: `translateX(${indicateur.x}px)`,
+            width: `${indicateur.w}px`,
+            opacity: indicateur.visible ? 1 : 0,
+          }"
+          aria-hidden="true"
+        ></span>
         <router-link
           v-for="item in mainLinks"
           :key="item.navLink"
@@ -139,7 +154,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import navigations from '@/config/navigations.ts'
 import GearIcon from '@/components/icons/GearIcon.vue'
@@ -156,6 +171,24 @@ const route = useRoute()
 const mobileOpen = ref(false)
 const dataOpen = ref(false)
 const dataMenuRef = ref<HTMLElement | null>(null)
+const navRef = ref<HTMLElement | null>(null)
+
+/** Position de la pastille active (glisse en douceur quand on change de page) */
+const indicateur = reactive({ x: 0, w: 0, visible: false, pret: false })
+function placerIndicateur() {
+  const nav = navRef.value
+  const actif = nav?.querySelector<HTMLElement>('.nav-pill--active')
+  if (!nav || !actif) {
+    indicateur.visible = false
+    return
+  }
+  // mesure par rapport à la barre (le bouton « Données » est dans un sous-bloc)
+  indicateur.x = actif.getBoundingClientRect().left - nav.getBoundingClientRect().left
+  indicateur.w = actif.getBoundingClientRect().width
+  indicateur.visible = true
+  // la première position est posée sans animation, les suivantes glissent
+  if (!indicateur.pret) requestAnimationFrame(() => (indicateur.pret = true))
+}
 
 const entitiesSection = navigations.find((s) => s.sectionName === 'navbar.entities')
 const viewsSection = navigations.find((s) => s.sectionName === 'navbar.views')
@@ -187,7 +220,13 @@ const closeAll = () => {
   dataOpen.value = false
 }
 
-watch(() => route.fullPath, closeAll)
+watch(
+  () => route.fullPath,
+  () => {
+    closeAll()
+    nextTick(placerIndicateur)
+  },
+)
 
 const onClickOutside = (e: MouseEvent) => {
   if (dataOpen.value && dataMenuRef.value && !dataMenuRef.value.contains(e.target as Node)) {
@@ -198,10 +237,14 @@ const onEscape = (e: KeyboardEvent) => {
   if (e.key === 'Escape') closeAll()
 }
 onMounted(() => {
+  nextTick(placerIndicateur)
+  document.fonts?.ready.then(placerIndicateur)
+  window.addEventListener('resize', placerIndicateur)
   document.addEventListener('click', onClickOutside)
   document.addEventListener('keydown', onEscape)
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', placerIndicateur)
   document.removeEventListener('click', onClickOutside)
   document.removeEventListener('keydown', onEscape)
 })
@@ -213,8 +256,36 @@ onBeforeUnmount(() => {
 .nav-pill {
   @apply rounded-md border border-transparent px-3 py-2 text-button whitespace-nowrap text-white/80 transition-colors hover:text-white;
 }
+.nav-pill {
+  position: relative;
+  z-index: 1;
+}
 .nav-pill--active {
-  @apply border-white/30 bg-white/10 text-white;
+  @apply text-white;
+}
+
+/* Pastille qui glisse sous le lien actif */
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 38px;
+  margin-top: -19px;
+  border-radius: 0.375rem;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  background-color: rgb(255 255 255 / 0.1);
+  pointer-events: none;
+}
+.nav-indicator--ready {
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-indicator--ready {
+    transition: none;
+  }
 }
 
 .drop-enter-active,
