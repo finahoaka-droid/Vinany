@@ -7,53 +7,26 @@
     tone="primary"
   >
     <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
-      <!-- Réactions -->
-      <div class="form-control">
-        <label class="label"
-          ><span class="label-text font-medium">{{ $t('recommandation.reactions') }}</span></label
-        >
-        <select v-model="cibles.reactions_classe" class="select select-bordered select-sm">
-          <option value="">{{ $t('recommandation.ignorer') }}</option>
-          <option v-for="c in reactionsClasses" :key="c" :value="c">
-            {{ etiquette('reactions_classe', c) }}
-          </option>
-        </select>
-      </div>
-
-      <!-- Commentaires -->
-      <div class="form-control">
-        <label class="label"
-          ><span class="label-text font-medium">{{
-            $t('recommandation.commentaires')
-          }}</span></label
-        >
-        <select v-model="cibles.commentaires_classe" class="select select-bordered select-sm">
-          <option value="">{{ $t('recommandation.ignorer') }}</option>
-          <option v-for="c in commentairesClasses" :key="c" :value="c">
-            {{ etiquette('commentaires_classe', c) }}
-          </option>
-        </select>
-      </div>
-
-      <!-- Vues -->
-      <div class="form-control">
-        <label class="label"
-          ><span class="label-text font-medium">{{ $t('recommandation.vues') }}</span></label
-        >
-        <select v-model="cibles.vues_classe" class="select select-bordered select-sm">
-          <option value="">{{ $t('recommandation.ignorer') }}</option>
-          <option v-for="c in vuesClasses" :key="c" :value="c">
-            {{ etiquette('vues_classe', c) }}
-          </option>
-        </select>
-      </div>
+      <GenesisSelect
+        v-for="c in champs"
+        :key="c.cible"
+        :label="c.label"
+        :model-value="cibles[c.cible] ?? ''"
+        :options="c.options"
+        :placeholder="$t('recommandation.ignorer')"
+        allow-empty
+        @update:model-value="(v) => (cibles[c.cible] = v == null ? '' : String(v))"
+      />
     </div>
   </SectionCard>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import SectionCard from '@/components/common/SectionCard.vue'
+import GenesisSelect from '@/components/form/GenesisSelect.vue'
+import type { SelectOption } from '@/models/SelectOption'
 import { libelleClasse, ordonnerClasses, ORDRE_CLASSES } from '@/utils/classes'
 
 const props = defineProps<{
@@ -85,5 +58,28 @@ const vuesClasses = computed(() =>
   props.classesDisponibles?.vues_classe?.length
     ? ordonnerClasses(props.classesDisponibles.vues_classe)
     : ORDRE_CLASSES,
+)
+
+const { t } = useI18n()
+
+/** Les trois listes déroulantes : réactions, commentaires, vues */
+const champs = computed(() =>
+  [
+    {
+      cible: 'reactions_classe',
+      label: t('recommandation.reactions'),
+      classes: reactionsClasses.value,
+    },
+    {
+      cible: 'commentaires_classe',
+      label: t('recommandation.commentaires'),
+      classes: commentairesClasses.value,
+    },
+    { cible: 'vues_classe', label: t('recommandation.vues'), classes: vuesClasses.value },
+  ].map((c) => ({
+    cible: c.cible,
+    label: c.label,
+    options: c.classes.map((k) => ({ value: k, label: etiquette(c.cible, k) }) as SelectOption),
+  })),
 )
 </script>

@@ -329,7 +329,7 @@ const french = {
         typePost: 'Type de post',
         ratio: "Format de l'image",
         nbPhotos: 'Nombre de photos',
-        videoDuration: 'Durée vidéo (secondes)',
+        videoDuration: 'Durée de la vidéo (min:s)',
         videoTitleLength: 'Longueur du titre vidéo',
         reel: 'Vidéo publiée en reel',
         sponsored: 'Publication sponsorisée (publicité payante)',
