@@ -83,7 +83,8 @@ CREATE TABLE modeles_classification_facebook (
     variable_cible    VARCHAR(100),
     accuracy          DOUBLE PRECISION,
     date_entrainement TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    modele_binaire    BYTEA
+    modele_binaire    BYTEA,
+    moment_heures     INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE configuration_facebook (
@@ -92,4 +93,41 @@ CREATE TABLE configuration_facebook (
     nom_page          VARCHAR(255),
     access_token      TEXT         NOT NULL,
     date_modification TIMESTAMP    NOT NULL DEFAULT now()
+);
+
+-- Une mesure inconnue reste NULL, jamais 0.
+CREATE TABLE mesures_publication (
+    id           SERIAL PRIMARY KEY,
+    fb_post_id   VARCHAR(64) NOT NULL,
+    age_heures   INTEGER     NOT NULL,
+    commentaires INTEGER,
+    reactions    DOUBLE PRECISION,
+    vues         DOUBLE PRECISION,
+    date_mesure  TIMESTAMP   NOT NULL,
+    CONSTRAINT uq_mesures_publication UNIQUE (fb_post_id, age_heures)
+);
+
+CREATE TABLE publications_suivies (
+    fb_post_id       VARCHAR(64) PRIMARY KEY,
+    date_publication TIMESTAMP   NOT NULL,
+    type_post        VARCHAR(50),
+    message          TEXT,
+    date_ajout       TIMESTAMP   NOT NULL
+);
+
+-- Une estimation n'est jamais recalculée : elle est comparée ensuite au résultat réel.
+CREATE TABLE estimations_publication (
+    id              SERIAL PRIMARY KEY,
+    fb_post_id      VARCHAR(64)      NOT NULL REFERENCES publications_suivies (fb_post_id) ON DELETE CASCADE,
+    moment_heures   INTEGER          NOT NULL,
+    variable_cible  VARCHAR(100)     NOT NULL,
+    classe          VARCHAR(50)      NOT NULL,
+    tranche         VARCHAR(100),
+    probabilite     DOUBLE PRECISION NOT NULL,
+    fiabilite       VARCHAR(30),
+    seuil_bas       BIGINT           NOT NULL,
+    seuil_haut      BIGINT,
+    modele_id       INTEGER,
+    date_estimation TIMESTAMP        NOT NULL,
+    CONSTRAINT uq_estimations_publication UNIQUE (fb_post_id, moment_heures, variable_cible)
 );
