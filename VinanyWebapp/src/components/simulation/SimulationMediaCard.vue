@@ -27,10 +27,9 @@
     </div>
 
     <div v-if="form.typePost === 'video'" class="grid grid-cols-1 gap-4 xs:grid-cols-2">
-      <GenesisNumberInput
+      <GenesisDurationInput
         v-model="form.dureeVideo"
         :label="$t('simulation.media.videoDuration')"
-        min="1"
       />
       <GenesisNumberInput
         v-model="form.longueurTitreVideo"
@@ -55,6 +54,7 @@ import { useI18n } from 'vue-i18n'
 import SectionCard from '@/components/common/SectionCard.vue'
 import GenesisSelect from '@/components/form/GenesisSelect.vue'
 import GenesisNumberInput from '@/components/form/GenesisNumberInput.vue'
+import GenesisDurationInput from '@/components/form/GenesisDurationInput.vue'
 import GenesisCheckbox from '@/components/form/GenesisCheckbox.vue'
 import type { SimulationRequest } from '@/models/SimulationModel'
 import type { SelectOption } from '@/models/SelectOption'
