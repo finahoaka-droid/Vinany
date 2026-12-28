@@ -8,6 +8,7 @@ import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
 import org.example.vinany.weka.FacebookInverseOptimizer;
 import org.example.vinany.weka.ModelQuality;
 import org.example.vinany.weka.NiveauPage;
+import org.example.vinany.weka.PremieresHeures;
 import org.example.vinany.weka.TextesProches;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -60,7 +62,7 @@ public class SimulationService {
         Map<String, String> raw = request.toRawMap();
         String typePost = raw.getOrDefault("type_post", "photo");
 
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPassword)) {
+        try (Connection conn = connexion()) {
 
             // Le brouillon est placé au niveau récent de la page, comme les publications d'apprentissage.
             LocalDateTime maintenant = LocalDateTime.now(ZoneOffset.UTC);
@@ -115,7 +117,7 @@ public class SimulationService {
         return resultat;
     }
 
-    private SimulationResultat.PredictionDetail predire(
+    SimulationResultat.PredictionDetail predire(
             String cible, ModelQuality.Lot lot, Map<String, String> encode,
             NiveauPage.Instantane niveau) throws Exception {
 
@@ -188,24 +190,41 @@ public class SimulationService {
         return descriptions.isEmpty() ? null : descriptions;
     }
 
+    /** Modèle relu, avec son identifiant en base. */
+    record ModeleEnregistre(int id, ModelQuality.Lot lot) {
+    }
+
+    private Connection connexion() throws SQLException {
+        return DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+    }
+
     private ModelQuality.Lot chargerDernierModele(Connection conn, String cible) throws Exception {
+        ModeleEnregistre modele = chargerDernierModele(conn, cible, PremieresHeures.AVANT_PUBLICATION);
+        return modele == null ? null : modele.lot();
+    }
+
+    /** Dernier modèle entraîné pour cette cible à ce moment, ou {@code null}. */
+    ModeleEnregistre chargerModele(String cible, int moment) throws Exception {
+        try (Connection conn = connexion()) {
+            return chargerDernierModele(conn, cible, moment);
+        }
+    }
+
+    private ModeleEnregistre chargerDernierModele(Connection conn, String cible, int moment) throws Exception {
         String sql = """
-                SELECT modele_binaire FROM modeles_classification_facebook
-                WHERE variable_cible = ?
+                SELECT id, modele_binaire FROM modeles_classification_facebook
+                WHERE variable_cible = ? AND moment_heures = ?
                 ORDER BY date_entrainement DESC, id DESC
                 LIMIT 1
                 """;
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, cible);
+            stmt.setInt(2, moment);
             try (ResultSet rs = stmt.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
-                }
+                if (!rs.next()) return null;
                 byte[] bytes = rs.getBytes("modele_binaire");
-                if (bytes == null || bytes.length == 0) {
-                    return null;
-                }
-                return ModelQuality.deserialiser(bytes);
+                if (bytes == null || bytes.length == 0) return null;
+                return new ModeleEnregistre(rs.getInt("id"), ModelQuality.deserialiser(bytes));
             }
         }
     }

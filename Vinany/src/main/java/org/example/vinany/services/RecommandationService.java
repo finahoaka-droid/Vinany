@@ -403,7 +403,7 @@ public class RecommandationService {
     private ModelQuality.Lot chargerDernierModele(Connection conn, String cible) throws Exception {
         String sql = """
                 SELECT modele_binaire FROM modeles_classification_facebook
-                WHERE variable_cible = ?
+                WHERE variable_cible = ? AND moment_heures = 0
                 ORDER BY date_entrainement DESC, id DESC
                 LIMIT 1
                 """;
