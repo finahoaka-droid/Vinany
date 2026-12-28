@@ -141,7 +141,7 @@ const french = {
         EN_ATTENTE: 'En attente',
         CONNEXION_API: 'Connexion API',
         RECUPERATION_POSTS: 'Récupération API',
-        TRAITEMENT_POSTS: 'Traitement NLP',
+        TRAITEMENT_POSTS: 'Analyse lexicale de base',
         ENCODAGE: 'Encodage Weka',
         SAUVEGARDE: 'Sauvegarde BDD',
         GENERATION_CSV: 'Génération CSV',

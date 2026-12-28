@@ -18,7 +18,7 @@ import java.util.Map;
 @Service
 public class FacebookGraphApiService {
 
-    private static final String GRAPH_URL = "https://graph.facebook.com/v21.0";
+    private static final String GRAPH_URL = "https://graph.facebook.com/v27.0";
 
     private static final String MESSAGE_NON_CONFIGURE =
             "Aucune page Facebook configurée : renseignez l'identifiant et le token de la Page dans la page Collecte.";
