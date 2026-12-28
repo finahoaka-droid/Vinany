@@ -2,11 +2,15 @@ package org.example.vinany.services;
 
 import org.example.vinany.dto.SimulationRequest;
 import org.example.vinany.dto.SimulationResultat;
-import org.example.vinany.weka.FacebookEncoder;
+import org.example.vinany.models.DonneesFacebookEncoded;
+import org.example.vinany.repositories.DonneesFacebookBruteRepository;
+import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
+import org.example.vinany.weka.FacebookInverseOptimizer;
 import org.example.vinany.weka.ModelQuality;
+import org.example.vinany.weka.NiveauPage;
+import org.example.vinany.weka.TextesProches;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import weka.core.DenseInstance;
 import weka.core.Instance;
 import weka.core.Instances;
 
@@ -14,7 +18,10 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,6 +40,16 @@ public class SimulationService {
     @Value("${app.prediction.db-password:}")
     private String dbPassword;
 
+    private final DonneesFacebookEncodedRepository encodedRepo;
+
+    private final DonneesFacebookBruteRepository bruteRepo;
+
+    public SimulationService(DonneesFacebookEncodedRepository encodedRepo,
+                              DonneesFacebookBruteRepository bruteRepo) {
+        this.encodedRepo = encodedRepo;
+        this.bruteRepo = bruteRepo;
+    }
+
     public SimulationResultat simuler(SimulationRequest request) {
         SimulationResultat resultat = new SimulationResultat();
 
@@ -41,10 +58,19 @@ public class SimulationService {
         }
 
         Map<String, String> raw = request.toRawMap();
-        Map<String, String> encode = FacebookEncoder.encodeRow(raw);
         String typePost = raw.getOrDefault("type_post", "photo");
 
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPassword)) {
+
+            // Le brouillon est placé au niveau récent de la page, comme les publications d'apprentissage.
+            LocalDateTime maintenant = LocalDateTime.now(ZoneOffset.UTC);
+            List<DonneesFacebookEncoded> publications = encodedRepo.findAllChronologique();
+            NiveauPage historique = new NiveauPage(publications);
+            NiveauPage.Instantane niveau = historique.a(maintenant);
+            raw.putAll(new TextesProches(publications, bruteRepo.textesParPublication(), historique)
+                    .variables(maintenant, request.getMessage()));
+            Map<String, String> encode = FacebookInverseOptimizer.encoder(raw, niveau);
+            resultat.setAvertissementNiveau(niveau.avertissement());
 
             // 1. Charger et prédire les réactions
             ModelQuality.Lot lotReactions = chargerDernierModele(conn, "reactions_classe");
@@ -53,7 +79,7 @@ public class SimulationService {
                 resultat.setMessage("Échec de la simulation : modèle manquant.");
                 return resultat;
             }
-            resultat.setReactions(predire("reactions_classe", lotReactions, encode));
+            resultat.setReactions(predire("reactions_classe", lotReactions, encode, niveau));
 
             // 2. Charger et prédire les commentaires
             ModelQuality.Lot lotCommentaires = chargerDernierModele(conn, "commentaires_classe");
@@ -62,7 +88,7 @@ public class SimulationService {
                 resultat.setMessage("Échec de la simulation : modèle manquant.");
                 return resultat;
             }
-            resultat.setCommentaires(predire("commentaires_classe", lotCommentaires, encode));
+            resultat.setCommentaires(predire("commentaires_classe", lotCommentaires, encode, niveau));
 
             // 3. Charger et prédire les vues (post_media_view existe pour tous les types de posts)
             SimulationResultat.PredictionDetail detailVues = new SimulationResultat.PredictionDetail();
@@ -71,7 +97,7 @@ public class SimulationService {
 
             ModelQuality.Lot lotVues = chargerDernierModele(conn, "vues_classe");
             if (lotVues != null) {
-                detailVues = predire("vues_classe", lotVues, encode);
+                detailVues = predire("vues_classe", lotVues, encode, niveau);
                 detailVues.setApplicable(true);
             } else {
                 detailVues.setClassePredite("inconnue");
@@ -90,7 +116,8 @@ public class SimulationService {
     }
 
     private SimulationResultat.PredictionDetail predire(
-            String cible, ModelQuality.Lot lot, Map<String, String> encode) throws Exception {
+            String cible, ModelQuality.Lot lot, Map<String, String> encode,
+            NiveauPage.Instantane niveau) throws Exception {
 
         SimulationResultat.PredictionDetail detail = new SimulationResultat.PredictionDetail();
         detail.setCible(cible);
@@ -103,23 +130,7 @@ public class SimulationService {
         }
 
         Instances entete = lot.entete;
-        Instance inst = new DenseInstance(entete.numAttributes());
-        inst.setDataset(entete);
-
-        for (int i = 0; i < entete.numAttributes(); i++) {
-            if (i == entete.classIndex()) {
-                inst.setMissing(i);
-            } else {
-                String nomAttr = entete.attribute(i).name();
-                Double contexte = ModelQuality.valeurContexte(entete, nomAttr);
-                if (contexte != null) {
-                    inst.setValue(i, contexte);
-                } else {
-                    String val = encode.get(nomAttr);
-                    inst.setValue(i, val == null || val.isEmpty() ? 0 : Double.parseDouble(val));
-                }
-            }
-        }
+        Instance inst = FacebookInverseOptimizer.instanceFrom(entete, encode);
 
         double[] dist = lot.modele.distributionForInstance(inst);
         int best = 0;
@@ -140,8 +151,17 @@ public class SimulationService {
                 detail.setAvertissement("");
             } else if (ModelQuality.INSUFFISANT.equals(rapport.verdict)) {
                 detail.setAvertissement("[!] Données insuffisantes à l'entraînement : résultat purement indicatif.");
+            } else if (ModelQuality.A_CONFIRMER.equals(rapport.verdict)) {
+                detail.setAvertissement("Modèle meilleur qu'une règle simple sur le passé, mais encore trop peu de "
+                        + "publications récentes pour le confirmer.");
             } else {
-                detail.setAvertissement("[!] Modèle pas meilleur que le hasard : ne pas s'y fier.");
+                detail.setAvertissement("[!] Modèle pas assez meilleur qu'une règle simple : résultat purement indicatif.");
+            }
+            if (rapport.seuilConfiance != null) {
+                boolean elevee = dist[best] >= rapport.seuilConfiance;
+                detail.setConfiance(elevee ? SimulationResultat.CONFIANCE_ELEVEE : SimulationResultat.CONFIANCE_MODEREE);
+                detail.setTauxReussite(Math.round(
+                        (elevee ? rapport.accuracyConfiante : rapport.accuracyModeree) * 1000.0) / 10.0);
             }
         } else {
             detail.setFiabilite("INCONNUE");
@@ -156,15 +176,15 @@ public class SimulationService {
             }
         }
         detail.setProbabilitesParClasse(distMap);
-        detail.setReperes(reperes(rapport));
+        detail.setReperes(reperes(rapport, niveau));
 
         return detail;
     }
 
-    /** Tranche de chaque classe pour ce modèle (ex. « 0 à 16 réactions »). Rien pour un ancien modèle. */
-    private Map<String, String> reperes(ModelQuality.Rapport rapport) {
+    /** Tranche de chaque classe au niveau actuel de la page (ex. « 0 à 16 réactions »). */
+    private Map<String, String> reperes(ModelQuality.Rapport rapport, NiveauPage.Instantane niveau) {
         if (rapport == null) return null;
-        Map<String, String> descriptions = rapport.descriptions();
+        Map<String, String> descriptions = rapport.descriptions(niveau.reference(rapport.cible));
         return descriptions.isEmpty() ? null : descriptions;
     }
 

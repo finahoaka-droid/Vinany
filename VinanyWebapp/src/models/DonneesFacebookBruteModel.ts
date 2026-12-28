@@ -23,6 +23,9 @@ export interface IDonneesFacebookBrute {
   reactions?: number
   commentaires?: number
   dateInsertion?: Date
+  message?: string | null
+  reel?: boolean | null
+  vuesSponsorisees?: number | null
 }
 
 export class DonneesFacebookBrute extends BaseModel implements IDonneesFacebookBrute {
@@ -47,6 +50,9 @@ export class DonneesFacebookBrute extends BaseModel implements IDonneesFacebookB
   reactions?: number
   commentaires?: number
   dateInsertion?: Date
+  message?: string | null
+  reel?: boolean | null
+  vuesSponsorisees?: number | null
 
   constructor(data?: Partial<IDonneesFacebookBrute>) {
     super()
@@ -71,6 +77,9 @@ export class DonneesFacebookBrute extends BaseModel implements IDonneesFacebookB
     this.reactions = data?.reactions
     this.commentaires = data?.commentaires
     this.dateInsertion = data?.dateInsertion
+    this.message = data?.message
+    this.reel = data?.reel
+    this.vuesSponsorisees = data?.vuesSponsorisees
   }
 
   static override getKey(): string {

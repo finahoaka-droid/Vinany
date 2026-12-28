@@ -6,9 +6,14 @@ import org.example.vinany.exception.InternalServerErrorException;
 import org.example.vinany.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
@@ -33,6 +38,19 @@ public class GlobalExceptionHandler {
         RestResponse<Void> response = RestResponse.buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), null);
         log.error("Illegal argument provided : {}", ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    /** N'écrit pas l'exception dans les journaux : elle contient la valeur refusée, parfois un secret. */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<RestResponse<Map<String, String>>> handleValidation(MethodArgumentNotValidException ex) {
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        for (FieldError e : ex.getBindingResult().getFieldErrors()) {
+            erreurs.putIfAbsent(e.getField(), e.getDefaultMessage());
+        }
+        log.info("Invalid request fields : {}", erreurs.keySet());
+        String message = erreurs.values().stream().findFirst().orElse("Demande invalide.");
+        return ResponseEntity.badRequest().body(
+                RestResponse.buildErrorResponse(HttpStatus.BAD_REQUEST, message, erreurs));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

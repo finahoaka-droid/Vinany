@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.example.vinany.dto.SimulationRequest;
 import org.example.vinany.dto.SimulationResultat;
 import org.example.vinany.services.SimulationService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,9 +47,11 @@ public class SimulationController {
             (type de post, longueur du message, hashtags, tags, emojis, ratio d'image, jour, heure...),
             encode les données selon les variables du modèle, et utilise les modèles Weka
             préalablement entraînés pour prédire la classe attendue pour :
-            - les réactions (ex: 0-6, 7-18, 19+)
-            - les commentaires (faible = aucun, élevé = au moins un)
-            - les vues (pour les vidéos et albums uniquement)
+            - les réactions
+            - les commentaires
+            - les vues
+            Les classes faible, moyen et élevé sont relatives au niveau récent de la page. Leurs
+            bornes du moment sont rendues dans le champ reperes de chaque cible,
             avec les probabilités associées et l'indication de fiabilité.
             """
     )
@@ -60,7 +63,7 @@ public class SimulationController {
         )
     })
     @PostMapping("/predire")
-    public ResponseEntity<SimulationResultat> predire(@RequestBody(required = false) SimulationRequest request) {
+    public ResponseEntity<SimulationResultat> predire(@Valid @RequestBody(required = false) SimulationRequest request) {
         SimulationResultat resultat = simulationService.simuler(request);
         return ResponseEntity.ok(resultat);
     }
@@ -70,7 +73,7 @@ public class SimulationController {
         description = "Même fonctionnement que /simulation/predire."
     )
     @PostMapping("/simuler")
-    public ResponseEntity<SimulationResultat> simuler(@RequestBody(required = false) SimulationRequest request) {
+    public ResponseEntity<SimulationResultat> simuler(@Valid @RequestBody(required = false) SimulationRequest request) {
         return predire(request);
     }
 }

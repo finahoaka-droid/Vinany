@@ -7,10 +7,15 @@ import org.example.vinany.models.DonneesFacebookBrute;
 import org.example.vinany.models.DonneesFacebookEncoded;
 import org.example.vinany.repositories.DonneesFacebookBruteRepository;
 import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
+import org.example.vinany.weka.BornesDynamiques;
+import org.example.vinany.weka.ClassesFacebook;
 import org.example.vinany.weka.FacebookInverseOptimizer;
 import org.example.vinany.weka.FacebookSuggestionEngine;
 import org.example.vinany.weka.FacebookSupportAnalysis;
 import org.example.vinany.weka.ModelQuality;
+import org.example.vinany.weka.NiveauPage;
+import org.example.vinany.weka.StyleTexte;
+import org.example.vinany.weka.TextesProches;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import weka.classifiers.Classifier;
@@ -20,6 +25,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 /**
@@ -93,14 +100,16 @@ public class RecommandationService {
         return result;
     }
 
-    /** Ce que contient chaque classe, pour chaque cible, d'après les derniers modèles entraînés. */
+    /** Ce que contient chaque classe au niveau actuel de la page, d'après les derniers modèles entraînés. */
     public Map<String, Map<String, String>> getDescriptionsClasses() {
         Map<String, Map<String, String>> result = new LinkedHashMap<>();
         try {
             Map<String, ModelQuality.Lot> lots = chargerModeles();
+            NiveauPage.Instantane niveau = niveauActuel(new NiveauPage(encodedRepo.findAllChronologique()));
             for (String cible : CIBLES) {
                 ModelQuality.Lot lot = lots.get(cible);
-                result.put(cible, lot != null && lot.rapport != null ? lot.rapport.descriptions() : Map.of());
+                result.put(cible, lot != null && lot.rapport != null
+                        ? lot.rapport.descriptions(niveau.reference(cible)) : Map.of());
             }
         } catch (Exception e) {
             for (String cible : CIBLES) result.putIfAbsent(cible, Map.of());
@@ -133,28 +142,46 @@ public class RecommandationService {
                 }
             }
 
-            // 2. Charger données brutes et encodées depuis la base
-            List<DonneesFacebookBrute> brutes = bruteRepo.findAll();
-            List<DonneesFacebookEncoded> encodes = encodedRepo.findAll();
-
-            // Construire les listes de Maps pour l'analyse statistique
+            // 2. Rapprocher les données brutes et encodées par publication, jamais par position
+            Map<String, DonneesFacebookBrute> brutesParPost = new LinkedHashMap<>();
+            for (DonneesFacebookBrute b : bruteRepo.findAll()) {
+                if (b.getFbPostId() != null) brutesParPost.put(b.getFbPostId(), b);
+            }
+            List<DonneesFacebookEncoded> encodes = encodedRepo.findAllChronologique().stream()
+                    .filter(e -> e.getFbPostId() != null && brutesParPost.containsKey(e.getFbPostId())).toList();
+            List<DonneesFacebookBrute> brutes = encodes.stream().map(e -> brutesParPost.get(e.getFbPostId())).toList();
+            NiveauPage historique = new NiveauPage(encodes);
+            NiveauPage.Instantane niveau = niveauActuel(historique);
+            res.setAvertissementNiveau(niveau.avertissement());
             List<Map<String, String>> brutMaps = toBruteMapList(brutes);
-            List<Map<String, String>> encodedMaps = toEncodedMapList(encodes);
 
-            // 3. Analyse support (toujours calculée)
+            // 3. Analyse support (toujours calculée), sur les publications mesurées pour toutes les cibles
             Map<String, String> cibles = req.getCibles();
-            FacebookSupportAnalysis.Resultat support = FacebookSupportAnalysis.analyser(brutMaps, encodedMaps, cibles);
+            List<Map<String, String>> classes = toClassesMapList(encodes, historique, lots);
+            List<Map<String, String>> brutesMesurees = new ArrayList<>();
+            List<Map<String, String>> classesMesurees = new ArrayList<>();
+            for (int i = 0; i < classes.size(); i++) {
+                Map<String, String> ligne = classes.get(i);
+                if (cibles.keySet().stream().anyMatch(c -> ClassesFacebook.NON_APPLICABLE.equals(ligne.get(c)))) continue;
+                brutesMesurees.add(brutMaps.get(i));
+                classesMesurees.add(ligne);
+            }
+            FacebookSupportAnalysis.Resultat support =
+                    FacebookSupportAnalysis.analyser(brutesMesurees, classesMesurees, cibles);
             remplirSupport(res, support, support.tauxGlobal);
 
             // 4. Mode spécifique
             if (req.getMode() == RecommandationRequest.Mode.SUGGERER) {
-                traiterSuggerer(req, res, models, headers, brutMaps, cibles);
+                Map<String, String> textes = new HashMap<>();
+                brutesParPost.forEach((id, b) -> textes.put(id, b.getMessage()));
+                traiterSuggerer(req, res, models, headers, brutMaps, cibles, niveau,
+                        new TextesProches(encodes, textes, historique));
             } else {
-                traiterRecommander(res, models, headers, brutMaps, cibles);
+                traiterRecommander(res, models, headers, brutMaps, cibles, niveau);
             }
 
             if (res.getErreur() == null) {
-                res.setMessage("Recommandation calculée avec succès sur " + brutes.size() + " publications observées.");
+                res.setMessage("Recommandation calculée avec succès sur " + support.total + " publications observées.");
             }
 
         } catch (Exception e) {
@@ -172,7 +199,8 @@ public class RecommandationService {
                                      Map<String, Classifier> models,
                                      Map<String, Instances> headers,
                                      List<Map<String, String>> brutMaps,
-                                     Map<String, String> cibles) throws Exception {
+                                     Map<String, String> cibles,
+                                     NiveauPage.Instantane niveau) throws Exception {
         if (res.isSupportInsuffisant()) {
             res.setMessage("Données observées insuffisantes pour cet objectif. Collectez davantage de données.");
             return;
@@ -180,7 +208,7 @@ public class RecommandationService {
 
         List<Map<String, String>> candidats = FacebookInverseOptimizer.deduplicate(brutMaps);
         List<FacebookInverseOptimizer.Candidate> recommandations =
-                FacebookInverseOptimizer.recommend(candidats, models, headers, cibles);
+                FacebookInverseOptimizer.recommend(candidats, models, headers, cibles, niveau);
 
         List<RecommandationResultat.ProfilRecommande> profils = new ArrayList<>();
         int limite = Math.min(MAX_PROFILS, recommandations.size());
@@ -211,7 +239,9 @@ public class RecommandationService {
                                   Map<String, Classifier> models,
                                   Map<String, Instances> headers,
                                   List<Map<String, String>> brutMaps,
-                                  Map<String, String> cibles) throws Exception {
+                                  Map<String, String> cibles,
+                                  NiveauPage.Instantane niveau,
+                                  TextesProches proches) throws Exception {
         SimulationRequest brouillonReq = req.getBrouillon();
         if (brouillonReq == null) {
             res.setErreur("Le mode SUGGERER nécessite un brouillon de publication (champ 'brouillon').");
@@ -219,10 +249,11 @@ public class RecommandationService {
         }
 
         Map<String, String> brouillon = brouillonReq.toRawMap();
+        brouillon.putAll(proches.variables(LocalDateTime.now(ZoneOffset.UTC), brouillonReq.getMessage()));
         List<Map<String, String>> candidats = FacebookInverseOptimizer.deduplicate(brutMaps);
 
         FacebookSuggestionEngine.Result r = FacebookSuggestionEngine.analyser(
-                brouillon, candidats, models, headers, cibles);
+                brouillon, candidats, models, headers, cibles, niveau);
 
         // Score actuel
         Map<String, Double> probasActuelles = new LinkedHashMap<>();
@@ -313,21 +344,41 @@ public class RecommandationService {
             m.put("jours_depuis_dernier_post", nvl(b.getJoursDepuisDernierPost()));
             m.put("nb_posts_7j", nvl(b.getNbPosts7j()));
             m.put("nb_posts_30j", nvl(b.getNbPosts30j()));
+            m.put("reel", nvl(b.getReel()));
+            m.put("sponsorisee", b.getVuesSponsorisees() == null ? "" : String.valueOf(b.getVuesSponsorisees() > 0));
+            StyleTexte.mesurer(b.getMessage()).forEach((colonne, valeur) -> m.put(colonne, nvl(valeur)));
             list.add(m);
         }
         return list;
     }
 
-    private List<Map<String, String>> toEncodedMapList(List<DonneesFacebookEncoded> encodes) {
+    /**
+     * Classes de chaque publication avec les bornes des modèles utilisés, au niveau de la page à sa date.
+     * Un ancien modèle, sans bornes relatives, garde les classes enregistrées en base.
+     */
+    private List<Map<String, String>> toClassesMapList(List<DonneesFacebookEncoded> encodes, NiveauPage historique,
+                                                       Map<String, ModelQuality.Lot> lots) {
         List<Map<String, String>> list = new ArrayList<>();
         for (DonneesFacebookEncoded e : encodes) {
+            NiveauPage.Instantane alors = historique.a(e.getDatePublication());
+            Map<String, String> enBase = Map.of(
+                    "reactions_classe", nvl(e.getReactionsClasse()),
+                    "commentaires_classe", nvl(e.getCommentairesClasse()),
+                    "vues_classe", nvl(e.getVuesClasse()));
             Map<String, String> m = new LinkedHashMap<>();
-            m.put("reactions_classe", nvl(e.getReactionsClasse()));
-            m.put("commentaires_classe", nvl(e.getCommentairesClasse()));
-            m.put("vues_classe", nvl(e.getVuesClasse()));
+            for (String cible : CIBLES) {
+                ModelQuality.Lot lot = lots.get(cible);
+                BornesDynamiques bornes = lot != null && lot.rapport != null ? lot.rapport.bornes : null;
+                m.put(cible, bornes == null ? enBase.get(cible)
+                        : ClassesFacebook.classer(e, cible.replace("_classe", ""), bornes, alors));
+            }
             list.add(m);
         }
         return list;
+    }
+
+    private static NiveauPage.Instantane niveauActuel(NiveauPage historique) {
+        return historique.a(LocalDateTime.now(ZoneOffset.UTC));
     }
 
     private static String nvl(Object v) {

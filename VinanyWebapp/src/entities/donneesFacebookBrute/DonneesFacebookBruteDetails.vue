@@ -259,6 +259,40 @@
               }}</span>
             </div>
           </div>
+          <div class="md:col-span-2">
+            <label for="donneesFacebookBruteMessage" class="block text-sm font-medium mb-1"
+              >Texte</label
+            >
+            <div
+              id="donneesFacebookBruteMessage"
+              class="textarea w-full bg-base-100 cursor-default whitespace-pre-wrap h-auto"
+            >
+              <span>{{ donneesFacebookBrute.message ?? '--' }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookBruteReel" class="block text-sm font-medium mb-1"
+              >Reel</label
+            >
+            <div id="donneesFacebookBruteReel" class="input w-full bg-base-100 cursor-default">
+              <span>{{ donneesFacebookBrute.reel ?? '--' }}</span>
+            </div>
+          </div>
+          <div>
+            <label for="donneesFacebookBruteVuesSponsorisees" class="block text-sm font-medium mb-1"
+              >Vues sponsorisées</label
+            >
+            <div
+              id="donneesFacebookBruteVuesSponsorisees"
+              class="input w-full bg-base-100 cursor-default"
+            >
+              <span>{{
+                donneesFacebookBrute.vuesSponsorisees != null
+                  ? $n(donneesFacebookBrute.vuesSponsorisees, 'decimal')
+                  : '--'
+              }}</span>
+            </div>
+          </div>
           <div>
             <label for="donneesFacebookBruteDateInsertion" class="block text-sm font-medium mb-1"
               >Date insertion</label

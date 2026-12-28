@@ -38,6 +38,14 @@
         min="0"
       />
     </div>
+    <div class="flex flex-wrap gap-4">
+      <GenesisCheckbox
+        v-if="form.typePost === 'video'"
+        v-model="form.reel"
+        :label="$t('simulation.media.reel')"
+      />
+      <GenesisCheckbox v-model="form.sponsorisee" :label="$t('simulation.media.sponsored')" />
+    </div>
   </SectionCard>
 </template>
 
@@ -47,6 +55,7 @@ import { useI18n } from 'vue-i18n'
 import SectionCard from '@/components/common/SectionCard.vue'
 import GenesisSelect from '@/components/form/GenesisSelect.vue'
 import GenesisNumberInput from '@/components/form/GenesisNumberInput.vue'
+import GenesisCheckbox from '@/components/form/GenesisCheckbox.vue'
 import type { SimulationRequest } from '@/models/SimulationModel'
 import type { SelectOption } from '@/models/SelectOption'
 

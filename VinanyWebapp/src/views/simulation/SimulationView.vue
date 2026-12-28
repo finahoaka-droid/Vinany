@@ -59,6 +59,12 @@
       </EmptyState>
 
       <template v-else>
+        <AlertBanner
+          v-if="resultat.avertissementNiveau"
+          type="warning"
+          :message="resultat.avertissementNiveau"
+        />
+
         <PredictionCard
           :title="$t('simulation.result.reactions')"
           icon="fas fa-heart"
@@ -99,10 +105,10 @@
           :value-label="formatClasseLabel('vues_classe', resultat.vues?.classePredite || '')"
           :badge-label="
             resultat.vues?.applicable
-              ? $t('simulation.result.applicable')
+              ? fiabiliteLabel(resultat.vues)
               : $t('simulation.result.notApplicable')
           "
-          badge-tone="ghost"
+          :badge-tone="resultat.vues?.applicable ? fiabiliteTone(resultat.vues) : 'ghost'"
           :show-result="!!resultat.vues?.applicable"
           :format-class="(c) => libelleAvecRepere(resultat?.vues, c)"
         >
@@ -159,6 +165,7 @@ function fiabiliteLabel(detail: PredictionDetail | null | undefined): string {
 }
 
 function fiabiliteTone(detail: PredictionDetail | null | undefined): Tone | 'ghost' {
-  return detail?.fiabilite === 'FIABLE' ? 'success' : 'warning'
+  if (detail?.fiabilite === 'FIABLE') return 'success'
+  return detail?.fiabilite === 'A_CONFIRMER' ? 'info' : 'warning'
 }
 </script>

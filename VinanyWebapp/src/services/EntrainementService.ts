@@ -6,7 +6,7 @@ const httpClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 120000, // 2 minutes pour laisser le temps à la validation croisée 50-plis Weka
+  timeout: 120000, // 2 minutes : plusieurs évaluations par cible
 })
 
 export const EntrainementService = {

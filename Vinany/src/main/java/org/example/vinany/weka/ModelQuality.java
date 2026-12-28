@@ -3,6 +3,7 @@ package org.example.vinany.weka;
 import weka.classifiers.Classifier;
 import weka.classifiers.trees.J48;
 import weka.classifiers.trees.RandomForest;
+import weka.classifiers.trees.RandomTree;
 import weka.core.Attribute;
 import weka.core.Instance;
 import weka.core.Instances;
@@ -18,10 +19,8 @@ import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -35,13 +34,17 @@ import java.util.function.Supplier;
  *       que les performances de la page changent avec le temps ;</li>
  *   <li>référence à battre : la meilleure de « la classe majoritaire de l'apprentissage » et
  *       « la classe majoritaire des posts les plus récents de l'apprentissage » ;</li>
- *   <li>seuils des classes (médiane pour les réactions, médiane des posts commentés pour les commentaires,
- *       33 % / 66 % pour les vues) recalculés à chaque étape sur l'apprentissage seul,
+ *   <li><b>test final</b> : les derniers mois ({@link PartageTemporel}) ne servent ni au choix du modèle, ni
+ *       aux bornes, ni à l'entraînement ; le modèle conservé y est mesuré une seule fois ;</li>
+ *   <li>bornes des classes ({@link BornesDynamiques}) recalculées à chaque étape sur l'apprentissage seul,
  *       pour qu'aucune information du test ne serve à définir les classes ;</li>
  *   <li>variables de position dans le temps ({@link #ATTRIBUTS_EXCLUS}) retirées des modèles : un compteur
  *       qui croît à chaque post ne se généralise pas à un post futur et laisse le modèle lire l'époque ;</li>
- *   <li>verdict explicite : FIABLE, NON_FIABLE ou INSUFFISANT, selon les règles de {@link VerdictFiabilite}
- *       (marge à 95 % et constance bloc par bloc).</li>
+ *   <li>verdict explicite, selon les règles de {@link VerdictFiabilite} : marge à 95 % et constance bloc par
+ *       bloc, puis test final. FIABLE s'il confirme, A_CONFIRMER si son écart reste dans la marge d'erreur,
+ *       NON_FIABLE sinon, INSUFFISANT s'il y a trop peu de publications ;</li>
+ *   <li>confiance d'une prédiction : elle est élevée quand sa probabilité atteint celle des 30 % de
+ *       prédictions les plus nettes de la validation dans le temps.</li>
  * </ul>
  *
  * Les lignes doivent arriver en ordre chronologique (le CSV d'entraînement est trié ainsi).
@@ -71,9 +74,21 @@ public class ModelQuality {
     static final List<String> ATTRIBUTS_EXCLUS = List.of(ATTR_RANG);
 
     static final String COL_NUM = "__num";
+    static final String COL_NIVEAU = "__niveau";
+    static final String COL_RESERVE = "__reserve";
+    /** Colonnes de travail : jamais vues par un modèle. */
+    private static final List<String> COLONNES_TRAVAIL = List.of(COL_NUM, COL_NIVEAU, COL_RESERVE);
+    /** Colonne du CSV : 1 pour une publication gardée pour le test final. */
+    public static final String ATTR_RESERVE = "reserve_test";
+
     public static final String FIABLE = "FIABLE";
     public static final String NON_FIABLE = "NON_FIABLE";
     public static final String INSUFFISANT = "INSUFFISANT";
+    /** Règles respectées dans le temps, mais test final trop court pour conclure. */
+    public static final String A_CONFIRMER = "A_CONFIRMER";
+
+    /** Part des prédictions les plus nettes appelées « confiance élevée ». */
+    static final double PART_CONFIANTE = 0.3;
 
     /** Modèle candidat : arbre contraint (probabilités lissées) ou forêt aléatoire. */
     static class Candidat {
@@ -98,7 +113,24 @@ public class ModelQuality {
                 RandomForest foret = new RandomForest();
                 foret.setNumIterations(100);
                 foret.setSeed(1);
-                foret.setNumExecutionSlots(1);
+                foret.setNumExecutionSlots(0); // tous les cœurs, même résultat
+                return foret;
+            }),
+            new Candidat("Random Forest régularisé", () -> {
+                RandomForest foret = new RandomForest();
+                foret.setNumIterations(200);
+                foret.setSeed(1);
+                foret.setNumExecutionSlots(0); // tous les cœurs, même résultat
+                RandomTree arbre = (RandomTree) foret.getClassifier();
+                arbre.setMinNum(5); // cinq publications par feuille : moins de cas particuliers appris par cœur
+                return foret;
+            }),
+            new Candidat("Random Forest très régularisé", () -> {
+                RandomForest foret = new RandomForest();
+                foret.setNumIterations(200);
+                foret.setSeed(1);
+                foret.setNumExecutionSlots(0);
+                ((RandomTree) foret.getClassifier()).setMinNum(10);
                 return foret;
             }));
 
@@ -109,7 +141,7 @@ public class ModelQuality {
         public String modele;
         public String verdict;
         public int n;
-        public double accuracy;          // validation croisée, 0..1
+        public double accuracy;          // validation dans le temps, 0..1
         public double baseline;          // classe majoritaire
         public double ecartType;         // entre répétitions
         public double erreurStandard;    // binomiale, sqrt(p(1-p)/n)
@@ -133,9 +165,35 @@ public class ModelQuality {
         public double rangSuivant = Double.NaN;
         /** Tranche de chaque classe pour CE modèle, ex. {faible="0-25", eleve="26+"}. */
         public java.util.LinkedHashMap<String, String> tranches;
+        /** Bornes relatives au niveau de la page. Absentes d'un ancien modèle, dont les tranches sont fixes. */
+        public BornesDynamiques bornes;
+        /** Test final sur les derniers mois, jamais vus par le modèle. */
+        public int nbTestFinal;
+        public double accuracyTestFinal = Double.NaN;
+        public double baselineTestFinal = Double.NaN;
+        /** Marge d'erreur à 95 % de l'écart entre ces deux exactitudes. */
+        public double margeTestFinal = Double.NaN;
+        /**
+         * Probabilité à partir de laquelle une prédiction est dite de confiance élevée. {@code null} si les
+         * prédictions les plus nettes ne battaient pas la référence, ou pour un ancien modèle.
+         */
+        public Double seuilConfiance;
+        /** Exactitude observée au-dessus et en dessous du seuil, dans la validation dans le temps. */
+        public double accuracyConfiante = Double.NaN;
+        public double accuracyModeree = Double.NaN;
 
         public boolean fiable() {
             return FIABLE.equals(verdict);
+        }
+
+        VerdictFiabilite.TestFinal testFinal() {
+            return VerdictFiabilite.testFinal(nbTestFinal, accuracyTestFinal - baselineTestFinal, margeTestFinal);
+        }
+
+        /** Contenu de chaque classe au niveau actuel de la page. Un ancien modèle garde ses tranches fixes. */
+        public java.util.Map<String, String> descriptions(double niveau) {
+            if (bornes == null || Double.isNaN(niveau)) return descriptions();
+            return decrire(bornes.tranches(niveau));
         }
 
         /**
@@ -143,6 +201,10 @@ public class ModelQuality {
          * eleve="26 réactions ou plus"}. Vide pour un ancien modèle.
          */
         public java.util.Map<String, String> descriptions() {
+            return decrire(tranches);
+        }
+
+        private java.util.Map<String, String> decrire(java.util.Map<String, String> tranches) {
             java.util.Map<String, String> sortie = new java.util.LinkedHashMap<>();
             if (tranches == null) return sortie;
             String unite = "vues_classe".equals(cible) ? "vues"
@@ -188,6 +250,21 @@ public class ModelQuality {
             if (blocsPerdus > 0) {
                 s.append(String.format(", moins bon qu'elle dans %d bloc(s)", blocsPerdus));
             }
+            if (nbTestFinal > 0) {
+                s.append(String.format(", test final sur les %d derniers posts %.1f%% (référence %.1f%%, écart à ± %.1f)%s",
+                        nbTestFinal, accuracyTestFinal * 100, baselineTestFinal * 100, margeTestFinal * 100,
+                        switch (testFinal()) {
+                            case CONFIRME -> "";
+                            case INCERTAIN -> " [!] écart dans la marge d'erreur, à confirmer sur d'autres posts";
+                            case CONTREDIT -> " [!] le modèle fait moins bien que la référence sur ces posts";
+                        }));
+            } else {
+                s.append(", pas assez de posts récents pour un test final");
+            }
+            if (seuilConfiance != null) {
+                s.append(String.format(", %.1f%% de réussite quand la probabilité dépasse %.0f%% (%.1f%% sinon)",
+                        accuracyConfiante * 100, seuilConfiance * 100, accuracyModeree * 100));
+            }
             if (!Double.isNaN(accuracyAleatoire)) {
                 s.append(String.format(", validation aléatoire %.1f%%", accuracyAleatoire * 100));
                 String alerte = VerdictFiabilite.alerteEcart(accuracy, accuracyAleatoire);
@@ -204,113 +281,96 @@ public class ModelQuality {
         public Rapport rapport;
     }
 
-    // ------------------------------------------------------------------ étiquettes
-
-    /**
-     * Fonction valeur -> classe, avec des seuils appris sur {@code appris} uniquement.
-     * Réutilise les fonctions de {@link FacebookEncoder}, source de vérité des classes.
-     */
-    static Function<Double, String> etiqueteur(String cible, double[] appris) {
-        if (appris.length == 0) throw new IllegalArgumentException("Aucune valeur pour apprendre les seuils de " + cible);
-
-        List<Double> triees = new ArrayList<>();
-        for (double v : appris) triees.add(v);
-        triees.sort(Double::compareTo);
-
-        if (cible.equals("reactions_classe")) {
-            double s = FacebookEncoder.seuilReactions(triees);
-            return v -> FacebookEncoder.classifierReactions(v, s);
-        }
-        if (cible.equals("commentaires_classe")) {
-            double s = FacebookEncoder.seuilCommentaires(triees);
-            return v -> FacebookEncoder.classifierCommentaires(v, s);
-        }
-        if (cible.equals("vues_classe")) {
-            List<Long> seuils = FacebookEncoder.seuilsVues(triees);
-            return v -> FacebookEncoder.classifierVues(v, seuils);
-        }
-        throw new IllegalArgumentException("Cible inconnue : " + cible);
-    }
-
     // ------------------------------------------------------------------ préparation
 
     /**
-     * Jeu d'une cible : caractéristiques, classe (par son nom) et colonne numérique
-     * {@value #COL_NUM} (valeur brute servant à recalculer les classes dans chaque pli).
-     * L'ordre des lignes est conservé : le CSV est chronologique.
+     * Jeu d'une cible : caractéristiques, classe et colonnes de travail (valeur brute, niveau de la page,
+     * réserve du test final). L'ordre des lignes est conservé : le CSV est chronologique.
      */
     public static Instances preparer(Instances data, String cible) throws Exception {
-        Instances d = retirerAttributsExclus(new Instances(data));
-        // Mesure absente (NULL) : la ligne n'a pas de classe pour cette cible, on l'écarte (jamais lue comme 0).
+        String mesure = cible.replace("_classe", "");
+        Instances d = new Instances(data);
+        // Mesure absente ou niveau inconnu : la ligne n'a pas de classe pour cette cible, on l'écarte.
         d = WekaFacebookClassification.retirerNonApplicable(d, cible);
-        Attribute source = d.attribute(cible.replace("_classe", ""));
-        if (source == null) throw new IllegalStateException("Colonne numérique absente pour " + cible);
-        d.insertAttributeAt(new Attribute(COL_NUM), d.numAttributes());
-        int iNum = d.attribute(COL_NUM).index();
-        for (int i = 0; i < d.numInstances(); i++) d.instance(i).setValue(iNum, d.instance(i).value(source));
+        copier(d, mesure, COL_NUM);
+        copier(d, NiveauPage.PREFIXE + mesure + "_recent", COL_NIVEAU);
+        copier(d, ATTR_RESERVE, COL_RESERVE);
+        d = retirer(d, ATTRIBUTS_EXCLUS);
         d = WekaFacebookClassification.retirerAutresCibles(d, cible);
         d.setClass(d.attribute(cible));
         return d;
     }
 
-    /** Retire les variables de {@link #ATTRIBUTS_EXCLUS} présentes ; l'ordre des lignes est conservé. */
-    static Instances retirerAttributsExclus(Instances d) throws Exception {
-        List<Integer> indices = new ArrayList<>();
-        for (String nom : ATTRIBUTS_EXCLUS) {
-            Attribute a = d.attribute(nom);
-            if (a != null) indices.add(a.index());
+    private static void copier(Instances d, String source, String copie) {
+        Attribute origine = d.attribute(source);
+        if (origine == null) {
+            throw new IllegalStateException("Colonne " + source + " absente du CSV d'entraînement. "
+                    + "Relancer une collecte pour le régénérer.");
         }
-        if (indices.isEmpty()) return d;
+        d.insertAttributeAt(new Attribute(copie), d.numAttributes());
+        int index = d.attribute(copie).index();
+        for (Instance ligne : d) ligne.setValue(index, ligne.value(d.attribute(source)));
+    }
+
+    /** Retire les colonnes présentes parmi celles demandées ; l'ordre des lignes est conservé. */
+    static Instances retirer(Instances d, List<String> noms) throws Exception {
+        int[] indices = noms.stream().map(d::attribute).filter(java.util.Objects::nonNull)
+                .mapToInt(Attribute::index).toArray();
+        if (indices.length == 0) return d;
         Remove filtre = new Remove();
-        filtre.setAttributeIndicesArray(indices.stream().mapToInt(Integer::intValue).toArray());
+        filtre.setAttributeIndicesArray(indices);
         filtre.setInputFormat(d);
         return Filter.useFilter(d, filtre);
     }
 
-    public static Instances retirerNum(Instances d, String cible) throws Exception {
-        Remove filtre = new Remove();
-        filtre.setAttributeIndicesArray(new int[]{d.attribute(COL_NUM).index()});
-        filtre.setInputFormat(d);
-        Instances sortie = Filter.useFilter(d, filtre);
-        sortie.setClass(sortie.attribute(cible));
+    /** Lignes réservées au test final, ou au contraire toutes les autres. */
+    static Instances selectionner(Instances prepare, boolean reservees) {
+        Instances sortie = new Instances(prepare, 0);
+        int index = prepare.attribute(COL_RESERVE).index();
+        for (Instance ligne : prepare) if ((ligne.value(index) == 1) == reservees) sortie.add(ligne);
         return sortie;
     }
 
-    /** Recalcule la classe de l'apprentissage ET du test avec les seuils de l'apprentissage seul. */
-    static Instances[] reetiqueter(Instances train, Instances test, String cible) throws Exception {
-        int iNum = train.attribute(COL_NUM).index();
-        double[] appris = new double[train.numInstances()];
-        for (int i = 0; i < appris.length; i++) appris[i] = train.instance(i).value(iNum);
-        Function<Double, String> etiquette = etiqueteur(cible, appris);
+    static BornesDynamiques apprendreBornes(Instances apprentissage) {
+        return BornesDynamiques.apprendre(
+                apprentissage.attributeToDoubleArray(apprentissage.attribute(COL_NUM).index()),
+                apprentissage.attributeToDoubleArray(apprentissage.attribute(COL_NIVEAU).index()));
+    }
 
-        Instances tout = new Instances(train);
-        for (int i = 0; i < test.numInstances(); i++) tout.add(test.instance(i));
+    /** Recalcule la classe avec ces bornes et retire les colonnes de travail. */
+    static Instances etiqueter(Instances d, String cible, BornesDynamiques bornes) throws Exception {
+        int iNum = d.attribute(COL_NUM).index();
+        int iNiveau = d.attribute(COL_NIVEAU).index();
+        List<String> aRetirer = new ArrayList<>(COLONNES_TRAVAIL);
+        aRetirer.add(cible);
 
-        String[] labels = new String[tout.numInstances()];
-        LinkedHashSet<String> valeurs = new LinkedHashSet<>();
-        for (int i = 0; i < labels.length; i++) {
-            labels[i] = etiquette.apply(tout.instance(i).value(iNum));
-            valeurs.add(labels[i]);
-        }
-
-        Remove filtre = new Remove();
-        filtre.setAttributeIndicesArray(new int[]{tout.attribute(cible).index(), iNum});
-        filtre.setInputFormat(tout);
-        Instances traite = Filter.useFilter(tout, filtre);
-        traite.insertAttributeAt(new Attribute(cible, FacebookEncoder.ordonnerClasses(valeurs)), traite.numAttributes());
+        Instances source = new Instances(d);
+        source.setClassIndex(-1); // Remove refuse de retirer l'attribut de classe courant
+        Instances traite = retirer(source, aRetirer);
+        traite.insertAttributeAt(new Attribute(cible, bornes.classes()), traite.numAttributes());
         Attribute classe = traite.attribute(cible);
-        for (int i = 0; i < labels.length; i++) traite.instance(i).setValue(classe, labels[i]);
+        for (int i = 0; i < d.numInstances(); i++) {
+            Instance ligne = d.instance(i);
+            traite.instance(i).setValue(classe, bornes.classer(ligne.value(iNum), ligne.value(iNiveau)));
+        }
         traite.setClass(classe);
+        return traite;
+    }
 
-        int nTrain = train.numInstances();
-        return new Instances[]{
-                new Instances(traite, 0, nTrain),
-                new Instances(traite, nTrain, traite.numInstances() - nTrain)};
+    /** Étiquette l'apprentissage ET le test avec les bornes de l'apprentissage seul. */
+    static Instances[] reetiqueter(Instances train, Instances test, String cible) throws Exception {
+        BornesDynamiques bornes = apprendreBornes(train);
+        return new Instances[]{etiqueter(train, cible, bornes), etiqueter(test, cible, bornes)};
     }
 
     // ------------------------------------------------------------------ évaluation
 
+    /** Une prédiction de test : probabilité de la classe choisie, et qui avait raison. */
+    private record Essai(double probabilite, boolean juste, boolean justeBase, boolean justeRecent) {
+    }
+
     private static class Mesure {
+        final List<Essai> essais = new ArrayList<>();
         int correct;
         int correctBase;
         int correctRecent;
@@ -325,7 +385,47 @@ public class ModelQuality {
             brier += o.brier;
             brierBase += o.brierBase;
             total += o.total;
+            essais.addAll(o.essais);
         }
+
+        boolean referenceMajoritaire() {
+            return correctBase >= correctRecent;
+        }
+    }
+
+    private static int gagnes(List<Essai> essais, boolean majoritaire) {
+        return (int) essais.stream()
+                .filter(e -> e.juste && !(majoritaire ? e.justeBase : e.justeRecent)).count();
+    }
+
+    private static int perdus(List<Essai> essais, boolean majoritaire) {
+        return (int) essais.stream()
+                .filter(e -> !e.juste && (majoritaire ? e.justeBase : e.justeRecent)).count();
+    }
+
+    private static double exactitude(List<Essai> essais) {
+        return (double) essais.stream().filter(Essai::juste).count() / essais.size();
+    }
+
+    /**
+     * Seuil de confiance : la probabilité dépassée par les prédictions les plus nettes. Il est fixé sans
+     * regarder les réussites, puis gardé seulement si ces prédictions battent la référence sur les mêmes
+     * posts, et réussissent plus souvent que les autres.
+     */
+    private static void apprendreConfiance(Rapport r, Mesure m) {
+        double[] probabilites = m.essais.stream().mapToDouble(Essai::probabilite).sorted().toArray();
+        double seuil = probabilites[(int) Math.floor(probabilites.length * (1 - PART_CONFIANTE))];
+        List<Essai> nettes = m.essais.stream().filter(e -> e.probabilite >= seuil).toList();
+        List<Essai> autres = m.essais.stream().filter(e -> e.probabilite < seuil).toList();
+        if (autres.isEmpty()) return;
+        int gagnes = gagnes(nettes, m.referenceMajoritaire());
+        int perdus = perdus(nettes, m.referenceMajoritaire());
+        double ecart = (double) (gagnes - perdus) / nettes.size();
+        if (ecart <= VerdictFiabilite.margeEcart(gagnes, perdus, nettes.size())) return;
+        if (exactitude(nettes) <= exactitude(autres)) return;
+        r.seuilConfiance = seuil;
+        r.accuracyConfiante = exactitude(nettes);
+        r.accuracyModeree = exactitude(autres);
     }
 
     private static void mesurer(Candidat candidat, Instances train, Instances test, Mesure m) throws Exception {
@@ -362,6 +462,7 @@ public class ModelQuality {
             if (pred == reel) m.correct++;
             if (majoritaire == reel) m.correctBase++;
             if (majoritaireRecent == reel) m.correctRecent++;
+            m.essais.add(new Essai(dist[pred], pred == reel, majoritaire == reel, majoritaireRecent == reel));
             for (int k = 0; k < nc; k++) {
                 double y = k == reel ? 1 : 0;
                 m.brier += (dist[k] - y) * (dist[k] - y);
@@ -459,6 +560,7 @@ public class ModelQuality {
         r.brierBaseline = total.brierBase / total.total;
         r.temporel = dernierAcc;
         r.temporelBaseline = dernierBase;
+        apprendreConfiance(r, total);
         return r;
     }
 
@@ -467,7 +569,9 @@ public class ModelQuality {
      * Le choix entre deux candidats rend l'estimation très légèrement optimiste : la marge
      * d'erreur et le gain minimal du verdict absorbent ce biais.
      */
-    public static Rapport evaluer(Instances prepare, String cible) throws Exception {
+    public static Rapport evaluer(Instances toutes, String cible) throws Exception {
+        Instances prepare = selectionner(toutes, false);
+        Instances reserve = selectionner(toutes, true);
         if (prepare.numInstances() < 2 * FOLDS) {
             Rapport r = new Rapport();
             r.cible = cible;
@@ -500,14 +604,33 @@ public class ModelQuality {
             meilleur.rangSuivant = max + 1;
         }
 
-        meilleur.tranches = decrireTranches(prepare, cible);
+        meilleur.bornes = apprendreBornes(prepare);
+        // Tranches au niveau le plus récent. La prédiction les recalcule au niveau du jour.
+        double dernierNiveau = toutes.lastInstance().value(toutes.attribute(COL_NIVEAU));
+        meilleur.tranches = new java.util.LinkedHashMap<>(meilleur.bornes.tranches(dernierNiveau));
+
+        // Test final : une seule mesure, après le choix du modèle.
+        if (reserve.numInstances() >= PartageTemporel.MIN_RESERVE) {
+            Mesure m = new Mesure();
+            Instances[] parts = reetiqueter(prepare, reserve, cible);
+            mesurer(choisi, parts[0], parts[1], m);
+            meilleur.nbTestFinal = m.total;
+            meilleur.accuracyTestFinal = (double) m.correct / m.total;
+            meilleur.baselineTestFinal = (double) Math.max(m.correctBase, m.correctRecent) / m.total;
+            meilleur.margeTestFinal = VerdictFiabilite.margeEcart(gagnes(m.essais, m.referenceMajoritaire()),
+                    perdus(m.essais, m.referenceMajoritaire()), m.total);
+        }
 
         if (meilleur.n < MIN_INSTANCES) {
             meilleur.verdict = INSUFFISANT;
         } else if (VerdictFiabilite.margeSuffisante(meilleur.accuracy, meilleur.erreurStandard, meilleur.baseline)
                 && new VerdictFiabilite.Constance(meilleur.blocsInformatifs, meilleur.blocsGagnes,
                         meilleur.blocsPerdus).suffisante()) {
-            meilleur.verdict = FIABLE;
+            meilleur.verdict = switch (meilleur.testFinal()) {
+                case CONFIRME -> FIABLE;
+                case INCERTAIN -> A_CONFIRMER;
+                case CONTREDIT -> NON_FIABLE;
+            };
         } else {
             meilleur.verdict = NON_FIABLE;
         }
@@ -515,34 +638,19 @@ public class ModelQuality {
     }
 
     /**
-     * Tranche de valeurs de chaque classe, avec les seuils appris sur toutes les données du modèle
-     * (ce sont aussi ceux des classes de la base et du CSV d'entraînement).
+     * Entraîne le modèle conservé, sans les derniers mois : c'est exactement celui qui a passé le test final.
+     * L'entête rendue décrit les variables et les classes attendues à la prédiction.
      */
-    static java.util.LinkedHashMap<String, String> decrireTranches(Instances prepare, String cible) {
-        int iNum = prepare.attribute(COL_NUM).index();
-        List<Double> valeurs = new ArrayList<>();
-        for (Instance inst : prepare) valeurs.add(inst.value(iNum));
-        valeurs.sort(Double::compareTo);
-        if (valeurs.isEmpty()) return new java.util.LinkedHashMap<>();
-        if (cible.equals("reactions_classe")) {
-            return new java.util.LinkedHashMap<>(FacebookEncoder.decrireReactions(
-                    FacebookEncoder.seuilReactions(valeurs)));
-        }
-        if (cible.equals("commentaires_classe")) {
-            return new java.util.LinkedHashMap<>(FacebookEncoder.decrireCommentaires(
-                    FacebookEncoder.seuilCommentaires(valeurs)));
-        }
-        return new java.util.LinkedHashMap<>(FacebookEncoder.decrireVues(FacebookEncoder.seuilsVues(valeurs)));
-    }
-
-    /** Entraîne le modèle final sur toutes les données (la validation croisée est l'estimation). */
-    public static Classifier entrainer(Instances prepare, String cible, String nomModele) throws Exception {
-        Candidat candidat = CANDIDATS.stream().filter(c -> c.nom.equals(nomModele)).findFirst()
+    public static Lot entrainer(Instances toutes, String cible, Rapport rapport) throws Exception {
+        Candidat candidat = CANDIDATS.stream().filter(c -> c.nom.equals(rapport.modele)).findFirst()
                 .orElse(CANDIDATS.get(0));
-        Instances d = retirerNum(prepare, cible);
-        Classifier modele = candidat.usine.get();
-        modele.buildClassifier(d);
-        return modele;
+        Instances d = etiqueter(selectionner(toutes, false), cible, rapport.bornes);
+        Lot lot = new Lot();
+        lot.modele = candidat.usine.get();
+        lot.modele.buildClassifier(d);
+        lot.entete = new Instances(d, 0);
+        lot.rapport = rapport;
+        return lot;
     }
 
     // ------------------------------------------------------------------ stockage

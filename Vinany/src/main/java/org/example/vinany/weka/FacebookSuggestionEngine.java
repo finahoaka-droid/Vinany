@@ -18,15 +18,16 @@ public class FacebookSuggestionEngine {
     public static final double GAIN_MIN = 0.03;
 
     static final Set<String> BOOLEENS = Set.of(
-            "contient_lien_externe", "contient_emoji", "contient_question");
+            "contient_lien_externe", "contient_emoji", "contient_question", "reel");
     static final Set<String> NUMERIQUES = Set.of(
             "longueur_message", "nb_hashtags", "nb_tags", "nb_photos_album", "duree_video",
             "longueur_titre_video", "heure_publication", "jours_depuis_dernier_post",
-            "nb_posts_7j", "nb_posts_30j");
+            "nb_posts_7j", "nb_posts_30j", "nb_sauts_ligne");
     static final List<String> MODIFIABLES = List.of(
             "longueur_message", "nb_hashtags", "nb_tags",
             "contient_lien_externe", "contient_emoji", "contient_question",
-            "ratio_image", "nb_photos_album", "duree_video", "longueur_titre_video",
+            "nb_sauts_ligne",
+            "ratio_image", "nb_photos_album", "duree_video", "longueur_titre_video", "reel",
             "jour_semaine", "heure_publication",
             "jours_depuis_dernier_post", "nb_posts_7j", "nb_posts_30j");
 
@@ -75,16 +76,17 @@ public class FacebookSuggestionEngine {
                                    List<Map<String, String>> observes,
                                    Map<String, Classifier> models,
                                    Map<String, Instances> headers,
-                                   Map<String, String> cibles) throws Exception {
+                                   Map<String, String> cibles,
+                                   NiveauPage.Instantane niveau) throws Exception {
         Result r = new Result();
-        r.probasActuelles = FacebookInverseOptimizer.probabilities(brouillon, models, headers, cibles);
+        r.probasActuelles = FacebookInverseOptimizer.probabilities(brouillon, models, headers, cibles, niveau);
         r.scoreActuel = score(r.probasActuelles);
 
         // 1. Publications observées les plus proches de l'objectif
         List<Observe> classes = new ArrayList<>();
         Map<Map<String, String>, Map<String, Double>> probasObserves = new LinkedHashMap<>();
         for (Map<String, String> obs : observes) {
-            Map<String, Double> probas = FacebookInverseOptimizer.probabilities(obs, models, headers, cibles);
+            Map<String, Double> probas = FacebookInverseOptimizer.probabilities(obs, models, headers, cibles, niveau);
             probasObserves.put(obs, probas);
             classes.add(new Observe(obs, score(probas)));
         }
@@ -105,17 +107,18 @@ public class FacebookSuggestionEngine {
             Map<String, String> modif = avecType(brouillon, typeRef, r.references);
             r.suggestions.add(verifier("type_post", typeRef,
                     "Publier plutôt en " + typeRef + " (actuellement " + typeActuel + ")",
-                    modif, r, models, headers, cibles));
+                    modif, r, models, headers, cibles, niveau));
         }
         for (String feature : MODIFIABLES) {
             if (!applicable(feature, typeActuel)) continue;
             String propose = valeurReference(feature, r.references);
             String actuel = brouillon.getOrDefault(feature, "");
+            // Information absente du brouillon : on ne peut pas dire qu'elle diffère.
+            if (actuel.isBlank() && FacebookEncoder.COLONNES_FACULTATIVES.contains(feature)) continue;
             if (propose.isEmpty() || memeValeur(feature, actuel, propose)) continue;
-            Map<String, String> modif = new LinkedHashMap<>(brouillon);
-            modif.put(feature, propose);
+            Map<String, String> modif = avecValeur(brouillon, feature, propose);
             r.suggestions.add(verifier(feature, propose, texte(feature, actuel, propose),
-                    modif, r, models, headers, cibles));
+                    modif, r, models, headers, cibles, niveau));
         }
         r.suggestions.sort(Comparator.comparingDouble((Suggestion s) -> s.gain).reversed());
 
@@ -128,12 +131,12 @@ public class FacebookSuggestionEngine {
                 combine = avecType(combine, s.valeur, r.references);
                 modifie = true;
             } else if (applicable(s.feature, combine.getOrDefault("type_post", ""))) {
-                combine.put(s.feature, s.valeur);
+                combine = avecValeur(combine, s.feature, s.valeur);
                 modifie = true;
             }
         }
         if (modifie) {
-            Map<String, Double> probas = FacebookInverseOptimizer.probabilities(combine, models, headers, cibles);
+            Map<String, Double> probas = FacebookInverseOptimizer.probabilities(combine, models, headers, cibles, niveau);
             double sc = score(probas);
             if (sc > r.scoreActuel) {
                 r.brouillonAmeliore = combine;
@@ -148,15 +151,16 @@ public class FacebookSuggestionEngine {
                                         Map<String, String> modif, Result r,
                                         Map<String, Classifier> models,
                                         Map<String, Instances> headers,
-                                        Map<String, String> cibles) throws Exception {
-        double apres = score(FacebookInverseOptimizer.probabilities(modif, models, headers, cibles));
+                                        Map<String, String> cibles,
+                                        NiveauPage.Instantane niveau) throws Exception {
+        double apres = score(FacebookInverseOptimizer.probabilities(modif, models, headers, cibles, niveau));
         return new Suggestion(feature, valeur, texte, apres, apres - r.scoreActuel);
     }
 
     static boolean applicable(String feature, String type) {
         return switch (feature) {
             case "nb_photos_album" -> type.equals("album");
-            case "duree_video", "longueur_titre_video" -> type.equals("video");
+            case "duree_video", "longueur_titre_video", "reel" -> type.equals("video");
             case "ratio_image" -> !type.equals("texte") && !type.equals("evenement");
             default -> true;
         };
@@ -164,6 +168,7 @@ public class FacebookSuggestionEngine {
 
     static String valeurReference(String feature, List<Map<String, String>> refs) {
         if (BOOLEENS.contains(feature)) {
+            if (refs.stream().allMatch(m -> m.getOrDefault(feature, "").isBlank())) return "";
             long vrais = refs.stream().filter(m -> estVrai(m.getOrDefault(feature, ""))).count();
             return vrais * 2 > refs.size() ? "true" : "false";
         }
@@ -197,6 +202,16 @@ public class FacebookSuggestionEngine {
         return meilleur;
     }
 
+    /** Change une caractéristique, et celle qui en dépend directement. */
+    static Map<String, String> avecValeur(Map<String, String> base, String feature, String valeur) {
+        Map<String, String> m = new LinkedHashMap<>(base);
+        m.put(feature, valeur);
+        if (feature.equals("contient_emoji") && !m.getOrDefault("nb_emojis", "").isBlank()) {
+            m.put("nb_emojis", estVrai(valeur) ? String.valueOf(Math.max(1, nombre(m.get("nb_emojis")))) : "0");
+        }
+        return m;
+    }
+
     static Map<String, String> avecType(Map<String, String> base, String type, List<Map<String, String>> refs) {
         Map<String, String> m = new LinkedHashMap<>(base);
         Map<String, String> modele = null;
@@ -204,6 +219,7 @@ public class FacebookSuggestionEngine {
             if (ref.getOrDefault("type_post", "").equals(type)) { modele = ref; break; }
         }
         m.put("type_post", type);
+        m.put("reel", !applicable("reel", type) ? "false" : valeurOuDefaut(modele, "reel", "false"));
         m.put("ratio_image", !applicable("ratio_image", type) ? ""
                 : modele != null ? modele.getOrDefault("ratio_image", "") : base.getOrDefault("ratio_image", ""));
         m.put("nb_photos_album", !applicable("nb_photos_album", type) ? "" : valeurOuDefaut(modele, "nb_photos_album", "2"));
@@ -243,6 +259,8 @@ public class FacebookSuggestionEngine {
             case "contient_lien_externe" -> estVrai(propose) ? "Ajouter un lien externe" : "Retirer le lien externe";
             case "contient_emoji" -> estVrai(propose) ? "Ajouter un emoji" : "Retirer les emojis";
             case "contient_question" -> estVrai(propose) ? "Poser une question dans la légende" : "Éviter la question dans la légende";
+            case "nb_sauts_ligne" -> "Utiliser environ " + n + " retour(s) à la ligne (actuellement " + a + ")";
+            case "reel" -> estVrai(propose) ? "Publier la vidéo en reel" : "Publier une vidéo classique plutôt qu'un reel";
             case "ratio_image" -> "Utiliser une image au ratio " + propose + " (actuellement " + (actuel == null || actuel.isBlank() ? "non précisé" : actuel) + ")";
             case "nb_photos_album" -> "Mettre environ " + n + " photos dans l'album (actuellement " + a + ")";
             case "duree_video" -> "Viser une vidéo d'environ " + n + " secondes (actuellement " + a + ")";

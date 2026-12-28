@@ -63,6 +63,7 @@ Pour la saisie de la page et du token depuis l'interface, créer aussi la table
 
 ```sh
 psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-27_configuration_facebook.sql
+psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-28_texte_reel_sponsorisee.sql
 ```
 
 ## Lancement — Linux/macOS
@@ -154,12 +155,21 @@ Chaque collecte génère aussi un CSV horodaté dans `output/`
 (`trace_collecte_<since>_<until>_<horodatage>.csv`) qui contient les deux jeux
 de données, pour audit.
 
+## Amélioration des modèles
+
+Les classes, les variables et les verdicts sont décrits dans `docs/amelioration-modeles` :
+
+- [Calcul des classes et fiabilité](../docs/amelioration-modeles/calcul-des-classes-et-fiabilite.md) ;
+- [Variables de texte et de publicité](../docs/amelioration-modeles/variables-texte-et-publicite.md) ;
+- [API d'entraînement et de prédiction](../docs/amelioration-modeles/api-entrainement-et-prediction.md) ;
+- [Changements et mise à niveau](../docs/amelioration-modeles/changements-et-mise-a-niveau.md).
+
 ## Règles de collecte et limites
 
-- **Remplacement** : chaque collecte réussie vide les deux tables avant de les réécrire, dans une seule transaction. Une collecte en échec ne laisse pas de données partielles.
-- **Vues** : `post_media_view` est conservée pour tous les types de posts. Elle vaut `NULL` seulement quand l'API ne la renvoie pas pour un post photo, lien, texte ou événement ; une vidéo ou un album sans vues est ignoré.
+- **Mise à jour** : une publication déjà connue (même `fb_post_id`) est mise à jour, les autres sont ajoutées. L'historique est conservé. Les classes sont ensuite recalculées sur toutes les publications.
+- **Vues** : `post_media_view` est conservée pour tous les types de posts. Elle vaut `NULL` quand l'API ne la renvoie pas, ce qui arrive pour des vidéos d'avant 2025. La publication est conservée pour les réactions et les commentaires.
 - **Indicateurs temporels** : « jours depuis le dernier post » et les nombres de posts sur 7 et 30 jours sont calculés sur la période collectée uniquement. Les premiers posts d'une période n'ont donc pas d'historique avant `since`, et le premier post n'a pas de valeur pour « jours depuis le dernier post ».
-- **Métriques indisponibles** : une mesure absente n'est jamais remplacée par 0. Un post dont les réactions ou les commentaires ne peuvent pas être lus est ignoré, avec un avertissement dans la réponse de la collecte. Les vues d'un post photo, lien, texte ou événement restent `NULL`. Une ligne dont une mesure est `NULL` reçoit la classe `non_applicable` pour cette cible : elle n'entre ni dans le calcul des seuils ni dans l'entraînement.
+- **Métriques indisponibles** : une mesure absente n'est jamais remplacée par 0. Un post dont les réactions ou les commentaires ne peuvent pas être lus est ignoré, avec un avertissement dans la réponse de la collecte. Des vues absentes restent `NULL`, quel que soit le type de post. Une ligne dont une mesure est `NULL` reçoit la classe `non_applicable` pour cette cible : elle n'entre ni dans le calcul des seuils ni dans l'entraînement.
 - **Fuseau horaire** : le jour et l'heure de publication sont calculés dans le fuseau `app.collecte.fuseau-horaire` (par défaut `Indian/Antananarivo`, UTC+3), pas en UTC. L'heure saisie à la simulation est donc une heure locale. `date_publication` reste en UTC.
 - **Temps de collecte** : chaque post déclenche plusieurs appels à l'API (insights, commentaires, vidéo). Une longue période prend du temps (environ une seconde par publication).
 - **Sécurité** : l'API REST n'est pas authentifiée et le CORS est ouvert. Elle est prévue pour un usage local.

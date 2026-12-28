@@ -2,21 +2,29 @@ package org.example.vinany.services;
 
 import org.example.vinany.dto.EntrainementResultat;
 import org.example.vinany.models.DonneesFacebookEncoded;
+import org.example.vinany.repositories.DonneesFacebookBruteRepository;
 import org.example.vinany.repositories.DonneesFacebookEncodedRepository;
 import org.example.vinany.weka.ClassesFacebook;
 import org.example.vinany.weka.FacebookEncoder;
 import org.example.vinany.weka.ModelQuality;
+import org.example.vinany.weka.NiveauPage;
+import org.example.vinany.weka.PartageTemporel;
+import org.example.vinany.weka.StyleTexte;
+import org.example.vinany.weka.TextesProches;
+import org.example.vinany.weka.WekaFacebookClassification;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import weka.classifiers.Classifier;
 import weka.core.Instances;
-import weka.core.converters.CSVLoader;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -27,8 +35,8 @@ import java.util.logging.Logger;
  *
  * <ul>
  *   <li>Lit le CSV encodé {@code output/features_facebook_encoded.csv} (ou le génère depuis la BD)</li>
- *   <li>Lance une validation croisée répétée (ModelQuality) pour chaque cible</li>
- *   <li>Entraîne le meilleur candidat sur tout le jeu de données</li>
+ *   <li>Choisit le modèle de chaque cible par validation dans le temps (ModelQuality)</li>
+ *   <li>L'entraîne sans les derniers mois, gardés pour le test final (PartageTemporel)</li>
  *   <li>Stocke le modèle sérialisé dans la table {@code modeles_classification_facebook}</li>
  * </ul>
  *
@@ -42,9 +50,12 @@ public class WekaEntrainementService {
     };
 
     private final DonneesFacebookEncodedRepository encodedRepo;
+    private final DonneesFacebookBruteRepository bruteRepo;
 
-    public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo) {
+    public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo,
+                                   DonneesFacebookBruteRepository bruteRepo) {
         this.encodedRepo = encodedRepo;
+        this.bruteRepo = bruteRepo;
     }
 
     // Credentials PostgreSQL pour le pipeline Weka
@@ -95,7 +106,7 @@ public class WekaEntrainementService {
             System.out.printf("[WekaEntrainement] Génération automatique du CSV %s depuis %d lignes en base...%n",
                     fichier, instancesDb.size());
             try {
-                genererCsvEncoded(instancesDb, fichier);
+                genererCsvEncoded(instancesDb, bruteRepo.textesParPublication(), fichier);
             } catch (Exception e) {
                 System.err.println("[WekaEntrainement] Attention, échec de la génération automatique du CSV : " + e.getMessage());
             }
@@ -112,10 +123,7 @@ public class WekaEntrainementService {
         // 1. Charger le CSV encodé
         Instances data;
         try {
-            CSVLoader loader = new CSVLoader();
-            loader.setNominalAttributes(indicesColonnesClasse(fichier));
-            loader.setSource(new File(fichier));
-            data = loader.getDataSet();
+            data = WekaFacebookClassification.charger(fichier);
             System.out.printf("[WekaEntrainement] %d instances chargées.%n", data.numInstances());
         } catch (Exception e) {
             resultat.setErreur("Impossible de lire le CSV encodé (" + fichier + ") : " + e.getMessage());
@@ -168,7 +176,7 @@ public class WekaEntrainementService {
             // Préparer le jeu de données pour cette cible
             Instances prepare = ModelQuality.preparer(data, cible);
 
-            // Évaluer par validation croisée répétée
+            // Choisir le modèle par validation dans le temps, puis le mesurer sur les derniers mois
             ModelQuality.Rapport rapport = ModelQuality.evaluer(prepare, cible);
 
             cr.setDescriptionsClasses(rapport.descriptions());
@@ -179,19 +187,25 @@ public class WekaEntrainementService {
             if (!Double.isNaN(rapport.accuracy))  cr.setAccuracy(rapport.accuracy  * 100);
             if (!Double.isNaN(rapport.baseline))  cr.setBaseline(rapport.baseline  * 100);
 
+            if (rapport.nbTestFinal > 0) {
+                cr.setNbTestFinal(rapport.nbTestFinal);
+                cr.setAccuracyTestFinal(rapport.accuracyTestFinal * 100);
+                cr.setBaselineTestFinal(rapport.baselineTestFinal * 100);
+                cr.setMargeTestFinal(rapport.margeTestFinal * 100);
+            }
+
             // Si pas assez de données, on ne peut pas entraîner
             if ("aucun".equals(rapport.modele)) {
                 cr.setStocke(false);
                 return cr;
             }
 
-            // Entraîner le meilleur candidat sur toutes les données
-            Classifier modele = ModelQuality.entrainer(prepare, cible, rapport.modele);
-            Instances entete  = ModelQuality.retirerNum(prepare, cible);
+            // Entraîner le meilleur candidat, toujours sans les derniers mois réservés au test final
+            ModelQuality.Lot lot = ModelQuality.entrainer(prepare, cible, rapport);
 
             // Construire le nom d'enregistrement et insérer en base
             String nomDb = "facebook_" + cible + "_" + rapport.verdict.toLowerCase();
-            stocker(nomDb, cible, modele, entete, rapport, conn);
+            stocker(nomDb, cible, lot.modele, lot.entete, rapport, conn);
 
             cr.setStocke(true);
             cr.setNomModeleDb(nomDb);
@@ -246,34 +260,16 @@ public class WekaEntrainementService {
     }
 
     // ------------------------------------------------------------------
-    // Utilitaire : indices (1-based) des colonnes _classe dans le CSV
-    // ------------------------------------------------------------------
-
-    private static String indicesColonnesClasse(String fichier) throws Exception {
-        try (BufferedReader reader = new BufferedReader(
-                new FileReader(fichier, StandardCharsets.UTF_8))) {
-            String[] colonnes = reader.readLine().split(",");
-            StringBuilder indices = new StringBuilder();
-            for (int i = 0; i < colonnes.length; i++) {
-                if (colonnes[i].trim().endsWith("_classe")) {
-                    if (!indices.isEmpty()) indices.append(",");
-                    indices.append(i + 1);
-                }
-            }
-            return indices.toString();
-        }
-    }
-
-    // ------------------------------------------------------------------
     // Génération automatique du CSV encodé à partir des entités de la BD
     // ------------------------------------------------------------------
 
-    public static void genererCsvEncoded(List<DonneesFacebookEncoded> instances, String cheminFichier) throws IOException {
+    public static void genererCsvEncoded(List<DonneesFacebookEncoded> instances, Map<String, String> textes,
+                                         String cheminFichier) throws IOException {
         if (instances == null || instances.isEmpty()) {
             return;
         }
 
-        // Classes faible / moyen / élevé : mêmes seuils que ceux des modèles (tout l'historique).
+        // Classes faible / moyen / élevé : mêmes bornes que celles des modèles.
         ClassesFacebook.appliquer(instances);
 
         File f = new File(cheminFichier);
@@ -285,18 +281,26 @@ public class WekaEntrainementService {
         try (PrintWriter writer = new PrintWriter(new OutputStreamWriter(
                 new FileOutputStream(f), StandardCharsets.UTF_8))) {
 
-            writer.println(String.join(",",
+            List<String> colonnes = new ArrayList<>(List.of(
                     "longueur_message", "nb_hashtags", "nb_tags",
                     "contient_lien_externe", "contient_emoji", "contient_question",
                     "type_post_photo", "type_post_album", "type_post_video", "type_post_lien", "type_post_evenement",
                     "ratio_image", "nb_photos_album", "duree_video", "longueur_titre_video",
                     "jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi",
-                    "heure_publication", "jours_depuis_dernier_post", "nb_posts_7j", "nb_posts_30j",
-                    "rang_post",
+                    "heure_publication", "jours_depuis_dernier_post", "nb_posts_7j", "nb_posts_30j"));
+            colonnes.addAll(List.of("reel", "sans_texte"));
+            colonnes.addAll(StyleTexte.COLONNES);
+            colonnes.add("sponsorisee");
+            colonnes.addAll(NiveauPage.colonnes());
+            colonnes.addAll(TextesProches.colonnes());
+            colonnes.addAll(List.of("rang_post", ModelQuality.ATTR_RESERVE,
                     "vues", "reactions", "commentaires",
-                    "reactions_classe", "commentaires_classe", "vues_classe"
-            ));
+                    "reactions_classe", "commentaires_classe", "vues_classe"));
+            writer.println(String.join(",", colonnes));
 
+            NiveauPage niveau = new NiveauPage(instances);
+            TextesProches proches = new TextesProches(instances, textes, niveau);
+            LocalDateTime debutReserve = PartageTemporel.debutReserve(instances);
             int rang = 0;
             for (DonneesFacebookEncoded e : instances) {
                 rang++;
@@ -332,8 +336,18 @@ public class WekaEntrainementService {
                 line.add(fmt(FacebookEncoder.encoderJoursDepuisDernierPost(e.getJoursDepuisDernierPost())));
                 line.add(fmt(e.getNbPosts7j()));
                 line.add(fmt(e.getNbPosts30j()));
+                for (Double v : Arrays.asList(e.getReel(), e.getSansTexte(), e.getNbEmojis(),
+                        e.getNbSautsLigne(), e.getNbExclamations(), e.getPartMajuscules(), e.getNbChiffres(),
+                        e.getSponsorisee())) {
+                    line.add(v == null ? "?" : String.valueOf(v)); // pas encore collecté : absent, jamais 0
+                }
+                niveau.a(e.getDatePublication()).variables(NiveauPage.type(e)).values()
+                        .forEach(v -> line.add(v.isNaN() ? "?" : String.valueOf(v)));
+                proches.a(e.getDatePublication(), e.getFbPostId() == null ? null : textes.get(e.getFbPostId())).values()
+                        .forEach(v -> line.add(v.isNaN() ? "?" : String.valueOf(v)));
                 // Position chronologique (les lignes arrivent triées du plus ancien au plus récent).
                 line.add(String.valueOf(rang));
+                line.add(PartageTemporel.estReservee(e, debutReserve) ? "1" : "0");
                 line.add(fmt(e.getVues()));
                 line.add(fmt(e.getReactions()));
                 line.add(fmt(e.getCommentaires()));

@@ -1,6 +1,7 @@
 package org.example.vinany.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 
 import java.util.Map;
 
@@ -22,6 +23,7 @@ public class RecommandationRequest {
     private Map<String, String> cibles;
 
     @Schema(description = "Brouillon de publication (requis uniquement pour le mode SUGGERER)")
+    @Valid
     private SimulationRequest brouillon;
 
     public Mode getMode() { return mode; }

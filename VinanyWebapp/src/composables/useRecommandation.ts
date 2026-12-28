@@ -1,4 +1,4 @@
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted } from 'vue'
 import { RecommandationService } from '@/services/RecommandationService'
 import type {
   RecommandationRequest,
@@ -7,11 +7,12 @@ import type {
 } from '@/models/RecommandationModel'
 import type { SimulationRequest } from '@/models/SimulationModel'
 import { libelleClasse } from '@/utils/classes'
+import { analyserTexte, avecTexte } from '@/utils/texte'
 
 /** Classes disponibles par cible (alimentées lors du premier appel ou en dur) */
 export const CLASSES_PAR_CIBLE: Record<string, string[]> = {
   reactions_classe: [], // calculées dynamiquement par les modèles – laissées vides
-  commentaires_classe: ['faible', 'eleve'],
+  commentaires_classe: [],
   vues_classe: [],
 }
 
@@ -24,7 +25,7 @@ export function useRecommandation() {
 
   const classesDisponibles = reactive<Record<string, string[]>>({
     reactions_classe: [],
-    commentaires_classe: ['faible', 'eleve'],
+    commentaires_classe: [],
     vues_classe: [],
   })
 
@@ -52,6 +53,7 @@ export function useRecommandation() {
   const cibles = reactive<Record<string, string>>({
     reactions_classe: '',
     commentaires_classe: '',
+    vues_classe: '',
   })
 
   // Brouillon pour le mode SUGGERER (réutilise la même structure que SimulationRequest)
@@ -72,7 +74,13 @@ export function useRecommandation() {
     joursDepuisDernierPost: 1,
     nbPosts7j: 3,
     nbPosts30j: 12,
+    reel: false,
+    sponsorisee: false,
   })
+
+  /** Texte du brouillon : ses mesures suivent la saisie, comme dans la simulation. */
+  const texteMessage = ref('')
+  watch(texteMessage, (texte) => analyserTexte(brouillon, texte || ''))
 
   /** Construit la requête à envoyer */
   function buildRequest(): RecommandationRequest {
@@ -87,7 +95,7 @@ export function useRecommandation() {
       cibles: ciblesFiltered,
     }
     if (mode.value === 'SUGGERER') {
-      req.brouillon = { ...brouillon }
+      req.brouillon = avecTexte(brouillon, texteMessage.value || '')
     }
     return req
   }
@@ -139,6 +147,7 @@ export function useRecommandation() {
     classesDisponibles,
     descriptionsClasses,
     brouillon,
+    texteMessage,
     lancer,
     reset,
     classeLabel,

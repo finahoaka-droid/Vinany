@@ -84,6 +84,20 @@ public class DonneesFacebookEncoded  {
 	/** Date de publication du post, en UTC (sert à ordonner les données chronologiquement). */
 	@Column(name="date_publication", unique = false, nullable = true)
 	private java.time.LocalDateTime datePublication;
-	
-
+	@Column(name="reel", unique = false, nullable = true)
+	private Double reel;
+	@Column(name="sans_texte", unique = false, nullable = true)
+	private Double sansTexte;
+	@Column(name="nb_emojis", unique = false, nullable = true)
+	private Double nbEmojis;
+	@Column(name="nb_sauts_ligne", unique = false, nullable = true)
+	private Double nbSautsLigne;
+	@Column(name="nb_exclamations", unique = false, nullable = true)
+	private Double nbExclamations;
+	@Column(name="part_majuscules", unique = false, nullable = true)
+	private Double partMajuscules;
+	@Column(name="nb_chiffres", unique = false, nullable = true)
+	private Double nbChiffres;
+	@Column(name="sponsorisee", unique = false, nullable = true)
+	private Double sponsorisee;
 }

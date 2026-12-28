@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
  * <pre>
  * POST /entrainement/lancer
  *   → Lit output/features_facebook_encoded.csv
- *   → Évalue chaque cible par validation croisée répétée
- *   → Entraîne le meilleur candidat (J48 / Random Forest)
+ *   → Choisit le meilleur candidat (J48 / Random Forest) par validation dans le temps
+ *   → L'entraîne sans les trois derniers mois, qui servent au test final
  *   → Stocke les modèles dans modeles_classification_facebook (PostgreSQL)
  *   → Retourne le rapport complet au format JSON
  * </pre>
@@ -43,7 +43,7 @@ public class EntrainementController {
     /**
      * Lance le pipeline d'entraînement complet.
      *
-     * <p>L'opération peut prendre plusieurs secondes (validation croisée répétée 5-plis × 10).
+     * <p>L'opération peut prendre plusieurs secondes (plusieurs évaluations par cible).
      * En cas d'erreur globale (CSV absent, BD inaccessible), le champ {@code erreur} du JSON
      * est renseigné ; en cas d'erreur partielle sur une cible, c'est le champ
      * {@code cibles[].resume} qui porte le message d'erreur avec le verdict {@code ERREUR}.</p>
@@ -55,14 +55,16 @@ public class EntrainementController {
         summary = "Lancer l'entraînement des modèles Weka",
         description = """
             Lit le fichier output/features_facebook_encoded.csv produit par la collecte,
-            évalue chaque modèle candidat (J48 contraint, Random Forest) par validation
-            croisée stratifiée répétée (5 plis × 10 répétitions), compare à la classe
-            majoritaire, sélectionne le meilleur, l'entraîne sur toutes les données et
-            le stocke dans la table modeles_classification_facebook.
+            garde les trois derniers mois pour le test final, choisit le meilleur modèle
+            (J48 contraint, Random Forest) par validation dans le temps sur les publications
+            antérieures, l'entraîne sur celles-ci et le mesure sur les derniers mois.
+            Le modèle testé est stocké dans la table modeles_classification_facebook.
+
+            Les classes faible, moyen et élevé sont relatives au niveau récent de la page.
 
             Retourne pour chaque variable cible (reactions_classe, commentaires_classe,
-            vues_classe) : le verdict FIABLE / NON_FIABLE / INSUFFISANT, l'accuracy,
-            la baseline, le nombre d'instances et un indicateur de stockage en base.
+            vues_classe) : le verdict FIABLE / A_CONFIRMER / NON_FIABLE / INSUFFISANT, l'accuracy,
+            la baseline, le test final, le nombre d'instances et un indicateur de stockage en base.
             """
     )
     @ApiResponses({

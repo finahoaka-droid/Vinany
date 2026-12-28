@@ -98,6 +98,12 @@
 
       <!-- Résultats -->
       <template v-else>
+        <AlertBanner
+          v-if="resultat.avertissementNiveau"
+          type="warning"
+          :message="resultat.avertissementNiveau"
+        />
+
         <!-- Analyse statistique (toujours affichée) -->
         <SupportStatCard :resultat="resultat" />
 
@@ -118,7 +124,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import AlertBanner from '@/components/common/AlertBanner.vue'
@@ -135,7 +140,6 @@ import SuggestionsCard from '@/components/recommandation/SuggestionsCard.vue'
 import { useRecommandation } from '@/composables/useRecommandation'
 
 const router = useRouter()
-const texteMessage = ref('')
 
 const {
   isLoading,
@@ -146,6 +150,7 @@ const {
   classesDisponibles,
   descriptionsClasses,
   brouillon,
+  texteMessage,
   lancer,
 } = useRecommandation()
 </script>

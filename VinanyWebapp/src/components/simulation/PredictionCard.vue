@@ -25,6 +25,17 @@
         </div>
       </div>
 
+      <div v-if="detail.confiance" class="flex flex-wrap items-center gap-2 text-xs">
+        <StatusBadge
+          small
+          :tone="detail.confiance === 'ELEVEE' ? 'success' : 'ghost'"
+          :label="$t(`simulation.result.level.${detail.confiance}`)"
+        />
+        <span class="text-base-content/70">
+          {{ $t('simulation.result.levelHint', { taux: detail.tauxReussite }) }}
+        </span>
+      </div>
+
       <div v-if="formatClass && detail.probabilitesParClasse" class="space-y-2">
         <span class="text-xs font-semibold text-base-content/70 block">
           {{ $t('simulation.result.distribution') }} :

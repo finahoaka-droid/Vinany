@@ -75,6 +75,7 @@ public class DefaultDonneesFacebookBruteService implements DonneesFacebookBruteS
 	    Optional<DonneesFacebookBrute> existingDonneesFacebookBrute = donneesFacebookBruteRepository.findById(id);
 	    if (existingDonneesFacebookBrute.isPresent()) {
 	        donneesFacebookBrute.setId(id);
+	        conserverChampsCollectes(existingDonneesFacebookBrute.get(), donneesFacebookBrute);
 	        try {
 	            return donneesFacebookBruteRepository.save(donneesFacebookBrute);
 	    } catch (DataIntegrityViolationException ex) {
@@ -85,6 +86,15 @@ public class DefaultDonneesFacebookBruteService implements DonneesFacebookBruteS
 	    } else {
 	        throw new ResourceNotFoundException("DonneesFacebookBrute not found with id : " + id);
 	    }
+	}
+
+	/** Le formulaire n'affiche pas ces champs, venus de la collecte : une valeur absente garde celle en base. */
+	private static void conserverChampsCollectes(DonneesFacebookBrute enBase, DonneesFacebookBrute modifie) {
+	    if (modifie.getFbPostId() == null) modifie.setFbPostId(enBase.getFbPostId());
+	    if (modifie.getDatePublication() == null) modifie.setDatePublication(enBase.getDatePublication());
+	    if (modifie.getMessage() == null) modifie.setMessage(enBase.getMessage());
+	    if (modifie.getReel() == null) modifie.setReel(enBase.getReel());
+	    if (modifie.getVuesSponsorisees() == null) modifie.setVuesSponsorisees(enBase.getVuesSponsorisees());
 	}
 
 	@Override

@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import SectionCard from '@/components/common/SectionCard.vue'
-import { libelleClasse, ordonnerClasses } from '@/utils/classes'
+import { libelleClasse, ordonnerClasses, ORDRE_CLASSES } from '@/utils/classes'
 
 const props = defineProps<{
   cibles: Record<string, string>
@@ -72,18 +72,18 @@ function etiquette(cible: string, classe: string): string {
 const commentairesClasses = computed(() =>
   props.classesDisponibles?.commentaires_classe?.length
     ? ordonnerClasses(props.classesDisponibles.commentaires_classe)
-    : ['faible', 'eleve'],
+    : ORDRE_CLASSES,
 )
 
 // Classes issues des derniers modèles entraînés (ou valeurs par défaut si non chargées)
 const reactionsClasses = computed(() =>
   props.classesDisponibles?.reactions_classe?.length
     ? ordonnerClasses(props.classesDisponibles.reactions_classe)
-    : ['faible', 'eleve'],
+    : ORDRE_CLASSES,
 )
 const vuesClasses = computed(() =>
   props.classesDisponibles?.vues_classe?.length
     ? ordonnerClasses(props.classesDisponibles.vues_classe)
-    : ['faible', 'moyen', 'eleve'],
+    : ORDRE_CLASSES,
 )
 </script>

@@ -14,6 +14,9 @@ import java.util.List;
  *       Les défaites comptent dans <b>tous</b> les blocs, y compris ceux où la référence est parfaite : faire moins
  *       bien qu'une règle naïve parfaite est une défaite. Un cumul flatteur dû à un ou deux blocs ne suffit pas.</li>
  * </ol>
+ *
+ * <p>Le test final tranche ensuite : il confirme (FIABLE), il contredit (NON_FIABLE), ou l'écart reste dans sa
+ * marge d'erreur, faute d'assez de posts récents (A_CONFIRMER).
  */
 final class VerdictFiabilite {
 
@@ -60,6 +63,28 @@ final class VerdictFiabilite {
 
     static boolean margeSuffisante(double accuracy, double erreurStandard, double baseline) {
         return accuracy - Z * erreurStandard > baseline + MIN_LIFT;
+    }
+
+    /**
+     * Marge d'erreur à 95 % de l'écart entre un modèle et une règle naïve mesurés sur les mêmes posts. Seuls
+     * comptent les posts où un seul des deux a raison.
+     *
+     * @param gagnes posts où le modèle a raison et la règle a tort
+     * @param perdus posts où le modèle a tort et la règle a raison
+     */
+    static double margeEcart(int gagnes, int perdus, int total) {
+        if (total == 0) return Double.NaN;
+        double ecart = gagnes - perdus;
+        return Z * Math.sqrt(gagnes + perdus - ecart * ecart / total) / total;
+    }
+
+    /** Ce que le test final permet de dire de l'écart avec la référence. */
+    enum TestFinal { CONFIRME, INCERTAIN, CONTREDIT }
+
+    static TestFinal testFinal(int nbTests, double ecart, double marge) {
+        if (nbTests == 0) return TestFinal.INCERTAIN;
+        if (ecart - marge > EPS) return TestFinal.CONFIRME;
+        return ecart + marge < -EPS ? TestFinal.CONTREDIT : TestFinal.INCERTAIN;
     }
 
     /** Message d'alerte si les deux validations divergent de plus de {@value #ECART_ALERTE}, sinon {@code null}. */

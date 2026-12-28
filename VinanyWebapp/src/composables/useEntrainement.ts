@@ -61,11 +61,11 @@ export function useEntrainement() {
   function formatCibleDescription(cible: string): string {
     switch (cible) {
       case 'reactions_classe':
-        return "Classification en deux classes de réactions : faible (jusqu'à la médiane des posts) ou élevé (au-dessus)."
+        return 'Réactions comparées au niveau récent de la page : faible, moyen ou élevé.'
       case 'commentaires_classe':
-        return 'Classification en deux classes de commentaires : faible ou élevé, séparées par la médiane des posts qui ont au moins un commentaire.'
+        return 'Commentaires comparés au niveau récent de la page : faible, moyen ou élevé.'
       case 'vues_classe':
-        return 'Mesure réservée aux vidéos et aux albums. Tranches de vues faible, moyen et élevé, définies par les seuils de 33 % et 66 %.'
+        return 'Vues comparées au niveau récent de la page, à partir de 2025 : faible, moyen ou élevé.'
       default:
         return 'Variable cible analysée par régression/classification.'
     }
@@ -101,6 +101,8 @@ export function useEntrainement() {
     switch (verdict) {
       case 'FIABLE':
         return 'success'
+      case 'A_CONFIRMER':
+        return 'info'
       case 'NON_FIABLE':
         return 'warning'
       case 'INSUFFISANT':
@@ -116,6 +118,8 @@ export function useEntrainement() {
     switch (verdict) {
       case 'FIABLE':
         return 'fas fa-check'
+      case 'A_CONFIRMER':
+        return 'fas fa-hourglass-half'
       case 'NON_FIABLE':
         return 'fas fa-triangle-exclamation'
       case 'INSUFFISANT':
@@ -129,6 +133,8 @@ export function useEntrainement() {
     switch (verdict) {
       case 'FIABLE':
         return 'FIABLE'
+      case 'A_CONFIRMER':
+        return 'À CONFIRMER'
       case 'NON_FIABLE':
         return 'NON FIABLE'
       case 'INSUFFISANT':

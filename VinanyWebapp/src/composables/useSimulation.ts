@@ -2,6 +2,7 @@ import { ref, reactive, watch } from 'vue'
 import { SimulationService } from '@/services/SimulationService'
 import type { SimulationRequest, SimulationResultat } from '@/models/SimulationModel'
 import { libelleClasse } from '@/utils/classes'
+import { analyserTexte as analyser, avecTexte } from '@/utils/texte'
 
 export function useSimulation() {
   const isLoading = ref<boolean>(false)
@@ -31,27 +32,13 @@ export function useSimulation() {
     joursDepuisDernierPost: 1,
     nbPosts7j: 3,
     nbPosts30j: 12,
+    reel: false,
+    sponsorisee: false,
   })
 
-  // Synchronisation automatique depuis le texte si activé
+  // Synchronisation automatique depuis le texte
   function analyserTexte() {
-    const txt = texteMessage.value || ''
-    form.longueurMessage = txt.length
-
-    // Hashtags
-    const hashtags = txt.match(/#\w+/g)
-    form.nbHashtags = hashtags ? hashtags.length : 0
-
-    // Question
-    form.contientQuestion = txt.includes('?')
-
-    // Emoji
-    const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u
-    form.contientEmoji = emojiRegex.test(txt)
-
-    // Lien externe
-    const urlRegex = /(https?:\/\/[^\s]+)/g
-    form.contientLienExterne = urlRegex.test(txt)
+    analyser(form, texteMessage.value || '')
   }
 
   // Surveiller les changements du texte
@@ -66,7 +53,7 @@ export function useSimulation() {
     resultat.value = null
 
     try {
-      const res = await SimulationService.predire(form)
+      const res = await SimulationService.predire(avecTexte(form, texteMessage.value || ''))
       resultat.value = res
       if (res.erreur) {
         erreur.value = res.erreur

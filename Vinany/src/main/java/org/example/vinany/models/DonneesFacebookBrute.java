@@ -63,6 +63,12 @@ public class DonneesFacebookBrute  {
 	/** Date de publication du post, en UTC (sert à ordonner les données chronologiquement). */
 	@Column(name="date_publication", unique = false, nullable = true)
 	private java.time.LocalDateTime datePublication;
-	
-
+	/** Texte de la publication. {@code null} = pas encore collecté, vide = publication sans texte. */
+	@Column(name="message", unique = false, nullable = true, columnDefinition = "text")
+	private String message;
+	@Column(name="reel", unique = false, nullable = true)
+	private Boolean reel;
+	/** Vues venues de la publicité, déjà comprises dans {@code vues}. */
+	@Column(name="vues_sponsorisees", unique = false, nullable = true)
+	private Double vuesSponsorisees;
 }

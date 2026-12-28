@@ -230,7 +230,7 @@ public class FacebookGraphApiService {
 
         Map<String, String> params = withToken(
                 "fields",
-                "id,created_time,message,message_tags,"
+                "id,created_time,message,message_tags,permalink_url,"
               + "attachments{media_type,url,title,media{image{height,width}},"
               + "target,subattachments{media_type,target}}",
                 "since", since,
@@ -335,6 +335,22 @@ public class FacebookGraphApiService {
             }
         }
         return new Insights(vues, reactions, null);
+    }
+
+    /** Vues venues de la publicité, ou {@code null} si l'API ne les a pas fournies. */
+    public Double getVuesSponsorisees(String postId) {
+        Map<String, String> params = withToken("metric", "post_media_view", "breakdown", "is_from_ads");
+        return lireVuesSponsorisees(fetchJson(buildUrl(GRAPH_URL + "/" + postId + "/insights", params)));
+    }
+
+    static Double lireVuesSponsorisees(Map<String, Object> resp) {
+        for (Object m : arr(resp.get("data"))) {
+            for (Object v : arr(obj(m).get("values"))) {
+                Map<String, Object> valeur = obj(v);
+                if ("1".equals(text(valeur.get("is_from_ads"), ""))) return doubleOf(valeur.get("value"));
+            }
+        }
+        return null;
     }
 
     /**

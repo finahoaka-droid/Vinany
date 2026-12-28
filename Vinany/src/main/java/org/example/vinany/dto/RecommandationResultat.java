@@ -19,6 +19,9 @@ public class RecommandationResultat {
 
     // ── Analyse support (commun aux deux modes) ──
 
+    @Schema(description = "Mise en garde si le niveau récent de la page est inconnu ou trop ancien (null sinon)")
+    private String avertissementNiveau;
+
     @Schema(description = "Nombre total de publications observées")
     private int totalObservations;
 
@@ -114,6 +117,9 @@ public class RecommandationResultat {
 
     public List<ProfilRecommande> getProfilsRecommandes() { return profilsRecommandes; }
     public void setProfilsRecommandes(List<ProfilRecommande> profilsRecommandes) { this.profilsRecommandes = profilsRecommandes; }
+
+    public String getAvertissementNiveau() { return avertissementNiveau; }
+    public void setAvertissementNiveau(String avertissementNiveau) { this.avertissementNiveau = avertissementNiveau; }
 
     public Double getScoreActuel() { return scoreActuel; }
     public void setScoreActuel(Double scoreActuel) { this.scoreActuel = scoreActuel; }

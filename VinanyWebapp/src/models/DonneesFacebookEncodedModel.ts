@@ -35,6 +35,14 @@ export interface IDonneesFacebookEncoded {
   commentairesClasse?: string
   vuesClasse?: string
   dateInsertion?: Date
+  reel?: number | null
+  sansTexte?: number | null
+  nbEmojis?: number | null
+  nbSautsLigne?: number | null
+  nbExclamations?: number | null
+  partMajuscules?: number | null
+  nbChiffres?: number | null
+  sponsorisee?: number | null
 }
 
 export class DonneesFacebookEncoded extends BaseModel implements IDonneesFacebookEncoded {
@@ -71,6 +79,14 @@ export class DonneesFacebookEncoded extends BaseModel implements IDonneesFaceboo
   commentairesClasse?: string
   vuesClasse?: string
   dateInsertion?: Date
+  reel?: number | null
+  sansTexte?: number | null
+  nbEmojis?: number | null
+  nbSautsLigne?: number | null
+  nbExclamations?: number | null
+  partMajuscules?: number | null
+  nbChiffres?: number | null
+  sponsorisee?: number | null
 
   constructor(data?: Partial<IDonneesFacebookEncoded>) {
     super()
@@ -107,6 +123,14 @@ export class DonneesFacebookEncoded extends BaseModel implements IDonneesFaceboo
     this.commentairesClasse = data?.commentairesClasse
     this.vuesClasse = data?.vuesClasse
     this.dateInsertion = data?.dateInsertion
+    this.reel = data?.reel
+    this.sansTexte = data?.sansTexte
+    this.nbEmojis = data?.nbEmojis
+    this.nbSautsLigne = data?.nbSautsLigne
+    this.nbExclamations = data?.nbExclamations
+    this.partMajuscules = data?.partMajuscules
+    this.nbChiffres = data?.nbChiffres
+    this.sponsorisee = data?.sponsorisee
   }
 
   static override getKey(): string {
