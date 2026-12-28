@@ -16,7 +16,13 @@ public class EntrainementResultat {
     /** Résultat par cible (reactions_classe, commentaires_classe, vues_classe). */
     private List<CibleResultat> cibles;
 
+    /** Modèles de suivi, à 3 h et 24 h après la publication. {@code stocke} est faux sans gain suffisant. */
+    private List<CibleResultat> suivi = List.of();
+
     public EntrainementResultat() {}
+
+    public List<CibleResultat> getSuivi() { return suivi; }
+    public void setSuivi(List<CibleResultat> suivi) { this.suivi = suivi; }
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
@@ -74,7 +80,31 @@ public class EntrainementResultat {
         /** Marge d'erreur de l'écart entre ces deux exactitudes, en points. */
         private Double margeTestFinal;
 
+        /** Âge de la publication, en heures, au moment de l'estimation. 0 : avant publication. */
+        private int momentHeures;
+
+        /** Part des prédictions qui confondent faible et élevé, 0 à 100 (null avec deux classes). */
+        private Double erreursGraves;
+
+        /** Points d'exactitude gagnés sur l'estimation d'avant publication (null avant publication). */
+        private Double gainPremieresHeures;
+
+        /** Marge d'erreur de ce gain, en points. */
+        private Double margeGain;
+
         public CibleResultat() {}
+
+        public int getMomentHeures() { return momentHeures; }
+        public void setMomentHeures(int momentHeures) { this.momentHeures = momentHeures; }
+
+        public Double getErreursGraves() { return erreursGraves; }
+        public void setErreursGraves(Double erreursGraves) { this.erreursGraves = erreursGraves; }
+
+        public Double getGainPremieresHeures() { return gainPremieresHeures; }
+        public void setGainPremieresHeures(Double gainPremieresHeures) { this.gainPremieresHeures = gainPremieresHeures; }
+
+        public Double getMargeGain() { return margeGain; }
+        public void setMargeGain(Double margeGain) { this.margeGain = margeGain; }
 
         public Double getMargeTestFinal() { return margeTestFinal; }
         public void setMargeTestFinal(Double margeTestFinal) { this.margeTestFinal = margeTestFinal; }

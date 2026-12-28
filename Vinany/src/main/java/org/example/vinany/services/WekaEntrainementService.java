@@ -9,6 +9,7 @@ import org.example.vinany.weka.FacebookEncoder;
 import org.example.vinany.weka.ModelQuality;
 import org.example.vinany.weka.NiveauPage;
 import org.example.vinany.weka.PartageTemporel;
+import org.example.vinany.weka.PremieresHeures;
 import org.example.vinany.weka.StyleTexte;
 import org.example.vinany.weka.TextesProches;
 import org.example.vinany.weka.WekaFacebookClassification;
@@ -51,11 +52,14 @@ public class WekaEntrainementService {
 
     private final DonneesFacebookEncodedRepository encodedRepo;
     private final DonneesFacebookBruteRepository bruteRepo;
+    private final PremieresHeuresService premieresHeures;
 
     public WekaEntrainementService(DonneesFacebookEncodedRepository encodedRepo,
-                                   DonneesFacebookBruteRepository bruteRepo) {
+                                   DonneesFacebookBruteRepository bruteRepo,
+                                   PremieresHeuresService premieresHeures) {
         this.encodedRepo = encodedRepo;
         this.bruteRepo = bruteRepo;
+        this.premieresHeures = premieresHeures;
     }
 
     // Credentials PostgreSQL pour le pipeline Weka
@@ -93,6 +97,7 @@ public class WekaEntrainementService {
 
         EntrainementResultat resultat = new EntrainementResultat();
         List<EntrainementResultat.CibleResultat> details = new ArrayList<>();
+        List<EntrainementResultat.CibleResultat> suivi = new ArrayList<>();
 
         String fichier = csvOutputDir + "/features_facebook_encoded.csv";
         File file = new File(fichier);
@@ -106,7 +111,8 @@ public class WekaEntrainementService {
             System.out.printf("[WekaEntrainement] Génération automatique du CSV %s depuis %d lignes en base...%n",
                     fichier, instancesDb.size());
             try {
-                genererCsvEncoded(instancesDb, bruteRepo.textesParPublication(), fichier);
+                genererCsvEncoded(instancesDb, bruteRepo.textesParPublication(),
+                        premieresHeures.commentairesParPublication(), fichier);
             } catch (Exception e) {
                 System.err.println("[WekaEntrainement] Attention, échec de la génération automatique du CSV : " + e.getMessage());
             }
@@ -137,10 +143,16 @@ public class WekaEntrainementService {
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPassword)) {
             for (String cible : CIBLES) {
                 System.out.printf("[WekaEntrainement] Traitement cible : %s%n", cible);
-                EntrainementResultat.CibleResultat cr = traiterCible(data, cible, conn);
+                EntrainementResultat.CibleResultat cr = traiterCible(data, cible, PremieresHeures.AVANT_PUBLICATION, conn);
                 details.add(cr);
                 if (cr.isStocke()) nbStockes++;
                 System.out.printf("[WekaEntrainement]   → %s (stocké=%s)%n", cr.getVerdict(), cr.isStocke());
+            }
+            for (int moment : PremieresHeures.MOMENTS) {
+                for (String cible : CIBLES) {
+                    System.out.printf("[WekaEntrainement] Traitement suivi à %d h : %s%n", moment, cible);
+                    suivi.add(traiterCible(data, cible, moment, conn));
+                }
             }
         } catch (SQLException e) {
             resultat.setErreur("Connexion PostgreSQL impossible : " + e.getMessage());
@@ -157,6 +169,7 @@ public class WekaEntrainementService {
         resultat.setMessage(nbStockes + " modèle(s) entraîné(s) et stocké(s) sur "
                 + CIBLES.length + " cibles.");
         resultat.setCibles(details);
+        resultat.setSuivi(suivi);
         this.dernierResultat = resultat;
         System.out.println("[WekaEntrainement] Pipeline terminé : " + resultat.getMessage());
         return resultat;
@@ -167,17 +180,20 @@ public class WekaEntrainementService {
     // ------------------------------------------------------------------
 
     private EntrainementResultat.CibleResultat traiterCible(
-            Instances data, String cible, Connection conn) {
+            Instances data, String cible, int moment, Connection conn) {
 
         EntrainementResultat.CibleResultat cr = new EntrainementResultat.CibleResultat();
         cr.setCible(cible);
+        cr.setMomentHeures(moment);
+        boolean suivi = moment != PremieresHeures.AVANT_PUBLICATION;
 
         try {
             // Préparer le jeu de données pour cette cible
-            Instances prepare = ModelQuality.preparer(data, cible);
+            Instances prepare = ModelQuality.preparer(data, cible, moment);
 
             // Choisir le modèle par validation dans le temps, puis le mesurer sur les derniers mois
-            ModelQuality.Rapport rapport = ModelQuality.evaluer(prepare, cible);
+            ModelQuality.Rapport rapport = suivi ? ModelQuality.evaluerSuivi(prepare, cible, moment)
+                    : ModelQuality.evaluer(prepare, cible);
 
             cr.setDescriptionsClasses(rapport.descriptions());
             cr.setVerdict(rapport.verdict);
@@ -194,8 +210,14 @@ public class WekaEntrainementService {
                 cr.setMargeTestFinal(rapport.margeTestFinal * 100);
             }
 
-            // Si pas assez de données, on ne peut pas entraîner
-            if ("aucun".equals(rapport.modele)) {
+            if (!Double.isNaN(rapport.erreursGraves)) cr.setErreursGraves(rapport.erreursGraves * 100);
+            if (!Double.isNaN(rapport.gainPremieresHeures)) {
+                cr.setGainPremieresHeures(rapport.gainPremieresHeures * 100);
+                cr.setMargeGain(rapport.margeGain * 100);
+            }
+
+            // Pas assez de données, ou premières heures sans apport : l'estimation d'avant publication suffit
+            if ("aucun".equals(rapport.modele) || suivi && !rapport.apportePremieresHeures()) {
                 cr.setStocke(false);
                 return cr;
             }
@@ -204,7 +226,7 @@ public class WekaEntrainementService {
             ModelQuality.Lot lot = ModelQuality.entrainer(prepare, cible, rapport);
 
             // Construire le nom d'enregistrement et insérer en base
-            String nomDb = "facebook_" + cible + "_" + rapport.verdict.toLowerCase();
+            String nomDb = "facebook_" + cible + (suivi ? "_" + moment + "h" : "") + "_" + rapport.verdict.toLowerCase();
             stocker(nomDb, cible, lot.modele, lot.entete, rapport, conn);
 
             cr.setStocke(true);
@@ -238,7 +260,8 @@ public class WekaEntrainementService {
                     variable_cible VARCHAR(100),
                     accuracy DOUBLE PRECISION,
                     date_entrainement TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    modele_binaire BYTEA
+                    modele_binaire BYTEA,
+                    moment_heures INTEGER NOT NULL DEFAULT 0
                 );
                 """;
         try (Statement stmtCreate = conn.createStatement()) {
@@ -247,14 +270,15 @@ public class WekaEntrainementService {
 
         String sql = """
                 INSERT INTO modeles_classification_facebook
-                    (nom_modele, variable_cible, accuracy, modele_binaire)
-                VALUES (?, ?, ?, ?)
+                    (nom_modele, variable_cible, accuracy, modele_binaire, moment_heures)
+                VALUES (?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, nom);
             stmt.setString(2, cible);
             stmt.setDouble(3, Double.isNaN(rapport.accuracy) ? 0 : rapport.accuracy * 100);
             stmt.setBytes(4, ModelQuality.serialiser(modele, entete, rapport));
+            stmt.setInt(5, rapport.momentHeures);
             stmt.executeUpdate();
         }
     }
@@ -264,6 +288,13 @@ public class WekaEntrainementService {
     // ------------------------------------------------------------------
 
     public static void genererCsvEncoded(List<DonneesFacebookEncoded> instances, Map<String, String> textes,
+                                         String cheminFichier) throws IOException {
+        genererCsvEncoded(instances, textes, Map.of(), cheminFichier);
+    }
+
+    /** @param commentaires commentaires reçus à chaque âge connu, par identifiant Facebook */
+    public static void genererCsvEncoded(List<DonneesFacebookEncoded> instances, Map<String, String> textes,
+                                         Map<String, Map<Integer, Integer>> commentaires,
                                          String cheminFichier) throws IOException {
         if (instances == null || instances.isEmpty()) {
             return;
@@ -293,6 +324,7 @@ public class WekaEntrainementService {
             colonnes.add("sponsorisee");
             colonnes.addAll(NiveauPage.colonnes());
             colonnes.addAll(TextesProches.colonnes());
+            colonnes.addAll(PremieresHeures.colonnes());
             colonnes.addAll(List.of("rang_post", ModelQuality.ATTR_RESERVE,
                     "vues", "reactions", "commentaires",
                     "reactions_classe", "commentaires_classe", "vues_classe"));
@@ -300,6 +332,7 @@ public class WekaEntrainementService {
 
             NiveauPage niveau = new NiveauPage(instances);
             TextesProches proches = new TextesProches(instances, textes, niveau);
+            PremieresHeures premieres = new PremieresHeures(instances, commentaires);
             LocalDateTime debutReserve = PartageTemporel.debutReserve(instances);
             int rang = 0;
             for (DonneesFacebookEncoded e : instances) {
@@ -345,6 +378,7 @@ public class WekaEntrainementService {
                         .forEach(v -> line.add(v.isNaN() ? "?" : String.valueOf(v)));
                 proches.a(e.getDatePublication(), e.getFbPostId() == null ? null : textes.get(e.getFbPostId())).values()
                         .forEach(v -> line.add(v.isNaN() ? "?" : String.valueOf(v)));
+                premieres.a(e).values().forEach(v -> line.add(v.isNaN() ? "?" : String.valueOf(v)));
                 // Position chronologique (les lignes arrivent triées du plus ancien au plus récent).
                 line.add(String.valueOf(rang));
                 line.add(PartageTemporel.estReservee(e, debutReserve) ? "1" : "0");
