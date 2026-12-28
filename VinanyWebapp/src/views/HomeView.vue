@@ -2,7 +2,6 @@
   <div>
     <!-- ============================== EN-TÊTE ============================== -->
     <PageHero
-      pill="Prototype · Akademia Fanamby"
       title="Vos publications"
       highlight="entrent en jeu."
       subtitle="De la collecte Facebook à la prédiction d'impact, Vinany aide à décider de chaque publication grâce à des modèles entraînés sur votre propre page."
@@ -42,16 +41,16 @@
 
     <!-- ============================== FEUILLE ============================== -->
     <section class="page-sheet">
-      <div class="mx-auto max-w-7xl space-y-24 px-10 pb-24 pt-20">
+      <div class="mx-auto max-w-7xl space-y-20 px-10 pb-24 pt-16">
         <!-- Modules -->
         <div>
-          <h2 class="text-[60px] font-bold leading-[1.05] tracking-tight">
+          <h2 class="text-h2">
             De la donnée<br /><span class="text-violet">à la décision.</span>
           </h2>
-          <p class="mt-5 max-w-md text-body-lg text-navy-60">
+          <p class="mt-3 max-w-md text-body text-navy-60">
             Quatre étapes, de la donnée brute à la décision de publication.
           </p>
-          <ul class="mt-14 grid grid-cols-4 gap-6 [grid-auto-rows:1fr]">
+          <ul class="mt-10 grid grid-cols-4 gap-6 [grid-auto-rows:1fr]">
             <FeatureCard
               v-for="m in modules"
               :key="m.to"
@@ -66,12 +65,12 @@
         </div>
 
         <!-- Bloc sombre : la décision par la donnée -->
-        <div class="navy-block grid grid-cols-2 items-center gap-14 p-16">
+        <div class="navy-block grid grid-cols-2 items-center gap-12 p-12">
           <div>
-            <h2 class="text-[48px] font-bold leading-[1.05] tracking-tight">
+            <h2 class="text-h2">
               Vinany, c'est<br /><span class="text-green">la décision par la donnée.</span>
             </h2>
-            <div class="mt-10 grid gap-4">
+            <div class="mt-8 grid gap-4">
               <router-link v-for="l in decisionLinks" :key="l.to" :to="l.to" class="mint-link">
                 <span>{{ l.label }}</span>
                 <font-awesome-icon icon="arrow-down-right" />
@@ -96,10 +95,10 @@
 
         <!-- Données -->
         <div>
-          <h2 class="text-[48px] font-bold leading-[1.05] tracking-tight">
+          <h2 class="text-h2">
             Vos données, <span class="text-violet">en un clic.</span>
           </h2>
-          <div class="mt-10 grid grid-cols-3 gap-6">
+          <div class="mt-8 grid grid-cols-3 gap-6">
             <div v-for="e in entities" :key="e.title" class="ice-card p-9">
               <span
                 class="grid h-12 w-12 place-items-center rounded-md bg-violet text-lg text-white"

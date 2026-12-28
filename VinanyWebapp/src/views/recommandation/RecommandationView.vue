@@ -20,7 +20,7 @@
             :aria-pressed="mode === m.value"
             @click="mode = m.value"
           >
-            <span class="block text-[22px] font-bold leading-tight">{{ m.title }}</span>
+            <span class="block text-h3">{{ m.title }}</span>
             <span class="mt-2 block text-body text-white/85">{{ m.text }}</span>
             <span
               v-if="mode === m.value"

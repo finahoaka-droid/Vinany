@@ -13,7 +13,7 @@
         <!-- Texte court -->
         <div class="col-span-5 px-6" :class="alignTop ? 'sticky top-[112px] pt-8' : ''">
           <p v-if="pretitle" class="pretitle text-green">{{ pretitle }}</p>
-          <h1 class="mt-3 text-[48px] font-bold leading-[1.05] tracking-tight text-white">
+          <h1 class="mt-3 text-h2 text-white">
             {{ title
             }}<template v-if="highlight"
               ><br /><span class="text-green">{{ highlight }}</span></template
