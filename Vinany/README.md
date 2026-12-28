@@ -22,6 +22,7 @@ variables d'environnement, listées dans `.env.example` :
 | `DB_PASSWORD` | Mot de passe PostgreSQL | aucun (obligatoire) |
 | `FACEBOOK_ACCESS_TOKEN` | Token Graph API (facultatif, voir ci-dessous) | vide |
 | `FACEBOOK_PAGE_ID` | Identifiant de la page (facultatif, voir ci-dessous) | vide |
+| `SUIVI_ACTIF` | Relevé automatique des publications récentes, toutes les 15 minutes | `true` |
 
 ### Page Facebook et token
 
@@ -64,6 +65,7 @@ Pour la saisie de la page et du token depuis l'interface, créer aussi la table
 ```sh
 psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-27_configuration_facebook.sql
 psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-28_texte_reel_sponsorisee.sql
+psql -h localhost -p 5433 -U postgres -d facebook -f sql/migration_2026-12-28_premieres_heures.sql
 ```
 
 ## Lancement — Linux/macOS
@@ -162,6 +164,7 @@ Les classes, les variables et les verdicts sont décrits dans `docs/amelioration
 - [Calcul des classes et fiabilité](../docs/amelioration-modeles/calcul-des-classes-et-fiabilite.md) ;
 - [Variables de texte et de publicité](../docs/amelioration-modeles/variables-texte-et-publicite.md) ;
 - [API d'entraînement et de prédiction](../docs/amelioration-modeles/api-entrainement-et-prediction.md) ;
+- [Estimation après publication](../docs/amelioration-modeles/estimation-apres-publication.md) ;
 - [Changements et mise à niveau](../docs/amelioration-modeles/changements-et-mise-a-niveau.md).
 
 ## Règles de collecte et limites

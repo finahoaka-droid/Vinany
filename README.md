@@ -18,6 +18,7 @@ Projet réalisé pendant un stage chez Akademia Fanamby (août à décembre 2026
 | Entraînement | Entraîne un modèle par cible (réactions, commentaires, vues), choisit le meilleur algorithme, le compare à une référence naïve, le mesure sur les trois derniers mois et indique s'il est fiable, à confirmer ou non fiable |
 | Prédiction | Prédit la tranche de chaque cible pour une publication décrite dans un formulaire, à partir de son texte et de son format, avec la probabilité et le niveau de confiance |
 | Recommandation | Mode « Recommander » : profils des publications qui atteignent les classes visées. Mode « Suggérer » : améliorations proposées pour un brouillon |
+| Suivi | Publications des 30 derniers jours : estimation avant publication, à 3 h et à 24 h, puis comparaison au résultat réel |
 | Données | Listes des données brutes, des données encodées et des modèles, avec filtres, pagination et export CSV |
  
 ## Technologies
@@ -56,8 +57,9 @@ pgAdmin : exécuter `CREATE DATABASE vinany;`, puis se connecter à la base
 `vinany` et exécuter les `CREATE TABLE`).
  
 Sur une base déjà installée, exécuter à la place les migrations de `Vinany/sql/`,
-dans l'ordre des dates. La dernière est
-`migration_2026-12-28_texte_reel_sponsorisee.sql`.
+dans l'ordre des dates. Les deux dernières sont, dans cet ordre,
+`migration_2026-12-28_texte_reel_sponsorisee.sql` et
+`migration_2026-12-28_premieres_heures.sql`.
 
 Le schéma n'est pas généré par Hibernate (`ddl-auto: none`). Les tables sont :
  
@@ -136,6 +138,7 @@ récent de la page. La documentation des modèles est dans `docs/amelioration-mo
 - [Calcul des classes et fiabilité](docs/amelioration-modeles/calcul-des-classes-et-fiabilite.md)
 - [Variables de texte et de publicité](docs/amelioration-modeles/variables-texte-et-publicite.md)
 - [API d'entraînement et de prédiction](docs/amelioration-modeles/api-entrainement-et-prediction.md)
+- [Estimation après publication](docs/amelioration-modeles/estimation-apres-publication.md)
 
 ## Principales routes de l'API
  
@@ -148,6 +151,8 @@ récent de la page. La documentation des modèles est dans `docs/amelioration-mo
 | GET | `/collecte/progression` | Progression de la collecte |
 | POST | `/entrainement/lancer` | Entraîne les modèles |
 | GET | `/entrainement/dernier-resultat` | Résultat du dernier entraînement |
+| GET | `/suivi/publications` | Estimations et résultats des publications récentes |
+| POST | `/suivi/releve` | Relève les publications récentes en tâche de fond |
 | POST | `/simulation/predire` | Prédit les tranches d'une publication |
 | POST | `/recommandation/recommander` | Profils des publications qui atteignent les classes visées |
 | POST | `/recommandation/suggerer` | Suggestions d'amélioration pour un brouillon |
