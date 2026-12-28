@@ -59,7 +59,7 @@ public final class BornesDynamiques implements Serializable {
      * Bornes hautes incluses de chaque classe sauf la dernière, pour un niveau donné. Elles sont entières
      * et strictement croissantes : chaque classe garde au moins une valeur possible.
      */
-    long[] bornes(double niveau) {
+    public long[] bornes(double niveau) {
         long[] bornes = new long[ecarts.length];
         long precedente = -1;
         for (int i = 0; i < bornes.length; i++) {

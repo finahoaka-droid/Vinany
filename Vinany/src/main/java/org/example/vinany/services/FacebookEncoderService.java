@@ -66,6 +66,18 @@ public class FacebookEncoderService {
                                                          java.util.function.BiConsumer<Integer, Integer> onProgress,
                                                          List<String> avertissements,
                                                          int ageMinJours) {
+        return buildBruteEntities(posts, onProgress, avertissements, ageMinJours, id -> true);
+    }
+
+    /**
+     * @param aLire publications dont on veut les mesures. Les autres comptent dans le rythme de la page, sans
+     *              appel supplémentaire à Facebook
+     */
+    List<DonneesFacebookBrute> buildBruteEntities(List<Map<String, Object>> posts,
+                                                  java.util.function.BiConsumer<Integer, Integer> onProgress,
+                                                  List<String> avertissements,
+                                                  int ageMinJours,
+                                                  java.util.function.Predicate<String> aLire) {
         List<Map<String, Object>> sorted = new ArrayList<>(posts);
         sorted.sort(Comparator.comparing(p -> text(p.get("created_time"), "")));
 
@@ -79,6 +91,7 @@ public class FacebookEncoderService {
         int n = sorted.size();
         for (int i = 0; i < n; i++) {
             Map<String, Object> post = sorted.get(i);
+            if (!aLire.test(text(post.get("id"), ""))) continue;
             int currentNum = i + 1;
             System.out.printf("[%d/%d] Traitement brut du post %s%n", currentNum, n, text(post.get("id"), ""));
             if (onProgress != null) {
