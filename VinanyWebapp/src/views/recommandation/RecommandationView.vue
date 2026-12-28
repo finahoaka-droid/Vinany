@@ -6,6 +6,7 @@
       highlight="pour votre page."
       subtitle="Choisissez un mode et les classes visées."
       :infos="infos"
+      :align-top="mode === 'SUGGERER'"
     >
       <!-- Choix du mode : deux grandes cartes -->
       <section id="rec-mode">
