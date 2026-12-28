@@ -34,5 +34,9 @@ public class ModelesClassificationFacebook {
 	@Column(name="modele_binaire", unique = false, nullable = false)
 	@NotNull(message = "ModeleBinaire cannot be null")
 	private byte[] modeleBinaire;
+
+	/** Âge de la publication attendu par le modèle : 0 avant publication, 3 ou 24 heures après. */
+	@Column(name="moment_heures", insertable = false, updatable = false)
+	private Integer momentHeures;
 }
 
