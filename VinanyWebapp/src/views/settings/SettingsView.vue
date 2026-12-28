@@ -41,9 +41,6 @@
             <label class="label font-medium">
               <span class="label-text">{{ $t('settings.layout') }}</span>
             </label>
-            <div class="flex">
-              <LayoutSwitcher class="" />
-            </div>
           </div>
         </div>
       </div>
@@ -55,5 +52,4 @@
 import ThemeSwitcher from '@/components/switcher/ThemeSwitcher.vue'
 import LanguageSwitcher from '@/components/switcher/LanguageSwitcher.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import LayoutSwitcher from '@/components/switcher/LayoutSwitcher.vue'
 </script>

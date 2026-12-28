@@ -23,7 +23,6 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import GenesisTopNavbar from '@/components/navbar/GenesisTopNavbar.vue'
-import AppFooter from '@/components/layout/AppFooter.vue'
 
 const route = useRoute()
 const pleinePage = computed(() => route.meta.pleinePage === true)

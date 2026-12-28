@@ -43,7 +43,6 @@
       </template>
     </PageHero>
 
-    <!-- ============================== FEUILLE ============================== -->
     <section class="page-sheet">
       <div
         class="mx-auto max-w-7xl space-y-16 px-5 sm:px-8 lg:px-10 pb-16 pt-12 lg:space-y-20 lg:pb-24 lg:pt-16"
@@ -61,42 +60,10 @@
               :icon="m.icon"
               :title="m.title"
               :text="m.text"
-              :items="m.items"
               :to="m.to"
               :cta="m.cta"
             />
           </ul>
-        </div>
-
-        <!-- Bloc sombre : la décision par la donnée -->
-        <div
-          class="navy-block grid items-center gap-10 p-6 sm:p-10 lg:grid-cols-2 lg:gap-12 lg:p-12"
-        >
-          <div>
-            <h2 class="text-h2">
-              Vinany, c'est<br /><span class="text-green">la décision par la donnée.</span>
-            </h2>
-            <div class="mt-8 grid gap-4">
-              <router-link v-for="l in decisionLinks" :key="l.to" :to="l.to" class="mint-link">
-                <span>{{ l.label }}</span>
-                <font-awesome-icon icon="arrow-down-right" />
-              </router-link>
-            </div>
-          </div>
-          <div class="grid gap-5">
-            <div class="stat-gradient p-9">
-              <p class="stat-gradient__value">{{ nbPublications }}</p>
-              <p class="mt-4 text-h5">Publications collectées</p>
-              <p class="text-small text-navy-80">{{ pageLabel }}</p>
-            </div>
-            <div class="stat-gradient p-9">
-              <p class="stat-gradient__value">{{ modelesFiables }}</p>
-              <p class="mt-4 text-h5">Modèles fiables</p>
-              <p class="text-small text-navy-80">
-                Modèles qui battent la référence au dernier entraînement
-              </p>
-            </div>
-          </div>
         </div>
 
         <!-- Données -->
