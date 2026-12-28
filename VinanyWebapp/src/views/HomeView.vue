@@ -2,15 +2,16 @@
   <div>
     <!-- ============================== EN-TÊTE ============================== -->
     <PageHero
+      plein
       title="Vos publications"
       highlight="entrent en jeu."
       subtitle="De la collecte Facebook à la prédiction d'impact, Vinany aide à décider de chaque publication grâce à des modèles entraînés sur votre propre page."
     >
       <div class="flex flex-wrap gap-3">
-        <router-link to="/collecte" class="btn btn-primary btn-lg">
+        <router-link to="/collecte" class="btn btn-primary">
           Lancer une collecte <font-awesome-icon icon="arrow-up-right" />
         </router-link>
-        <router-link to="/simulation" class="btn btn-outline btn-lg">
+        <router-link to="/simulation" class="btn btn-outline">
           Simuler un post <font-awesome-icon icon="fas fa-play" class="text-xs" />
         </router-link>
       </div>
@@ -25,10 +26,10 @@
           >
             <router-link
               :to="step.to"
-              class="step-card cut-tr flex items-center gap-4 rounded-2xl p-5 [--cut:20px]"
+              class="step-card cut-tr flex items-center gap-4 rounded-2xl p-4 [--cut:18px]"
             >
               <span
-                class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg"
+                class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-base"
                 :class="step.chip"
               >
                 <font-awesome-icon :icon="step.icon" />

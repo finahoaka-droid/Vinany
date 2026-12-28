@@ -5,9 +5,10 @@
       title="Un modèle pour chaque mesure."
       subtitle="Weka choisit le meilleur algorithme dans le temps, puis vérifie chaque modèle sur les dernières publications."
       centered
+      plein
     >
       <GenesisButton
-        class="btn-primary btn-lg"
+        class="btn-primary"
         icon="fas fa-play"
         :is-loading="isLoading"
         :label="isLoading ? $t('entrainement.inProgress') : $t('entrainement.start')"

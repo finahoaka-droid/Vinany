@@ -4,8 +4,8 @@
     (surtitre, titre, une phrase, deux repères) et à droite le formulaire
     dans sa propre carte, centrés l'un par rapport à l'autre.
   -->
-  <section class="page-hero on-navy">
-    <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10 pb-12 pt-8 lg:pb-20 lg:pt-12">
+  <section class="page-hero on-navy hero-plein">
+    <div class="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10 pb-12 pt-8 lg:pb-20 lg:pt-12">
       <div
         class="form-shell grid gap-8 p-4 sm:p-6 lg:grid-cols-12 lg:gap-10 lg:p-10"
         :class="alignTop ? 'items-start' : 'items-center'"
