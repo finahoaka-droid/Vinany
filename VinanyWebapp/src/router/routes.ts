@@ -37,6 +37,11 @@ const routes: Array<RouteRecordRaw> = [
         name: 'recommandation',
         component: () => import('@/views/recommandation/RecommandationView.vue'),
       },
+      {
+        path: 'suivi',
+        name: 'suivi',
+        component: () => import('@/views/suivi/SuiviView.vue'),
+      },
       { path: 'settings', name: 'settings', component: SettingsView },
       {
         path: 'design-system',

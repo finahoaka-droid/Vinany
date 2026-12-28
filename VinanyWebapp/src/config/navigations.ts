@@ -68,6 +68,10 @@ const navigations = [
         navTitle: 'navbar.recommandation',
         navLink: '/recommandation',
       },
+      {
+        navTitle: 'navbar.suivi',
+        navLink: '/suivi',
+      },
     ],
   },
 ]
