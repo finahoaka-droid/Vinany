@@ -5,6 +5,7 @@ const donneesFacebookEncodedRoutes: Array<RouteRecordRaw> = [
     path: 'donneesFacebookEncodeds',
     name: 'donneesFacebookEncodedlistview',
     component: () => import('@/views/donneesFacebookEncoded/DonneesFacebookEncodedListView.vue'),
+    meta: { pleinePage: true },
   },
   {
     path: 'donneesFacebookEncodeds/:id',

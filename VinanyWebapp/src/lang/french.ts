@@ -84,7 +84,7 @@ const french = {
         collecte: 'Collecte',
         entrainement: 'Entraînement',
         simulation: 'Prédiction',
-        recommandation: 'Recommandation & Suggestion',
+        recommandation: 'Recommandation',
         data: 'Données',
       },
       dataLinks: {

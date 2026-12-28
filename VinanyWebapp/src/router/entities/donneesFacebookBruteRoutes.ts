@@ -5,6 +5,7 @@ const donneesFacebookBruteRoutes: Array<RouteRecordRaw> = [
     path: 'donneesFacebookBrutes',
     name: 'donneesFacebookBrutelistview',
     component: () => import('@/views/donneesFacebookBrute/DonneesFacebookBruteListView.vue'),
+    meta: { pleinePage: true },
   },
   {
     path: 'donneesFacebookBrutes/:id',
