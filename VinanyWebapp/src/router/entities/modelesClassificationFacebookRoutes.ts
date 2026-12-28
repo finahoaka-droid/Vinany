@@ -6,6 +6,7 @@ const modelesClassificationFacebookRoutes: Array<RouteRecordRaw> = [
     name: 'modelesClassificationFacebooklistview',
     component: () =>
       import('@/views/modelesClassificationFacebook/ModelesClassificationFacebookListView.vue'),
+    meta: { pleinePage: true },
   },
   {
     path: 'modelesClassificationFacebooks/:id',

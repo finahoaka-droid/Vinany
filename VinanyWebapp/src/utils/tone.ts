@@ -8,16 +8,16 @@ export type Tone =
   | 'info'
   | 'neutral'
 
-/** Fond léger + texte coloré (pastille d'icône) */
+/** Pastille d'icône pleine, comme sur le site d'e-Fanamby (icône blanche sur violet, etc.) */
 export const toneSoftClass: Record<Tone, string> = {
-  primary: 'bg-primary/10 text-primary',
-  secondary: 'bg-secondary/10 text-secondary',
-  accent: 'bg-accent/10 text-accent',
-  error: 'bg-error/10 text-error',
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  info: 'bg-info/10 text-info',
-  neutral: 'bg-neutral/10 text-neutral',
+  primary: 'bg-violet text-white',
+  secondary: 'bg-violet-20 text-navy',
+  accent: 'bg-green text-navy',
+  error: 'bg-alert text-white',
+  success: 'bg-green text-navy',
+  warning: 'bg-warn text-navy',
+  info: 'bg-violet text-white',
+  neutral: 'bg-mint text-navy',
 }
 
 export const toneTextClass: Record<Tone, string> = {

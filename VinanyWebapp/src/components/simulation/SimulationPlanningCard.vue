@@ -15,7 +15,7 @@
       />
     </div>
 
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
       <GenesisNumberInput
         v-model="form.joursDepuisDernierPost"
         :label="$t('simulation.planning.daysSinceLast')"

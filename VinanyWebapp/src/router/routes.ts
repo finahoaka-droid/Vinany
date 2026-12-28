@@ -16,26 +16,30 @@ const routes: Array<RouteRecordRaw> = [
     path: '/',
     component: MainLayout,
     children: [
-      { path: 'home', name: 'home', component: HomeView },
+      { path: 'home', name: 'home', component: HomeView, meta: { pleinePage: true } },
       {
         path: 'collecte',
         name: 'collecte',
         component: () => import('@/views/collecte/CollecteView.vue'),
+        meta: { pleinePage: true },
       },
       {
         path: 'entrainement',
         name: 'entrainement',
         component: () => import('@/views/entrainement/EntrainementView.vue'),
+        meta: { pleinePage: true },
       },
       {
         path: 'simulation',
         name: 'simulation',
         component: () => import('@/views/simulation/SimulationView.vue'),
+        meta: { pleinePage: true },
       },
       {
         path: 'recommandation',
         name: 'recommandation',
         component: () => import('@/views/recommandation/RecommandationView.vue'),
+        meta: { pleinePage: true },
       },
       { path: 'settings', name: 'settings', component: SettingsView },
       {

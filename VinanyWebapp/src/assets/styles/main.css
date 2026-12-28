@@ -223,9 +223,9 @@
   prefersdark: true;
   color-scheme: dark;
 
-  --color-base-100: #383857; /* navy 80 */
+  --color-base-100: #0d0d3a; /* cartes : navy à peine éclairci, comme les blocs sombres d'e-Fanamby */
   --color-base-200: #06062d; /* navy    */
-  --color-base-300: #6a6a81; /* navy 60 */
+  --color-base-300: #383857; /* navy 80 : contours discrets */
   --color-base-content: #ebfff7; /* menthe */
 
   --color-primary: #411aff;
@@ -917,4 +917,446 @@
   --btn-bg: var(--color-violet-20);
   --btn-fg: var(--color-violet);
   --btn-border: var(--color-violet-40);
+}
+
+/* ======================= CONTRASTE =====================================
+   Textes et icônes lisibles dans les deux thèmes (règles WCAG AA visées).
+   ====================================================================== */
+/* Thème sombre : les gris navy (60 / 40) deviennent du menthe atténué */
+[data-theme='vinany-dark'] .text-navy-60,
+[data-theme='vinany-dark'] .text-navy-40 {
+  color: rgb(235 255 247 / 0.78);
+}
+/* …sauf sur les fonds clairs (pastilles, badges, cartes blanches) */
+[data-theme='vinany-dark']
+  :is(
+    .bg-white,
+    .bg-mint,
+    .bg-green,
+    .bg-green-20,
+    .bg-green-40,
+    .bg-violet-20,
+    .bg-warn,
+    .bg-warn-20
+  )
+  .text-navy-60,
+[data-theme='vinany-dark']
+  :is(
+    .bg-white,
+    .bg-mint,
+    .bg-green,
+    .bg-green-20,
+    .bg-green-40,
+    .bg-violet-20,
+    .bg-warn,
+    .bg-warn-20
+  ).text-navy-60 {
+  color: var(--color-navy-80);
+}
+/* Thème sombre : le violet pur est trop sombre sur navy pour du texte */
+[data-theme='vinany-dark'] .text-primary:not(.btn),
+[data-theme='vinany-dark'] .text-violet {
+  color: var(--color-violet-40);
+}
+[data-theme='vinany-dark'] .link-primary,
+[data-theme='vinany-dark'] .text-info {
+  color: var(--color-violet-40);
+}
+/* Thème sombre : formulaires comme sur le site d'e-Fanamby (page Contact) :
+   champs en menthe à 20 % d'opacité (le fond navy transparaît), sans contour,
+   coins de 10px, libellés menthe en gras */
+[data-theme='vinany-dark'] :is(.input, .select, .textarea) {
+  background-color: rgb(235 255 247 / 0.2);
+  border-color: transparent;
+  color: var(--color-mint);
+  box-shadow: none;
+}
+[data-theme='vinany-dark'] :is(.input, .select) {
+  height: 48px;
+  padding-inline: 16px;
+}
+[data-theme='vinany-dark'] .textarea {
+  padding: 12px 16px;
+}
+[data-theme='vinany-dark'] :is(.input, .textarea)::placeholder,
+[data-theme='vinany-dark'] .input input::placeholder {
+  color: rgb(235 255 247 / 0.6);
+}
+[data-theme='vinany-dark'] :is(.input, .select, .textarea):hover {
+  background-color: rgb(235 255 247 / 0.26);
+}
+[data-theme='vinany-dark'] :is(.input, .select, .textarea):is(:focus, :focus-within) {
+  background-color: rgb(235 255 247 / 0.2);
+  border-color: transparent;
+  outline: 2px solid var(--color-violet-60);
+  outline-offset: 0;
+}
+[data-theme='vinany-dark'] .input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.8;
+}
+[data-theme='vinany-dark'] .select option {
+  background-color: var(--color-navy);
+  color: var(--color-mint);
+}
+[data-theme='vinany-dark'] :is(.label, .fieldset-legend) {
+  color: var(--color-mint);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: normal;
+}
+/* Thème clair : le vert et le jaune purs sont illisibles en texte sur blanc */
+[data-theme='vinany-light']
+  :is(.text-success, .text-accent, .text-green):not(.on-navy *, .bg-navy *) {
+  color: color-mix(in oklab, var(--color-green) 55%, var(--color-navy));
+}
+[data-theme='vinany-light'] .text-warning:not(.on-navy *, .bg-navy *) {
+  color: color-mix(in oklab, var(--color-warn) 55%, var(--color-navy));
+}
+/* Pastilles d'icônes : l'icône garde la couleur de la pastille */
+:is(.bg-violet, .bg-alert) > :is(svg, .ph-icon, i) {
+  color: var(--color-white);
+}
+
+/* ======================= MISE EN PAGE E-FANAMBY ========================
+   Web uniquement (pas de responsive) : 1280 px minimum.
+   Chaque page = un en-tête sur navy (.page-hero) puis une feuille
+   de contenu aux coins arrondis (.page-sheet), comme sur e-Fanamby.
+   ====================================================================== */
+html,
+body {
+  min-width: 1280px;
+}
+
+/* Coquille : navy en clair ; en sombre, le dégradé violet continue jusqu'en bas */
+.app-shell {
+  background-color: var(--color-navy);
+}
+[data-theme='vinany-dark'] .app-shell {
+  background:
+    radial-gradient(55% 900px at 88% 420px, rgb(65 26 255 / 0.55), transparent 70%),
+    radial-gradient(45% 900px at 8% 1500px, rgb(65 26 255 / 0.35), transparent 70%),
+    radial-gradient(40% 800px at 92% 2300px, rgb(65 26 255 / 0.45), transparent 70%),
+    radial-gradient(35% 700px at 20% 3000px, rgb(47 222 151 / 0.14), transparent 70%),
+    linear-gradient(180deg, #06062d 0%, #0c0848 45%, #120a5c 75%, #0b0740 100%);
+}
+
+/* En-tête de page sur navy (halo violet en bas à droite en mode clair) */
+.page-hero {
+  position: relative;
+  color: var(--color-white);
+  background: radial-gradient(45% 85% at 88% 100%, rgb(65 26 255 / 0.6), transparent 72%);
+}
+[data-theme='vinany-dark'] .page-hero {
+  background: none;
+}
+
+/* Feuille de contenu */
+.page-sheet {
+  background-color: var(--color-base-200);
+  color: var(--color-base-content);
+  border-radius: 40px 40px 0 0;
+}
+[data-theme='vinany-dark'] .page-sheet {
+  background-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(179 163 255 / 0.25);
+}
+
+/* Pied de page */
+.app-footer {
+  background-color: var(--color-navy);
+}
+[data-theme='vinany-dark'] .app-footer {
+  background-color: rgb(6 6 45 / 0.85);
+}
+
+/* Sur navy (en-têtes, blocs sombres) : les couleurs de base deviennent claires,
+   pour que cartes, libellés et champs restent lisibles dans les deux thèmes */
+.on-navy {
+  --color-base-100: rgb(235 255 247 / 0.07);
+  --color-base-200: rgb(235 255 247 / 0.05);
+  --color-base-300: rgb(235 255 247 / 0.2);
+  --color-base-content: #ebfff7;
+  color: var(--color-mint);
+}
+.on-navy .card:not(.image-full, .no-notch) {
+  border-top-right-radius: var(--radius-lg);
+}
+.on-navy .card:not(.image-full, .no-notch)::before {
+  display: none;
+}
+.on-navy :is(.text-navy-60, .text-navy-40) {
+  color: rgb(235 255 247 / 0.78);
+}
+.on-navy :is(.text-primary:not(.btn), .text-violet, .link-primary, .text-info) {
+  color: var(--color-violet-40);
+}
+.on-navy :is(.input, .select, .textarea) {
+  background-color: rgb(235 255 247 / 0.2);
+  border-color: transparent;
+  color: var(--color-mint);
+  box-shadow: none;
+}
+.on-navy :is(.input, .select) {
+  height: 48px;
+  padding-inline: 16px;
+}
+.on-navy :is(.input, .textarea)::placeholder,
+.on-navy .input input::placeholder {
+  color: rgb(235 255 247 / 0.6);
+}
+.on-navy :is(.input, .select, .textarea):hover {
+  background-color: rgb(235 255 247 / 0.26);
+}
+.on-navy :is(.input, .select, .textarea):is(:focus, :focus-within) {
+  border-color: transparent;
+  outline: 2px solid var(--color-violet-60);
+  outline-offset: 0;
+}
+.on-navy .input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.8;
+}
+.on-navy .select option {
+  background-color: var(--color-navy);
+  color: var(--color-mint);
+}
+.on-navy :is(.label, .fieldset-legend, .label-text) {
+  color: var(--color-mint);
+  font-weight: 700;
+  white-space: normal;
+}
+
+/* Panneau de formulaire dans un en-tête (comme le formulaire Contact d'e-Fanamby) */
+.hero-panel {
+  border-radius: 24px;
+  border: 1px solid rgb(235 255 247 / 0.14);
+  background-color: rgb(235 255 247 / 0.06);
+  padding: 32px;
+}
+.hero-panel .card {
+  border: 0;
+  background-color: transparent;
+}
+.hero-panel .card-body {
+  padding: 0;
+}
+
+/* Bloc sombre (« Vinany, c'est… », suggestions, fichiers de trace) */
+.navy-block {
+  border-radius: 28px;
+  background-color: var(--color-navy);
+  color: var(--color-white);
+}
+
+/* Carte glace à coins coupés */
+.ice-card {
+  border-radius: 20px;
+  background-color: var(--color-ice);
+  color: var(--color-navy);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 44px) 0,
+    100% 44px,
+    100% 100%,
+    44px 100%,
+    0 calc(100% - 44px)
+  );
+}
+
+/* Carte chiffre clé en dégradé (violet → menthe) */
+.stat-gradient {
+  border-radius: 20px;
+  background: linear-gradient(135deg, #411aff 0%, #ebfff7 130%);
+  color: var(--color-navy);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 24px) 0,
+    100% 24px,
+    100% 100%,
+    24px 100%,
+    0 calc(100% - 24px)
+  );
+}
+.stat-gradient .stat-gradient__value {
+  font-variant-numeric: tabular-nums;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Lien-bouton menthe du bloc sombre */
+.mint-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: 10px;
+  background-color: var(--color-mint);
+  color: var(--color-navy);
+  padding: 22px 28px;
+  font-size: 1.375rem;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+  transition: background-color 0.2s;
+}
+.mint-link:hover {
+  background-color: var(--color-green-40);
+}
+.mint-link > :last-child {
+  color: var(--color-violet);
+}
+
+/* Pastille « en direct » */
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(47 222 151 / 0.45);
+  background-color: rgb(47 222 151 / 0.08);
+  padding: 6px 14px;
+  color: var(--color-green);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.live-pill::before {
+  content: '';
+  height: 8px;
+  width: 8px;
+  border-radius: 999px;
+  background-color: var(--color-green);
+  box-shadow: 0 0 0 4px rgb(47 222 151 / 0.2);
+}
+
+/* ---------- Mode sombre : cartes bleu nuit sur le dégradé ----------
+   Version retenue : fond bleu nuit plein (#17174d), contour menthe discret */
+[data-theme='vinany-dark'] .page-sheet .card:not(.image-full) {
+  border: 1px solid rgb(235 255 247 / 0.16);
+  border-top-right-radius: var(--radius-lg);
+  background-color: #17174d;
+  box-shadow: none;
+}
+[data-theme='vinany-dark'] .page-sheet .card:not(.image-full)::before {
+  display: none;
+}
+[data-theme='vinany-dark'] .page-sheet .card .card {
+  border-color: rgb(235 255 247 / 0.12);
+  background-color: #12124a;
+}
+[data-theme='vinany-dark'] .page-sheet .ice-card {
+  background-color: #17174d;
+  color: var(--color-mint);
+  box-shadow: inset 0 0 0 1px rgb(235 255 247 / 0.12);
+}
+[data-theme='vinany-dark'] .page-sheet .navy-block {
+  background-color: #12124a;
+  box-shadow: inset 0 0 0 1px rgb(235 255 247 / 0.14);
+}
+[data-theme='vinany-dark'] .page-sheet .feature-card:not([data-open='true']) {
+  background-color: #17174d;
+  color: var(--color-mint);
+  box-shadow: inset 0 0 0 1px rgb(235 255 247 / 0.12);
+}
+[data-theme='vinany-dark']
+  .page-sheet
+  .feature-card:not([data-open='true'])
+  :is(p, .feature-card__arrows) {
+  color: rgb(235 255 247 / 0.85);
+}
+[data-theme='vinany-dark'] .page-sheet .table tbody tr {
+  border-color: rgb(235 255 247 / 0.16);
+}
+
+/* Barre de navigation fixe en haut */
+.app-navbar {
+  background-color: var(--color-navy);
+}
+[data-theme='vinany-dark'] .app-navbar {
+  background-color: rgb(6 6 45 / 0.92);
+  backdrop-filter: blur(8px);
+}
+
+/* Cartes d'étapes de l'accueil (sur navy) */
+.step-card {
+  background-color: rgb(65 26 255 / 0.35);
+  border: 1px solid rgb(179 163 255 / 0.35);
+  transition: background-color 0.2s;
+}
+.step-card:hover {
+  background-color: rgb(65 26 255 / 0.55);
+}
+
+/* Cartes de choix du mode (page Recommandation) */
+.mode-card {
+  border-radius: 20px;
+  background-color: rgb(65 26 255 / 0.28);
+  color: var(--color-white);
+  transition: background-color 0.2s;
+}
+.mode-card:hover {
+  background-color: rgb(65 26 255 / 0.45);
+}
+.mode-card--on {
+  background-color: var(--color-violet);
+}
+.mode-card--on:hover {
+  background-color: var(--color-violet);
+}
+
+/* Sur navy (en-têtes, barre de navigation) : bouton principal vert, comme e-Fanamby */
+:is(.on-navy, .app-navbar) .btn.btn-primary:not(.btn-outline) {
+  --btn-bg: var(--color-green);
+  --btn-fg: var(--color-navy);
+  --btn-border: var(--color-green);
+}
+:is(.on-navy, .app-navbar) .btn.btn-primary:hover:not(:disabled, .btn-disabled, .btn-outline) {
+  --btn-bg: var(--color-green-80);
+  --btn-border: var(--color-green-80);
+}
+:is(.on-navy, .app-navbar) .btn.btn-primary:active:not(:disabled, .btn-disabled, .btn-outline) {
+  --btn-bg: var(--color-green-60);
+  --btn-border: var(--color-green-60);
+}
+
+/* ======================= FORMULAIRE EN DEUX PARTIES =====================
+   Grand bloc : texte court à gauche, formulaire dans sa carte à droite */
+.form-shell {
+  border-radius: 28px;
+  border: 1px solid rgb(235 255 247 / 0.12);
+  background-color: rgb(235 255 247 / 0.04);
+}
+.form-card {
+  border-radius: 24px;
+  border: 1px solid rgb(235 255 247 / 0.18);
+  background-color: rgb(235 255 247 / 0.08);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.45);
+}
+/* Dans la carte : sections sans cadre, titres courts, sans icône ni phrase d'aide */
+.form-card .card {
+  border: 0;
+  background-color: transparent;
+}
+.form-card .card-body {
+  padding: 0;
+  gap: 16px;
+}
+.form-card .card-body > div:first-child .grid.h-10 {
+  display: none;
+}
+.form-card .card-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-green);
+}
+.form-card .card-title + p {
+  display: none;
+}
+.form-card section + section {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid rgb(235 255 247 / 0.12);
 }

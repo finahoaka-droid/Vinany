@@ -1,130 +1,146 @@
 <template>
-  <div class="w-full max-w-6xl mx-auto space-y-8 md:space-y-12">
-    <PageHeader
-      :title="$t('simulation.title')"
-      :subtitle="$t('simulation.subtitle')"
-      icon="fas fa-wand-magic-sparkles"
-      tone="accent"
-    />
-
-    <AlertBanner v-if="erreur" type="error" :title="$t('simulation.errorTitle')" :message="erreur">
-      <GenesisButton
-        v-if="erreur.includes('entraînement') || erreur.includes('modèle')"
-        class="btn-xs btn-primary mt-2"
-        icon="fas fa-brain"
-        :label="$t('simulation.goTraining')"
-        @click="router.push('/entrainement')"
-      />
-    </AlertBanner>
-
-    <!-- Une seule colonne : formulaire, puis résultats en dessous -->
-    <!-- Formulaire -->
-    <section>
-      <form @submit.prevent="predire" class="space-y-5">
-        <SimulationPresets @apply="appliquerPreset" />
-        <SimulationTextCard v-model:form="form" v-model:texte="texteMessage" />
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <SimulationMediaCard v-model:form="form" />
-          <SimulationPlanningCard v-model:form="form" />
+  <div>
+    <FormHero
+      pretitle="Étape 03 · Prédiction"
+      title="Testez avant"
+      highlight="de publier."
+      subtitle="Décrivez un brouillon, Vinany estime son impact."
+      :infos="infos"
+      align-top
+    >
+      <form @submit.prevent="predire">
+        <section id="sim-contenu">
+          <SimulationTextCard v-model:form="form" v-model:texte="texteMessage" />
+        </section>
+        <section id="sim-media"><SimulationMediaCard v-model:form="form" /></section>
+        <section id="sim-planning"><SimulationPlanningCard v-model:form="form" /></section>
+        <div class="mt-10 flex justify-end">
+          <GenesisButton
+            type="submit"
+            class="btn-primary"
+            icon="fas fa-wand-magic-sparkles"
+            :is-loading="isLoading"
+            :label="isLoading ? $t('simulation.predicting') : $t('simulation.predict')"
+          />
         </div>
-
-        <GenesisButton
-          type="submit"
-          class="btn-primary w-full shadow-lg sm:w-auto"
-          icon="fas fa-wand-magic-sparkles"
-          :is-loading="isLoading"
-          :label="isLoading ? $t('simulation.predicting') : $t('simulation.predict')"
-        />
       </form>
-    </section>
 
-    <!-- Résultats -->
-    <section class="space-y-4">
-      <EmptyState
-        v-if="isLoading"
-        icon="fas fa-spinner"
-        tone="primary"
-        spinning
-        :title="$t('simulation.loading.title')"
-      >
-        {{ $t('simulation.loading.text') }}
-      </EmptyState>
-
-      <EmptyState
-        v-else-if="!resultat"
-        icon="fas fa-chart-line"
-        :title="$t('simulation.empty.title')"
-      >
-        {{ $t('simulation.empty.text') }}
-      </EmptyState>
-
-      <template v-else>
-        <AlertBanner
-          v-if="resultat.avertissementNiveau"
-          type="warning"
-          :message="resultat.avertissementNiveau"
-        />
-
-        <PredictionCard
-          :title="$t('simulation.result.reactions')"
-          icon="fas fa-heart"
-          icon-tone="error"
-          tone="primary"
-          :detail="resultat.reactions"
-          :caption="$t('simulation.result.predictedRange')"
-          :value-label="
-            formatClasseLabel('reactions_classe', resultat.reactions?.classePredite || '')
-          "
-          :badge-label="fiabiliteLabel(resultat.reactions)"
-          :badge-tone="fiabiliteTone(resultat.reactions)"
-          :format-class="(c) => libelleAvecRepere(resultat?.reactions, c)"
-        />
-
-        <PredictionCard
-          :title="$t('simulation.result.comments')"
-          icon="fas fa-comments"
-          icon-tone="primary"
-          tone="secondary"
-          :detail="resultat.commentaires"
-          :caption="$t('simulation.result.estimate')"
-          :value-label="
-            formatClasseLabel('commentaires_classe', resultat.commentaires?.classePredite || '')
-          "
-          :badge-label="fiabiliteLabel(resultat.commentaires)"
-          :badge-tone="fiabiliteTone(resultat.commentaires)"
-          :format-class="(c) => libelleAvecRepere(resultat?.commentaires, c)"
-        />
-
-        <PredictionCard
-          :title="$t('simulation.result.views')"
-          icon="fas fa-eye"
-          icon-tone="accent"
-          tone="accent"
-          :detail="resultat.vues"
-          :caption="$t('simulation.result.estimate')"
-          :value-label="formatClasseLabel('vues_classe', resultat.vues?.classePredite || '')"
-          :badge-label="
-            resultat.vues?.applicable
-              ? fiabiliteLabel(resultat.vues)
-              : $t('simulation.result.notApplicable')
-          "
-          :badge-tone="resultat.vues?.applicable ? fiabiliteTone(resultat.vues) : 'ghost'"
-          :show-result="!!resultat.vues?.applicable"
-          :format-class="(c) => libelleAvecRepere(resultat?.vues, c)"
-        >
-          <template #empty>
-            <AlertBanner type="info" :message="$t('simulation.result.viewsInfo')" />
-          </template>
-        </PredictionCard>
+      <template #side>
+        <!-- Exemples rapides : photo, vidéo, album, lien -->
+        <SimulationPresets @apply="appliquerPreset" />
       </template>
-    </section>
+    </FormHero>
+
+    <PageSheet
+      title="Impact"
+      accent="estimé."
+      subtitle="Selon les derniers modèles entraînés sur votre page."
+    >
+      <div class="space-y-6">
+        <AlertBanner
+          v-if="erreur"
+          type="error"
+          :title="$t('simulation.errorTitle')"
+          :message="erreur"
+        >
+          <GenesisButton
+            v-if="erreur.includes('entraînement') || erreur.includes('modèle')"
+            class="btn-xs btn-primary mt-2"
+            icon="fas fa-brain"
+            :label="$t('simulation.goTraining')"
+            @click="router.push('/entrainement')"
+          />
+        </AlertBanner>
+
+        <EmptyState
+          v-if="isLoading"
+          icon="fas fa-spinner"
+          tone="primary"
+          spinning
+          :title="$t('simulation.loading.title')"
+        >
+          {{ $t('simulation.loading.text') }}
+        </EmptyState>
+
+        <EmptyState
+          v-else-if="!resultat"
+          icon="fas fa-chart-line"
+          :title="$t('simulation.empty.title')"
+        >
+          {{ $t('simulation.empty.text') }}
+        </EmptyState>
+
+        <template v-else>
+          <AlertBanner
+            v-if="resultat.avertissementNiveau"
+            type="warning"
+            :message="resultat.avertissementNiveau"
+          />
+
+          <div class="grid grid-cols-3 items-start gap-6">
+            <PredictionCard
+              :title="$t('simulation.result.reactions')"
+              icon="fas fa-heart"
+              icon-tone="error"
+              tone="primary"
+              :detail="resultat.reactions"
+              :caption="$t('simulation.result.predictedRange')"
+              :value-label="
+                formatClasseLabel('reactions_classe', resultat.reactions?.classePredite || '')
+              "
+              :badge-label="fiabiliteLabel(resultat.reactions)"
+              :badge-tone="fiabiliteTone(resultat.reactions)"
+              :format-class="(c) => libelleAvecRepere(resultat?.reactions, c)"
+            />
+
+            <PredictionCard
+              :title="$t('simulation.result.comments')"
+              icon="fas fa-comments"
+              icon-tone="primary"
+              tone="secondary"
+              :detail="resultat.commentaires"
+              :caption="$t('simulation.result.estimate')"
+              :value-label="
+                formatClasseLabel('commentaires_classe', resultat.commentaires?.classePredite || '')
+              "
+              :badge-label="fiabiliteLabel(resultat.commentaires)"
+              :badge-tone="fiabiliteTone(resultat.commentaires)"
+              :format-class="(c) => libelleAvecRepere(resultat?.commentaires, c)"
+            />
+
+            <PredictionCard
+              :title="$t('simulation.result.views')"
+              icon="fas fa-eye"
+              icon-tone="accent"
+              tone="accent"
+              :detail="resultat.vues"
+              :caption="$t('simulation.result.estimate')"
+              :value-label="formatClasseLabel('vues_classe', resultat.vues?.classePredite || '')"
+              :badge-label="
+                resultat.vues?.applicable
+                  ? fiabiliteLabel(resultat.vues)
+                  : $t('simulation.result.notApplicable')
+              "
+              :badge-tone="resultat.vues?.applicable ? fiabiliteTone(resultat.vues) : 'ghost'"
+              :show-result="!!resultat.vues?.applicable"
+              :format-class="(c) => libelleAvecRepere(resultat?.vues, c)"
+            >
+              <template #empty>
+                <AlertBanner type="info" :message="$t('simulation.result.viewsInfo')" />
+              </template>
+            </PredictionCard>
+          </div>
+        </template>
+      </div>
+    </PageSheet>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import PageHeader from '@/components/common/PageHeader.vue'
+import FormHero from '@/components/layout/FormHero.vue'
+import PageSheet from '@/components/layout/PageSheet.vue'
 import AlertBanner from '@/components/common/AlertBanner.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import GenesisButton from '@/components/button/GenesisButton.vue'
@@ -139,6 +155,11 @@ import type { Tone } from '@/utils/tone'
 import { libelleClasse } from '@/utils/classes'
 
 const router = useRouter()
+
+const infos = [
+  { icon: 'heart', label: 'Trois mesures', value: 'Réactions, commentaires, vues' },
+  { icon: 'brain', label: 'Modèles', value: 'Entraînés sur votre page' },
+]
 const { t, te } = useI18n()
 
 const {

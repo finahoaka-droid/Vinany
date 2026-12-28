@@ -5,7 +5,7 @@
       <div>
         <h5 class="text-lg font-semibold text-error">{{ title }}</h5>
         <p class="mb-1">{{ message }}</p>
-        <small v-if="subMessage" class="text-base-content/60">{{ subMessage }}</small>
+        <small v-if="subMessage" class="text-base-content/75">{{ subMessage }}</small>
       </div>
       <GenesisButton @click="close" class="btn-error mt-2" label="Close" />
     </div>

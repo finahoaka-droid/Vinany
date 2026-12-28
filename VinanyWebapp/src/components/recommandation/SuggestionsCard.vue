@@ -57,19 +57,19 @@
         <div
           v-for="(s, i) in suggestionsUtiles"
           :key="i"
-          class="p-3 bg-success/10 rounded-lg border border-success/20"
+          class="p-3 bg-green-20 text-navy rounded-lg border border-green-40"
         >
           <p class="font-medium text-sm">{{ i + 1 }}. {{ s.texte }}</p>
-          <div class="flex gap-3 mt-1 text-xs text-base-content/60">
+          <div class="flex gap-3 mt-1 text-xs text-navy-80">
             <span>Score : {{ resultat.scoreActuel }} % → {{ s.scoreApres }} %</span>
-            <span class="text-success font-semibold">(+{{ s.gain }} pts)</span>
+            <span class="font-bold text-navy">(+{{ s.gain }} pts)</span>
           </div>
         </div>
       </div>
 
       <!-- Probabilités améliorées -->
       <div v-if="resultat.probasAmeliorees" class="flex flex-wrap gap-2 mt-4">
-        <span class="text-xs text-base-content/60 mr-2">Si tout appliqué :</span>
+        <span class="text-xs text-base-content/75 mr-2">Si tout appliqué :</span>
         <div
           v-for="(proba, cible) in resultat.probasAmeliorees"
           :key="cible"
@@ -93,7 +93,7 @@
     </SectionCard>
 
     <!-- Note de bas de page -->
-    <p class="text-xs text-base-content/50 italic px-1">
+    <p class="text-xs text-base-content/75 italic px-1">
       {{ $t('recommandation.suggestions.note') }}
     </p>
   </div>

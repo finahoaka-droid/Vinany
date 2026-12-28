@@ -1,138 +1,133 @@
 <template>
-  <div class="space-y-16 md:space-y-24">
-    <section
-      class="on-navy bg-hero relative isolate overflow-hidden rounded-3xl px-6 py-10 text-white sm:px-10 sm:py-16 lg:rounded-2xl lg:px-16 lg:py-20"
+  <div>
+    <!-- ============================== EN-TÊTE ============================== -->
+    <PageHero
+      pill="Prototype · Akademia Fanamby"
+      title="Vos publications"
+      highlight="entrent en jeu."
+      subtitle="De la collecte Facebook à la prédiction d'impact, Vinany aide à décider de chaque publication grâce à des modèles entraînés sur votre propre page."
     >
-      <div class="grid items-center gap-12 lg:grid-cols-12">
-        <div class="min-w-0 lg:col-span-7">
-          <span class="glass-dark pretitle inline-flex items-center gap-2 rounded-full px-3 py-2">
-            <span class="h-2 w-2 rounded-full bg-green"></span>
-            {{ $t('home.simple_welcome') }} · {{ $t('projectName') }}
-          </span>
+      <div class="flex gap-3">
+        <router-link to="/collecte" class="btn btn-primary btn-lg">
+          Lancer une collecte <font-awesome-icon icon="arrow-up-right" />
+        </router-link>
+        <router-link to="/simulation" class="btn btn-outline btn-lg">
+          Simuler un post <font-awesome-icon icon="fas fa-play" class="text-xs" />
+        </router-link>
+      </div>
 
-          <h1 class="mt-6 text-h1">
-            Vos publications<br />
-            <span class="text-gradient-green">entrent en jeu.</span>
-          </h1>
-
-          <p class="mt-6 max-w-xl text-body-lg text-white/75">
-            De la collecte Facebook à la prédiction d'impact, Vinany accompagne chaque décision de
-            publication avec des modèles entraînés sur vos propres données.
-          </p>
-
-          <div class="mt-8 flex flex-col gap-3 xs:flex-row">
-            <router-link to="/collecte" class="btn btn-primary btn-lg">
-              Lancer une collecte <font-awesome-icon icon="arrow-up-right" />
-            </router-link>
-            <router-link to="/simulation" class="btn btn-outline btn-lg">
-              Simuler un post <font-awesome-icon icon="fas fa-play" class="text-xs" />
-            </router-link>
-          </div>
-        </div>
-
-        <!-- Pipeline en cartes de verre -->
-        <div class="min-w-0 lg:col-span-5">
-          <ol class="relative grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-1">
-            <li
-              v-for="(step, i) in modules"
-              :key="step.to"
-              class="glass-dark cut-tr flex items-center gap-4 rounded-2xl p-4 [--cut:16px]"
-              :class="i % 2 === 1 ? 'lg:ml-10' : ''"
+      <template #aside>
+        <!-- Les 4 étapes, cartes décalées -->
+        <ol class="grid gap-4">
+          <li v-for="(step, i) in modules" :key="step.to" :class="i % 2 === 1 ? 'ml-12' : 'mr-12'">
+            <router-link
+              :to="step.to"
+              class="step-card cut-tr flex items-center gap-4 rounded-2xl p-5 [--cut:20px]"
             >
               <span
-                class="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg"
+                class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg"
                 :class="step.chip"
               >
                 <font-awesome-icon :icon="step.icon" />
               </span>
-              <div class="min-w-0">
-                <p class="pretitle text-white/50">{{ step.num }}</p>
-                <p class="truncate text-h5">{{ step.short }}</p>
-              </div>
-            </li>
-          </ol>
-        </div>
-      </div>
-    </section>
+              <span class="min-w-0">
+                <span class="pretitle block text-white/70">{{ step.num }}</span>
+                <span class="block truncate text-h4 text-white">{{ step.title }}</span>
+              </span>
+            </router-link>
+          </li>
+        </ol>
+      </template>
+    </PageHero>
 
-    <!-- ============================ MODULES ============================ -->
-    <section>
-      <div class="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+    <!-- ============================== FEUILLE ============================== -->
+    <section class="page-sheet">
+      <div class="mx-auto max-w-7xl space-y-24 px-10 pb-24 pt-20">
+        <!-- Modules -->
         <div>
-          <!-- <p class="pretitle text-primary">{{ $t('home.titles.views') }}</p> -->
-          <h2 class="mt-2 text-h2">
-            Un pipeline complet,<br class="hidden sm:block" />
-            de la donnée à la décision.
+          <h2 class="text-[60px] font-bold leading-[1.05] tracking-tight">
+            De la donnée<br /><span class="text-violet">à la décision.</span>
           </h2>
+          <p class="mt-5 max-w-md text-body-lg text-navy-60">
+            Quatre étapes, de la donnée brute à la décision de publication.
+          </p>
+          <ul class="mt-14 grid grid-cols-4 gap-6 [grid-auto-rows:1fr]">
+            <FeatureCard
+              v-for="m in modules"
+              :key="m.to"
+              :icon="m.icon"
+              :title="m.title"
+              :text="m.text"
+              :items="m.items"
+              :to="m.to"
+              :cta="m.cta"
+            />
+          </ul>
         </div>
-        <!-- <p class="max-w-md text-body text-navy-60">
-          Quatre étapes enchaînées : chaque module alimente le suivant pour des recommandations
-          toujours plus justes.
-        </p> -->
-      </div>
 
-      <ul class="grid gap-6 sm:grid-cols-2 sm:[grid-auto-rows:1fr] xl:grid-cols-4">
-        <FeatureCard
-          v-for="m in modules"
-          :key="m.to"
-          :icon="m.icon"
-          :title="m.title"
-          :text="m.text"
-          :to="m.to"
-          :cta="m.cta"
-        />
-      </ul>
-    </section>
+        <!-- Bloc sombre : la décision par la donnée -->
+        <div class="navy-block grid grid-cols-2 items-center gap-14 p-16">
+          <div>
+            <h2 class="text-[48px] font-bold leading-[1.05] tracking-tight">
+              Vinany, c'est<br /><span class="text-green">la décision par la donnée.</span>
+            </h2>
+            <div class="mt-10 grid gap-4">
+              <router-link v-for="l in decisionLinks" :key="l.to" :to="l.to" class="mint-link">
+                <span>{{ l.label }}</span>
+                <font-awesome-icon icon="arrow-down-right" />
+              </router-link>
+            </div>
+          </div>
+          <div class="grid gap-5">
+            <div class="stat-gradient p-9">
+              <p class="stat-gradient__value">{{ nbPublications }}</p>
+              <p class="mt-4 text-h5">Publications collectées</p>
+              <p class="text-small text-navy-80">{{ pageLabel }}</p>
+            </div>
+            <div class="stat-gradient p-9">
+              <p class="stat-gradient__value">{{ modelesFiables }}</p>
+              <p class="mt-4 text-h5">Modèles fiables</p>
+              <p class="text-small text-navy-80">
+                Modèles qui battent la référence au dernier entraînement
+              </p>
+            </div>
+          </div>
+        </div>
 
-    <!-- ============================ DONNÉES ============================ -->
-    <section>
-      <div class="mb-8">
-        <!-- <p class="pretitle text-primary">{{ $t('home.titles.entities') }}</p> -->
-        <h2 class="mt-2 text-h2">Vos données, en un clic.</h2>
-      </div>
-
-      <div class="grid gap-4 md:grid-cols-3">
-        <div
-          v-for="e in entities"
-          :key="e.title"
-          class="card border border-base-300 bg-base-100 transition-colors hover:border-primary/40"
-        >
-          <div class="card-body gap-4 p-6">
-            <div class="flex items-center gap-3">
-              <span class="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
+        <!-- Données -->
+        <div>
+          <h2 class="text-[48px] font-bold leading-[1.05] tracking-tight">
+            Vos données, <span class="text-violet">en un clic.</span>
+          </h2>
+          <div class="mt-10 grid grid-cols-3 gap-6">
+            <div v-for="e in entities" :key="e.title" class="ice-card p-9">
+              <span
+                class="grid h-12 w-12 place-items-center rounded-md bg-violet text-lg text-white"
+              >
                 <font-awesome-icon :icon="e.icon" />
               </span>
-              <div>
-                <h3 class="text-h5">{{ e.title }}</h3>
-                <p class="text-small text-navy-60">{{ e.subtitle }}</p>
-              </div>
-            </div>
-            <div class="mt-auto flex flex-wrap gap-2">
-              <button class="btn btn-primary btn-sm flex-1" @click="e.list()">Voir la liste</button>
-              <!-- <button class="btn btn-outline btn-sm flex-1" @click="e.create()">
-                <font-awesome-icon icon="fas fa-plus" class="text-xs" /> Ajouter
-              </button> -->
+              <h3 class="mt-10 text-h4">{{ e.title }}</h3>
+              <p class="mt-1 text-small opacity-80">{{ e.subtitle }}</p>
+              <button class="btn btn-secondary btn-sm mt-5" @click="e.list()">
+                Voir la liste <font-awesome-icon icon="arrow-up-right" />
+              </button>
             </div>
           </div>
         </div>
       </div>
-    </section>
-
-    <!-- ============================== CTA ============================== -->
-    <section
-      class="flex flex-col items-start justify-between gap-6 rounded-3xl bg-navy px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10 sm:py-10"
-    >
-      <h2 class="text-h2">Passez à l'analyse data.</h2>
-      <router-link to="/recommandation" class="btn btn-primary btn-lg">
-        Voir les recommandations <font-awesome-icon icon="arrow-up-right" />
-      </router-link>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { computed, onMounted, ref } from 'vue'
 import FeatureCard from '@/components/common/FeatureCard.vue'
+import PageHero from '@/components/layout/PageHero.vue'
+import { getAll as getAllBrutes } from '@/services/DonneesFacebookBruteService'
+import { PaginationRequestParameter } from '@/models/api/RequestModel'
+import EntrainementService from '@/services/EntrainementService'
+import CollecteService from '@/services/CollecteService'
 import { useDonneesFacebookBrutes } from '@/composables/useDonneesFacebookBrutes'
 import { useDonneesFacebookEncodeds } from '@/composables/useDonneesFacebookEncodeds'
 import { useModelesClassificationFacebooks } from '@/composables/useModelesClassificationFacebooks'
@@ -180,7 +175,7 @@ const modules = [
     icon: 'fas fa-wand-magic-sparkles',
     chip: 'bg-white text-navy',
     short: t('navbar.short.simulation'),
-    title: 'Simulation & Prédiction',
+    title: 'Prédiction',
     text: "L'impact d'un post estimé avant de le publier",
     items: [
       'Texte, média et créneau de publication',
@@ -195,7 +190,7 @@ const modules = [
     icon: 'fas fa-lightbulb',
     chip: 'bg-violet-20 text-navy',
     short: t('navbar.short.recommandation'),
-    title: 'Recommandations',
+    title: 'Recommandation',
     text: 'Profils optimaux et pistes pour améliorer un brouillon',
     items: [
       'Mode RECOMMANDER : profils optimaux',
@@ -209,24 +204,67 @@ const modules = [
 const entities = [
   {
     title: 'Données brutes',
-    subtitle: 'DonneesFacebookBrute',
+    subtitle: 'Valeurs telles que collectées',
     icon: 'fas fa-database',
     list: () => brutes.goToListView(),
     create: () => brutes.goToCreateFormView(),
   },
   {
     title: 'Données encodées',
-    subtitle: 'DonneesFacebookEncoded',
+    subtitle: 'Prêtes pour Weka, avec leurs classes',
     icon: 'fas fa-table-cells',
     list: () => encodeds.goToListView(),
     create: () => encodeds.goToCreateFormView(),
   },
   {
-    title: 'Modèles de classification',
-    subtitle: 'ModelesClassificationFacebook',
+    title: 'Modèles',
+    subtitle: 'Algorithme, cible et exactitude',
     icon: 'fas fa-diagram-project',
     list: () => modeles.goToListView(),
     create: () => modeles.goToCreateFormView(),
   },
 ]
+
+const decisionLinks = [
+  { to: '/simulation', label: "Prédire l'engagement" },
+  { to: '/recommandation', label: 'Recommander les profils gagnants' },
+  { to: '/recommandation', label: 'Suggérer des améliorations' },
+]
+
+/* Chiffres clés : lus dans la base et le dernier entraînement (« — » si indisponible) */
+const totalPublications = ref<number | null>(null)
+const nomPage = ref<string | null>(null)
+const fiables = ref<{ ok: number; total: number } | null>(null)
+
+const nbPublications = computed(() =>
+  totalPublications.value === null ? '—' : totalPublications.value.toLocaleString('fr-FR'),
+)
+const pageLabel = computed(() =>
+  nomPage.value ? `Page ${nomPage.value}` : 'Table des données brutes',
+)
+const modelesFiables = computed(() =>
+  fiables.value ? `${fiables.value.ok} / ${fiables.value.total}` : '—',
+)
+
+onMounted(async () => {
+  try {
+    const res = await getAllBrutes(new PaginationRequestParameter(0, 1))
+    totalPublications.value = res.pagination?.totalElements ?? null
+  } catch {
+    totalPublications.value = null
+  }
+  try {
+    const conf = await CollecteService.getConfiguration()
+    nomPage.value = conf?.nomPage ?? null
+  } catch {
+    nomPage.value = null
+  }
+  const dernier = await EntrainementService.getDernierResultat()
+  if (dernier?.cibles?.length) {
+    fiables.value = {
+      ok: dernier.cibles.filter((c) => c.verdict === 'FIABLE').length,
+      total: dernier.cibles.length,
+    }
+  }
+})
 </script>

@@ -1,26 +1,30 @@
 <template>
-  <div class="flex min-h-dvh flex-col bg-navy">
+  <!-- Coquille e-Fanamby : barre de navigation fixe, pages en-tête + feuille, pied de page -->
+  <div class="app-shell flex min-h-dvh flex-col">
     <GenesisTopNavbar />
 
-    <main class="relative flex-1">
-      <!-- Halo violet derrière la feuille -->
-      <div
-        class="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(65_26_255/0.55),transparent_70%)]"
-        aria-hidden="true"
-      ></div>
+    <main class="flex-1">
+      <!-- Pages refaites : elles posent elles-mêmes leur en-tête et leur feuille -->
+      <router-view v-if="pleinePage" />
 
-      <!-- Feuille de contenu (bords arrondis comme e-Fanamby) -->
-      <div
-        class="relative mt-2 min-h-[calc(100dvh-4.5rem)] rounded-t-3xl bg-base-200 px-4 py-6 sm:px-6 md:mt-4 md:rounded-t-2xl md:py-10 lg:px-10"
-      >
-        <div class="mx-auto w-full max-w-7xl">
+      <!-- Autres pages (détails, formulaires, réglages) : feuille par défaut -->
+      <div v-else class="page-sheet mt-8">
+        <div class="mx-auto max-w-7xl px-10 pb-24 pt-16">
           <router-view />
         </div>
       </div>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import GenesisTopNavbar from '@/components/navbar/GenesisTopNavbar.vue'
+import AppFooter from '@/components/layout/AppFooter.vue'
+
+const route = useRoute()
+const pleinePage = computed(() => route.meta.pleinePage === true)
 </script>

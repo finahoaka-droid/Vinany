@@ -4,7 +4,7 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <h3 class="text-2xl font-bold tracking-tight text-base-content sm:text-3xl">
         ModelesClassificationFacebook /
-        <span class="text-base-content/50 font-normal">{{ $t('entity.update.nav') }}</span>
+        <span class="text-base-content/75 font-normal">{{ $t('entity.update.nav') }}</span>
       </h3>
       <GenesisButton
         :title="$t('button.backToListDescription')"

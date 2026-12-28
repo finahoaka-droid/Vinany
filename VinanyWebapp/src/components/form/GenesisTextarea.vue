@@ -2,7 +2,7 @@
   <div class="flex flex-col w-full">
     <div v-if="label || hint" class="flex items-center justify-between">
       <label :for="areaId" class="label font-medium">{{ label }}</label>
-      <span v-if="hint" class="text-xs text-base-content/60">{{ hint }}</span>
+      <span v-if="hint" class="text-xs text-base-content/75">{{ hint }}</span>
     </div>
     <textarea
       v-bind="$attrs"

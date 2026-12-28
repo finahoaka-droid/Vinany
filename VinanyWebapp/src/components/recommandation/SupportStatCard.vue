@@ -42,7 +42,7 @@
                 <td class="text-right">{{ g.succes }}</td>
                 <td class="text-right">{{ g.n }}</td>
                 <td class="text-right">{{ g.taux }} %</td>
-                <td class="text-right text-xs opacity-60">[{{ g.bas }}% – {{ g.haut }}%]</td>
+                <td class="text-right text-xs opacity-80">[{{ g.bas }}% – {{ g.haut }}%]</td>
                 <td class="text-xs">
                   <span v-if="!g.suffisant" class="badge badge-ghost badge-xs">{{
                     $t('recommandation.support.insuffisantGroupe')
@@ -89,9 +89,9 @@ const groupesParDimension = computed(() => {
 })
 
 function rowClass(g: GroupeStat) {
-  if (!g.suffisant) return 'opacity-50'
-  if (g.note === 'au-dessus de la moyenne') return 'bg-success/10'
-  if (g.note === 'en dessous de la moyenne') return 'bg-warning/10'
+  if (!g.suffisant) return 'opacity-75'
+  if (g.note === 'au-dessus de la moyenne') return 'bg-green-20 text-navy'
+  if (g.note === 'en dessous de la moyenne') return 'bg-warn-20 text-navy'
   return ''
 }
 </script>

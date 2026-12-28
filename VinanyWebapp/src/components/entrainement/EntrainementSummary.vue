@@ -1,6 +1,6 @@
 <template>
   <SectionCard>
-    <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+    <span class="text-xs font-semibold uppercase tracking-wider text-base-content/75">
       {{ $t('entrainement.pipelineStatus') }}
     </span>
     <h2 class="text-xl font-bold text-base-content flex items-center gap-2">

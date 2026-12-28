@@ -25,14 +25,14 @@
       <!-- Caractéristiques du profil -->
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm mb-4">
         <div v-for="[key, val] in profilItems(p.profil)" :key="key" class="flex flex-col">
-          <span class="text-xs text-base-content/50">{{ labelFeature(key) }}</span>
+          <span class="text-xs text-base-content/75">{{ labelFeature(key) }}</span>
           <span class="font-medium">{{ formatVal(key, val) }}</span>
         </div>
       </div>
 
       <!-- Probabilités par cible -->
       <div v-if="p.confidences && Object.keys(p.confidences).length > 0" class="mt-3">
-        <p class="text-xs text-base-content/60 mb-2">
+        <p class="text-xs text-base-content/75 mb-2">
           {{ $t('recommandation.profils.confidences') }}
         </p>
         <div class="flex flex-wrap gap-2">

@@ -1,15 +1,13 @@
 <template>
-  <header class="sticky top-0 z-50 bg-navy text-white">
-    <div
-      class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:h-[72px] lg:px-10"
-    >
+  <header class="app-navbar sticky top-0 z-50 text-white">
+    <div class="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-6 px-10">
       <!-- Marque -->
       <router-link to="/home" class="flex items-center" @click="closeAll">
         <AppLogo />
       </router-link>
 
-      <!-- Navigation principale (desktop) -->
-      <nav class="hidden items-center gap-1 xl:flex" aria-label="Navigation principale">
+      <!-- Navigation principale : toujours entièrement visible (web uniquement) -->
+      <nav class="flex items-center gap-1" aria-label="Navigation principale">
         <router-link
           v-for="item in mainLinks"
           :key="item.navLink"
@@ -61,7 +59,7 @@
 
       <!-- Actions -->
       <div class="flex items-center gap-1 sm:gap-2">
-        <LanguageSwitcherButton class="hidden sm:block [&_.btn]:text-white" />
+        <LanguageSwitcherButton class="[&_.btn]:text-white" />
         <router-link
           to="/settings"
           class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10"
@@ -70,71 +68,12 @@
         >
           <GearIcon class="h-5 w-5" />
         </router-link>
-        <router-link
-          to="/simulation"
-          class="btn btn-primary hidden md:inline-flex"
-          @click="closeAll"
-        >
+        <router-link to="/simulation" class="btn btn-primary" @click="closeAll">
           {{ $t('navbar.cta') }}
           <font-awesome-icon icon="arrow-up-right" />
         </router-link>
-
-        <!-- Burger (mobile / tablette) -->
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm btn-square text-white hover:bg-white/10 xl:hidden"
-          :aria-label="$t('navbar.menu')"
-          :aria-expanded="mobileOpen"
-          @click="mobileOpen = !mobileOpen"
-        >
-          <font-awesome-icon :icon="mobileOpen ? 'fas fa-xmark' : 'fas fa-bars'" class="text-lg" />
-        </button>
       </div>
     </div>
-
-    <!-- Panneau mobile -->
-    <transition name="drop">
-      <div
-        v-if="mobileOpen"
-        class="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-navy px-4 pb-6 pt-3 sm:px-6 xl:hidden"
-      >
-        <nav class="flex flex-col gap-1">
-          <router-link
-            v-for="item in mainLinks"
-            :key="item.navLink"
-            :to="item.navLink"
-            class="flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold text-white/80 hover:bg-white/5"
-            active-class="!bg-white/10 !text-white"
-            @click="closeAll"
-          >
-            {{ $t(item.short) }}
-            <font-awesome-icon icon="fas fa-arrow-right" class="text-xs opacity-50" />
-          </router-link>
-        </nav>
-
-        <p class="pretitle mb-2 mt-5 px-4 text-white/50">{{ $t('navbar.short.data') }}</p>
-        <nav class="flex flex-col gap-1">
-          <router-link
-            v-for="link in dataLinks"
-            :key="link.to"
-            :to="link.to"
-            class="flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold text-white/80 hover:bg-white/5"
-            active-class="!bg-white/10 !text-white"
-            @click="closeAll"
-          >
-            {{ $t(link.label) }}
-            <font-awesome-icon icon="fas fa-arrow-right" class="text-xs opacity-50" />
-          </router-link>
-        </nav>
-
-        <div class="mt-5 flex items-center gap-3">
-          <router-link to="/simulation" class="btn btn-primary flex-1" @click="closeAll">
-            {{ $t('navbar.cta') }} ↗
-          </router-link>
-          <LanguageSwitcherButton class="[&_.btn]:text-white" />
-        </div>
-      </div>
-    </transition>
   </header>
 </template>
 
@@ -153,7 +92,6 @@ interface NavItem {
 }
 
 const route = useRoute()
-const mobileOpen = ref(false)
 const dataOpen = ref(false)
 const dataMenuRef = ref<HTMLElement | null>(null)
 
@@ -183,7 +121,6 @@ const isDataRoute = computed(() =>
 )
 
 const closeAll = () => {
-  mobileOpen.value = false
   dataOpen.value = false
 }
 
@@ -211,7 +148,7 @@ onBeforeUnmount(() => {
 @reference '@/assets/styles/main.css';
 
 .nav-pill {
-  @apply rounded-md border border-transparent px-2 py-2 text-button whitespace-nowrap xl:px-3 2xl:px-4 text-white/75 transition-colors hover:text-white;
+  @apply rounded-md border border-transparent px-3 py-2 text-button whitespace-nowrap text-white/80 transition-colors hover:text-white;
 }
 .nav-pill--active {
   @apply border-white/30 bg-white/10 text-white;
