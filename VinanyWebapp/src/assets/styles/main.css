@@ -1019,14 +1019,11 @@
 }
 
 /* ======================= MISE EN PAGE E-FANAMBY ========================
-   Web uniquement (pas de responsive) : 1280 px minimum.
+   Responsive : les colonnes s'empilent sous 1024 px.
    Chaque page = un en-tête sur navy (.page-hero) puis une feuille
    de contenu aux coins arrondis (.page-sheet), comme sur e-Fanamby.
    ====================================================================== */
-html,
-body {
-  min-width: 1280px;
-}
+/* Responsive : téléphone, tablette, ordinateur (pas de largeur minimale) */
 
 /* Coquille : navy en clair ; en sombre, le dégradé violet continue jusqu'en bas */
 .app-shell {
@@ -1055,7 +1052,12 @@ body {
 .page-sheet {
   background-color: var(--color-base-200);
   color: var(--color-base-content);
-  border-radius: 40px 40px 0 0;
+  border-radius: 28px 28px 0 0;
+}
+@media (min-width: 1024px) {
+  .page-sheet {
+    border-radius: 40px 40px 0 0;
+  }
 }
 [data-theme='vinany-dark'] .page-sheet {
   background-color: transparent;
@@ -1359,4 +1361,12 @@ body {
   margin-top: 28px;
   padding-top: 28px;
   border-top: 1px solid rgb(235 255 247 / 0.12);
+}
+
+/* Téléphone : cartes de l'accueil moins hautes */
+@media (max-width: 639px) {
+  .page-sheet .feature-card.cut-card {
+    min-height: 220px;
+    padding: 32px 24px;
+  }
 }

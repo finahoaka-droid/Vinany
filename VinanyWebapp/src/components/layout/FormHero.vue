@@ -5,13 +5,16 @@
     dans sa propre carte, centrés l'un par rapport à l'autre.
   -->
   <section class="page-hero on-navy">
-    <div class="mx-auto max-w-7xl px-10 pb-20 pt-12">
+    <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10 pb-12 pt-8 lg:pb-20 lg:pt-12">
       <div
-        class="form-shell grid grid-cols-12 gap-10 p-10"
+        class="form-shell grid gap-8 p-4 sm:p-6 lg:grid-cols-12 lg:gap-10 lg:p-10"
         :class="alignTop ? 'items-start' : 'items-center'"
       >
         <!-- Texte court -->
-        <div class="col-span-5 px-6" :class="alignTop ? 'sticky top-[112px] pt-8' : ''">
+        <div
+          class="px-2 pt-2 sm:px-4 lg:col-span-5 lg:px-6 lg:pt-0"
+          :class="alignTop ? 'lg:sticky lg:top-[112px] lg:pt-8' : ''"
+        >
           <p v-if="pretitle" class="pretitle text-green">{{ pretitle }}</p>
           <h1 class="mt-3 text-h2 text-white">
             {{ title
@@ -21,7 +24,7 @@
           </h1>
           <p v-if="subtitle" class="mt-5 max-w-sm text-body text-white/85">{{ subtitle }}</p>
 
-          <ul v-if="infos?.length" class="mt-10 space-y-5">
+          <ul v-if="infos?.length" class="mt-8 grid gap-5 sm:grid-cols-2 lg:mt-10 lg:grid-cols-1">
             <li v-for="info in infos" :key="info.label" class="flex items-center gap-4">
               <span
                 class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-green text-lg text-navy"
@@ -39,7 +42,7 @@
         </div>
 
         <!-- Formulaire dans sa carte -->
-        <div class="form-card col-span-7 p-8">
+        <div class="form-card p-5 sm:p-8 lg:col-span-7">
           <slot />
         </div>
       </div>

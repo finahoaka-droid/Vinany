@@ -47,7 +47,7 @@
 
           <h3 class="pt-6 text-h3">{{ $t('entrainement.detailTitle') }}</h3>
           <!-- Une carte par mesure, côte à côte -->
-          <div class="grid grid-cols-3 items-start gap-6">
+          <div class="grid items-start gap-6 lg:grid-cols-3">
             <EntrainementCibleCard
               v-for="c in resultat.cibles"
               :key="c.cible"

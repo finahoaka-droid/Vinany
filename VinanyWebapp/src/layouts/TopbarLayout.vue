@@ -9,7 +9,7 @@
 
       <!-- Autres pages (détails, formulaires, réglages) : feuille par défaut -->
       <div v-else class="page-sheet mt-8">
-        <div class="mx-auto max-w-7xl px-10 pb-24 pt-16">
+        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10 pb-16 pt-10 lg:pb-24 lg:pt-16">
           <router-view />
         </div>
       </div>

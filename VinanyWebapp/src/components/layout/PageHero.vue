@@ -2,12 +2,21 @@
   <!-- En-tête de page sur navy, comme les pages d'e-Fanamby -->
   <section class="page-hero on-navy">
     <div
-      class="mx-auto max-w-7xl px-10"
-      :class="[compact ? 'pb-16 pt-12' : 'pb-24 pt-16', centered ? 'text-center' : '']"
+      class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10"
+      :class="[
+        compact ? 'pb-12 pt-10 lg:pb-16 lg:pt-12' : 'pb-16 pt-10 lg:pb-24 lg:pt-16',
+        centered ? 'text-center' : '',
+      ]"
     >
-      <div v-if="!centered && $slots.aside" class="grid grid-cols-12 items-start gap-12">
+      <div
+        v-if="!centered && $slots.aside"
+        class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12"
+      >
         <!-- Texte aligné sur le haut du formulaire, et qui le suit au défilement -->
-        <div class="sticky top-[104px] pt-8" :class="asideWide ? 'col-span-5' : 'col-span-6'">
+        <div
+          class="lg:sticky lg:top-[104px] lg:pt-8"
+          :class="asideWide ? 'lg:col-span-5' : 'lg:col-span-6'"
+        >
           <HeroText
             :pretitle="pretitle"
             :pill="pill"
@@ -18,7 +27,7 @@
             <slot />
           </HeroText>
         </div>
-        <div :class="asideWide ? 'col-span-7' : 'col-span-6'">
+        <div :class="asideWide ? 'lg:col-span-7' : 'lg:col-span-6'">
           <slot name="aside" />
         </div>
       </div>

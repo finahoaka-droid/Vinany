@@ -6,7 +6,7 @@
       highlight="entrent en jeu."
       subtitle="De la collecte Facebook à la prédiction d'impact, Vinany aide à décider de chaque publication grâce à des modèles entraînés sur votre propre page."
     >
-      <div class="flex gap-3">
+      <div class="flex flex-wrap gap-3">
         <router-link to="/collecte" class="btn btn-primary btn-lg">
           Lancer une collecte <font-awesome-icon icon="arrow-up-right" />
         </router-link>
@@ -18,7 +18,11 @@
       <template #aside>
         <!-- Les 4 étapes, cartes décalées -->
         <ol class="grid gap-4">
-          <li v-for="(step, i) in modules" :key="step.to" :class="i % 2 === 1 ? 'ml-12' : 'mr-12'">
+          <li
+            v-for="(step, i) in modules"
+            :key="step.to"
+            :class="i % 2 === 1 ? 'lg:ml-12' : 'lg:mr-12'"
+          >
             <router-link
               :to="step.to"
               class="step-card cut-tr flex items-center gap-4 rounded-2xl p-5 [--cut:20px]"
@@ -41,16 +45,16 @@
 
     <!-- ============================== FEUILLE ============================== -->
     <section class="page-sheet">
-      <div class="mx-auto max-w-7xl space-y-20 px-10 pb-24 pt-16">
+      <div
+        class="mx-auto max-w-7xl space-y-16 px-5 sm:px-8 lg:px-10 pb-16 pt-12 lg:space-y-20 lg:pb-24 lg:pt-16"
+      >
         <!-- Modules -->
         <div>
-          <h2 class="text-h2">
-            De la donnée<br /><span class="text-violet">à la décision.</span>
-          </h2>
+          <h2 class="text-h2">De la donnée<br /><span class="text-violet">à la décision.</span></h2>
           <p class="mt-3 max-w-md text-body text-navy-60">
             Quatre étapes, de la donnée brute à la décision de publication.
           </p>
-          <ul class="mt-10 grid grid-cols-4 gap-6 [grid-auto-rows:1fr]">
+          <ul class="mt-10 grid gap-6 sm:grid-cols-2 sm:[grid-auto-rows:1fr] xl:grid-cols-4">
             <FeatureCard
               v-for="m in modules"
               :key="m.to"
@@ -65,7 +69,9 @@
         </div>
 
         <!-- Bloc sombre : la décision par la donnée -->
-        <div class="navy-block grid grid-cols-2 items-center gap-12 p-12">
+        <div
+          class="navy-block grid items-center gap-10 p-6 sm:p-10 lg:grid-cols-2 lg:gap-12 lg:p-12"
+        >
           <div>
             <h2 class="text-h2">
               Vinany, c'est<br /><span class="text-green">la décision par la donnée.</span>
@@ -95,10 +101,8 @@
 
         <!-- Données -->
         <div>
-          <h2 class="text-h2">
-            Vos données, <span class="text-violet">en un clic.</span>
-          </h2>
-          <div class="mt-8 grid grid-cols-3 gap-6">
+          <h2 class="text-h2">Vos données, <span class="text-violet">en un clic.</span></h2>
+          <div class="mt-8 grid gap-6 md:grid-cols-3">
             <div v-for="e in entities" :key="e.title" class="ice-card p-9">
               <span
                 class="grid h-12 w-12 place-items-center rounded-md bg-violet text-lg text-white"
