@@ -2,7 +2,7 @@
   <div>
     <span v-if="pill" class="live-pill">{{ pill }}</span>
     <p v-else-if="pretitle" class="pretitle text-green">{{ pretitle }}</p>
-    <h1 class="mt-4 text-h1 text-white">
+    <h1 class="mt-3 text-h2 text-white">
       {{ title
       }}<template v-if="highlight"
         ><br /><span class="text-green">{{ highlight }}</span></template
@@ -10,7 +10,7 @@
     </h1>
     <p
       v-if="subtitle"
-      class="mt-6 text-body text-white/85"
+      class="mt-5 text-body text-white/85"
       :class="centered ? 'mx-auto max-w-2xl' : 'max-w-xl'"
     >
       {{ subtitle }}
