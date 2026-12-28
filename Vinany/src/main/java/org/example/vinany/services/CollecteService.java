@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ public class CollecteService {
     private final DonneesFacebookBruteRepository     bruteRepo;
     private final DonneesFacebookEncodedRepository   encodedRepo;
     private final CollecteProgressService            progressService;
+    private final PremieresHeuresService             premieresHeures;
 
     @Value("${app.collecte.csv-output-dir:output}")
     private String csvOutputDir;
@@ -44,12 +46,14 @@ public class CollecteService {
                            FacebookEncoderService encoder,
                            DonneesFacebookBruteRepository bruteRepo,
                            DonneesFacebookEncodedRepository encodedRepo,
-                           CollecteProgressService progressService) {
+                           CollecteProgressService progressService,
+                           PremieresHeuresService premieresHeures) {
         this.graphApi        = graphApi;
         this.encoder         = encoder;
         this.bruteRepo       = bruteRepo;
         this.encodedRepo     = encodedRepo;
         this.progressService = progressService;
+        this.premieresHeures = premieresHeures;
     }
 
     public void lancerAsync(CollecteRequest req) {
@@ -134,6 +138,14 @@ public class CollecteService {
             System.out.printf("[CollecteService] %d lignes brutes + %d lignes encodées sauvegardées en base.%n",
                     savedBrutes.size(), savedEncoded.size());
 
+            progressService.setEtape("SAUVEGARDE", "Lecture des commentaires reçus dans les premières heures...");
+            FacebookGraphApiService.PremiersCommentairesResult premiers =
+                    graphApi.getPremiersCommentaires(since, until, 24);
+            premieresHeures.enregistrer(premiers.publications(), LocalDateTime.now(ZoneOffset.UTC));
+            if (premiers.erreur() != null) {
+                avertissements.add("Commentaires des premières heures incomplets : " + premiers.erreur());
+            }
+
             progressService.setEtape("GENERATION_CSV", "Génération des fichiers CSV de trace...");
             String csvPath = writeCsvTrace(savedBrutes, savedEncoded, since, until);
             String csvEncodedPath = writeEncodedCsvTrace(savedEncoded, since, until);
@@ -142,6 +154,7 @@ public class CollecteService {
                 // Tout l'historique en ordre chronologique (et pas seulement cette collecte).
                 WekaEntrainementService.genererCsvEncoded(encodedRepo.findAllChronologique(),
                         bruteRepo.textesParPublication(),
+                        premieresHeures.commentairesParPublication(),
                         csvOutputDir + "/features_facebook_encoded.csv");
                 System.out.println("[CollecteService] CSV encodé Weka généré : " + csvOutputDir + "/features_facebook_encoded.csv");
             } catch (Exception e) {
@@ -156,7 +169,7 @@ public class CollecteService {
             res.setNbLignesEncoded(savedEncoded.size());
             res.setNbLignesMisesAJour(nbMisesAJour);
             res.setNbLignesCreees(savedBrutes.size() - nbMisesAJour);
-            res.setNbPublicationsIgnorees(avertissements.size());
+            res.setNbPublicationsIgnorees(posts.size() - brutes.size());
             res.setAvertissements(avertissements);
             res.setCheminCsvTrace(csvPath);
             res.setCheminCsvTraceEncoded(csvEncodedPath);
