@@ -53,6 +53,12 @@
         />
       </div>
 
+      <EntrainementSuiviCard
+        v-if="resultat.suivi?.length"
+        :modeles="resultat.suivi"
+        :format-cible="formatCibleLabel"
+      />
+
       <EntrainementNextSteps />
     </div>
   </div>
@@ -66,6 +72,7 @@ import GenesisIcon from '@/components/icons/GenesisIcon.vue'
 import EntrainementRunningCard from '@/components/entrainement/EntrainementRunningCard.vue'
 import EntrainementSummary from '@/components/entrainement/EntrainementSummary.vue'
 import EntrainementCibleCard from '@/components/entrainement/EntrainementCibleCard.vue'
+import EntrainementSuiviCard from '@/components/entrainement/EntrainementSuiviCard.vue'
 import EntrainementNextSteps from '@/components/entrainement/EntrainementNextSteps.vue'
 import { useEntrainement } from '@/composables/useEntrainement'
 

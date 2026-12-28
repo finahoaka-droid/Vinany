@@ -67,6 +67,15 @@
             </span>
           </div>
           <div
+            v-if="cible.erreursGraves != null"
+            class="flex items-center justify-between p-3 rounded-lg bg-base-200/70 text-xs"
+          >
+            <span class="font-semibold text-base-content/70">
+              {{ $t('entrainement.gravesErrors') }} :
+            </span>
+            <span class="font-bold text-sm font-mono">{{ cible.erreursGraves.toFixed(1) }} %</span>
+          </div>
+          <div
             v-if="cible.nbTestFinal && cible.accuracyTestFinal != null"
             class="p-3 rounded-lg bg-base-200/70 text-xs space-y-1"
           >

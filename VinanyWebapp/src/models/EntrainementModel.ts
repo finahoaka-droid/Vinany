@@ -17,10 +17,18 @@ export interface CibleResultat {
   stocke: boolean
   nomModeleDb: string | null
   descriptionsClasses?: Record<string, string> | null
+  /** Heures après la publication, 0 : avant publication */
+  momentHeures?: number
+  /** Part des prédictions qui confondent faible et élevé (en %) */
+  erreursGraves?: number | null
+  gainPremieresHeures?: number | null
+  margeGain?: number | null
 }
 
 export interface EntrainementResultat {
   message: string
   erreur: string | null
   cibles: CibleResultat[]
+  /** Modèles à 3 h et 24 h, `stocke` faux sans gain suffisant */
+  suivi?: CibleResultat[]
 }
