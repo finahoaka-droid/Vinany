@@ -6,7 +6,7 @@
     icon="fas fa-bullseye"
     tone="primary"
   >
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
       <!-- Réactions -->
       <div class="form-control">
         <label class="label"
