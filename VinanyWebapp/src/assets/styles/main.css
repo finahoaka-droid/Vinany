@@ -1180,7 +1180,7 @@ body {
 }
 .stat-gradient .stat-gradient__value {
   font-variant-numeric: tabular-nums;
-  font-size: 64px;
+  font-size: var(--text-h1);
   font-weight: 700;
   line-height: 1;
 }
@@ -1194,8 +1194,8 @@ body {
   border-radius: 10px;
   background-color: var(--color-mint);
   color: var(--color-navy);
-  padding: 22px 28px;
-  font-size: 1.375rem;
+  padding: 18px 24px;
+  font-size: var(--text-body-lg);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
   transition: background-color 0.2s;
 }

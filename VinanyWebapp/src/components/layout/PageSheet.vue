@@ -4,10 +4,10 @@
     <div class="mx-auto max-w-7xl px-10 pb-24 pt-20">
       <div v-if="title" class="mb-10 flex items-end justify-between gap-8">
         <div>
-          <h2 class="text-[48px] font-bold leading-[1.05] tracking-tight">
+          <h2 class="text-h2">
             {{ title }} <span class="text-violet">{{ accent }}</span>
           </h2>
-          <p v-if="subtitle" class="mt-3 text-body-lg text-navy-60">{{ subtitle }}</p>
+          <p v-if="subtitle" class="mt-2 text-body text-navy-60">{{ subtitle }}</p>
         </div>
         <slot name="actions" />
       </div>
