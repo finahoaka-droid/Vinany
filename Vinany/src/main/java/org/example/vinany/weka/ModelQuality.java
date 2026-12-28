@@ -181,6 +181,21 @@ public class ModelQuality {
         /** Exactitude observée au-dessus et en dessous du seuil, dans la validation dans le temps. */
         public double accuracyConfiante = Double.NaN;
         public double accuracyModeree = Double.NaN;
+        /** Part des prédictions qui confondent faible et élevé. NaN pour un modèle à deux classes. */
+        public double erreursGraves = Double.NaN;
+        /** Âge de la publication, en heures, attendu par le modèle. 0 : avant publication. */
+        public int momentHeures;
+        /** Exactitude gagnée par rapport au modèle d'avant publication, sur les mêmes publications. */
+        public double gainPremieresHeures = Double.NaN;
+        /** Marge d'erreur à 95 % de ce gain. */
+        public double margeGain = Double.NaN;
+        /** Prédictions de la validation dans le temps, le temps de comparer deux modèles. */
+        private transient List<Essai> essais;
+
+        /** Un modèle de suivi ne sert que si son gain sur l'estimation d'avant publication dépasse sa marge. */
+        public boolean apportePremieresHeures() {
+            return gainPremieresHeures > margeGain;
+        }
 
         public boolean fiable() {
             return FIABLE.equals(verdict);
@@ -265,6 +280,15 @@ public class ModelQuality {
                 s.append(String.format(", %.1f%% de réussite quand la probabilité dépasse %.0f%% (%.1f%% sinon)",
                         accuracyConfiante * 100, seuilConfiance * 100, accuracyModeree * 100));
             }
+            if (!Double.isNaN(erreursGraves)) {
+                s.append(String.format(", %.1f%% d'erreurs graves (faible pris pour élevé, ou l'inverse)",
+                        erreursGraves * 100));
+            }
+            if (!Double.isNaN(gainPremieresHeures)) {
+                s.append(String.format(", %+.1f points par rapport à l'estimation d'avant publication (marge ± %.1f)%s",
+                        gainPremieresHeures * 100, margeGain * 100,
+                        apportePremieresHeures() ? "" : " [!] gain trop faible, modèle non retenu"));
+            }
             if (!Double.isNaN(accuracyAleatoire)) {
                 s.append(String.format(", validation aléatoire %.1f%%", accuracyAleatoire * 100));
                 String alerte = VerdictFiabilite.alerteEcart(accuracy, accuracyAleatoire);
@@ -288,6 +312,14 @@ public class ModelQuality {
      * réserve du test final). L'ordre des lignes est conservé : le CSV est chronologique.
      */
     public static Instances preparer(Instances data, String cible) throws Exception {
+        return preparer(data, cible, PremieresHeures.AVANT_PUBLICATION);
+    }
+
+    /**
+     * Le même jeu à un moment donné. Seules les mesures connues à cet âge sont gardées : le modèle ne voit
+     * jamais une information plus tardive. Une publication sans cette mesure est écartée.
+     */
+    public static Instances preparer(Instances data, String cible, int moment) throws Exception {
         String mesure = cible.replace("_classe", "");
         Instances d = new Instances(data);
         // Mesure absente ou niveau inconnu : la ligne n'a pas de classe pour cette cible, on l'écarte.
@@ -296,6 +328,16 @@ public class ModelQuality {
         copier(d, NiveauPage.PREFIXE + mesure + "_recent", COL_NIVEAU);
         copier(d, ATTR_RESERVE, COL_RESERVE);
         d = retirer(d, ATTRIBUTS_EXCLUS);
+        for (int autre : PremieresHeures.MOMENTS) {
+            if (autre != moment) d = retirer(d, PremieresHeures.colonnes(autre));
+        }
+        if (moment != PremieresHeures.AVANT_PUBLICATION) {
+            Attribute recus = d.attribute(PremieresHeures.colonneCommentaires(moment));
+            if (recus == null) {
+                throw new IllegalStateException("Mesures à " + moment + " h absentes du CSV d'entraînement.");
+            }
+            d.deleteWithMissing(recus);
+        }
         d = WekaFacebookClassification.retirerAutresCibles(d, cible);
         d.setClass(d.attribute(cible));
         return d;
@@ -366,7 +408,7 @@ public class ModelQuality {
     // ------------------------------------------------------------------ évaluation
 
     /** Une prédiction de test : probabilité de la classe choisie, et qui avait raison. */
-    private record Essai(double probabilite, boolean juste, boolean justeBase, boolean justeRecent) {
+    private record Essai(double probabilite, boolean juste, boolean justeBase, boolean justeRecent, boolean grave) {
     }
 
     private static class Mesure {
@@ -462,7 +504,8 @@ public class ModelQuality {
             if (pred == reel) m.correct++;
             if (majoritaire == reel) m.correctBase++;
             if (majoritaireRecent == reel) m.correctRecent++;
-            m.essais.add(new Essai(dist[pred], pred == reel, majoritaire == reel, majoritaireRecent == reel));
+            m.essais.add(new Essai(dist[pred], pred == reel, majoritaire == reel, majoritaireRecent == reel,
+                    Math.abs(pred - reel) == 2));
             for (int k = 0; k < nc; k++) {
                 double y = k == reel ? 1 : 0;
                 m.brier += (dist[k] - y) * (dist[k] - y);
@@ -520,12 +563,14 @@ public class ModelQuality {
         Mesure total = new Mesure();
         List<Double> accuracyBlocs = new ArrayList<>();
         List<VerdictFiabilite.Bloc> detailBlocs = new ArrayList<>();
+        boolean troisClasses = true;
         double dernierAcc = Double.NaN, dernierBase = Double.NaN;
         for (int b = 0; b < blocs; b++) {
             int de = debut + (int) Math.round((double) b * restant / blocs);
             int a = debut + (int) Math.round((double) (b + 1) * restant / blocs);
             if (a <= de) continue;
             Instances[] parts = reetiqueter(new Instances(d, 0, de), new Instances(d, de, a - de), cible);
+            troisClasses &= parts[0].numClasses() == 3;
             Mesure mb = new Mesure();
             mesurer(candidat, parts[0], parts[1], mb);
             total.ajouter(mb);
@@ -560,6 +605,8 @@ public class ModelQuality {
         r.brierBaseline = total.brierBase / total.total;
         r.temporel = dernierAcc;
         r.temporelBaseline = dernierBase;
+        r.essais = total.essais;
+        if (troisClasses) r.erreursGraves = (double) total.essais.stream().filter(Essai::grave).count() / total.total;
         apprendreConfiance(r, total);
         return r;
     }
@@ -570,6 +617,49 @@ public class ModelQuality {
      * d'erreur et le gain minimal du verdict absorbent ce biais.
      */
     public static Rapport evaluer(Instances toutes, String cible) throws Exception {
+        return evaluer(toutes, cible, true);
+    }
+
+    /**
+     * Évalue un modèle de suivi, puis le compare au modèle d'avant publication sur les mêmes publications.
+     *
+     * @param toutes jeu préparé pour ce moment
+     */
+    public static Rapport evaluerSuivi(Instances toutes, String cible, int moment) throws Exception {
+        Rapport avec = evaluer(toutes, cible, false);
+        avec.momentHeures = moment;
+        if (avec.essais == null) return avec;
+        Rapport sans = choisir(selectionner(retirer(toutes, PremieresHeures.colonnes(moment)), false), cible);
+        int gagnes = 0;
+        int perdus = 0;
+        for (int i = 0; i < avec.essais.size(); i++) {
+            boolean juste = avec.essais.get(i).juste;
+            boolean justeSans = sans.essais.get(i).juste;
+            if (juste && !justeSans) gagnes++;
+            if (!juste && justeSans) perdus++;
+        }
+        avec.gainPremieresHeures = avec.accuracy - sans.accuracy;
+        avec.margeGain = VerdictFiabilite.margeEcart(gagnes, perdus, avec.essais.size());
+        return avec;
+    }
+
+    /** Meilleur candidat en validation dans le temps. */
+    private static Rapport choisir(Instances prepare, String cible) throws Exception {
+        Rapport meilleur = null;
+        for (Candidat c : CANDIDATS) {
+            Rapport r = validationTemporelle(prepare, cible, c);
+            boolean mieux = meilleur == null || r.accuracy > meilleur.accuracy + 1e-9
+                    || (Math.abs(r.accuracy - meilleur.accuracy) <= 1e-9 && r.brier < meilleur.brier);
+            if (mieux) meilleur = r;
+        }
+        return meilleur;
+    }
+
+    private static Candidat candidat(String nom) {
+        return CANDIDATS.stream().filter(c -> c.nom.equals(nom)).findFirst().orElse(CANDIDATS.get(0));
+    }
+
+    private static Rapport evaluer(Instances toutes, String cible, boolean avecAleatoire) throws Exception {
         Instances prepare = selectionner(toutes, false);
         Instances reserve = selectionner(toutes, true);
         if (prepare.numInstances() < 2 * FOLDS) {
@@ -582,20 +672,11 @@ public class ModelQuality {
             return r;
         }
 
-        Rapport meilleur = null;
-        Candidat choisi = null;
-        for (Candidat c : CANDIDATS) {
-            Rapport r = validationTemporelle(prepare, cible, c);
-            boolean mieux = meilleur == null || r.accuracy > meilleur.accuracy + 1e-9
-                    || (Math.abs(r.accuracy - meilleur.accuracy) <= 1e-9 && r.brier < meilleur.brier);
-            if (mieux) {
-                meilleur = r;
-                choisi = c;
-            }
-        }
+        Rapport meilleur = choisir(prepare, cible);
+        Candidat choisi = candidat(meilleur.modele);
 
         // Chiffre indicatif (optimiste) pour comparer avec la validation dans le temps.
-        meilleur.accuracyAleatoire = validationCroisee(prepare, cible, choisi).accuracy;
+        if (avecAleatoire) meilleur.accuracyAleatoire = validationCroisee(prepare, cible, choisi).accuracy;
 
         Attribute rang = prepare.attribute(ATTR_RANG);
         if (rang != null) {
@@ -642,8 +723,7 @@ public class ModelQuality {
      * L'entête rendue décrit les variables et les classes attendues à la prédiction.
      */
     public static Lot entrainer(Instances toutes, String cible, Rapport rapport) throws Exception {
-        Candidat candidat = CANDIDATS.stream().filter(c -> c.nom.equals(rapport.modele)).findFirst()
-                .orElse(CANDIDATS.get(0));
+        Candidat candidat = candidat(rapport.modele);
         Instances d = etiqueter(selectionner(toutes, false), cible, rapport.bornes);
         Lot lot = new Lot();
         lot.modele = candidat.usine.get();
