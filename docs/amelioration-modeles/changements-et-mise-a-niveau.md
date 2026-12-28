@@ -7,6 +7,7 @@ Pour le détail :
 - [Calcul des classes et fiabilité des modèles](calcul-des-classes-et-fiabilite.md)
 - [Variables de texte et de publicité](variables-texte-et-publicite.md)
 - [API d'entraînement et de prédiction](api-entrainement-et-prediction.md)
+- [Estimation après publication](estimation-apres-publication.md)
 
 ## Vue d'ensemble
 
@@ -19,6 +20,7 @@ Pour le détail :
 | Modèles comparés | Un J48 et un Random Forest | Un J48 et trois Random Forest, plus ou moins régularisés |
 | Verdict | Fiable, non fiable, insuffisant | En plus : à confirmer |
 | Prédiction | Probabilité seule | En plus : confiance élevée ou modérée, avec le taux de réussite passé |
+| Après publication | Rien | Estimation à 3 h et 24 h, puis comparaison au résultat réel |
 | Vidéo ou album sans vues | Publication ignorée | Publication gardée pour les réactions et les commentaires |
 
 ## Classes relatives
@@ -70,10 +72,11 @@ Le texte complet des publications est maintenant enregistré en base. Il appara�
 ## Mise à niveau
 
 1. Sauvegarder la base.
-2. Depuis `Vinany/`, exécuter la migration, en adaptant l'hôte, le port et le nom de la base :
+2. Depuis `Vinany/`, exécuter les deux migrations dans cet ordre, en adaptant l'hôte, le port et le nom de la base :
 
    ```sh
    psql -h localhost -p 5433 -U postgres -d vinany -f sql/migration_2026-12-28_texte_reel_sponsorisee.sql
+   psql -h localhost -p 5433 -U postgres -d vinany -f sql/migration_2026-12-28_premieres_heures.sql
    ```
 
 3. Redémarrer l'API et l'interface.
@@ -82,21 +85,21 @@ Le texte complet des publications est maintenant enregistré en base. Il appara�
 
 Les anciens modèles restent utilisables entre-temps, avec leurs tranches fixes et sans les nouvelles variables.
 
-## Résultats provisoires
+## Résultats
 
-Mesures du 28 décembre 2026 sur la page VDFI (1 545 publications), avant la fin de la nouvelle collecte. « Étape 1 » désigne les classes relatives seules, « étape 2 » l'ajout du texte et de la publicité.
+Mesures du 28 décembre 2026 sur la page VDFI, après la nouvelle collecte complète : 1 693 publications utilisables, dont 1 546 avec des vues. L'exactitude vient de la validation dans le temps.
 
-| Cible | Étape 1 | Étape 2 | Règle simple | Test final, 70 posts | Verdict |
+| Cible | Exactitude | Règle simple | Erreurs graves | Test final, 70 posts | Verdict |
 |---|---|---|---|---|---|
-| Réactions | 48,9 % | 49,0 % | 34,7 % | 54,3 % contre 54,3 % | À confirmer |
-| Commentaires | 43,3 % | 47,4 % | 37,5 % | 47,1 % contre 45,7 % | À confirmer |
-| Vues | 48,3 % | 54,3 % | 37,0 % | 47,1 % contre 60,0 % | Non fiable |
+| Réactions | 52,6 % | 34,6 % | 13,1 % | 54,3 % contre 54,3 % (± 11,5) | À confirmer |
+| Commentaires | 49,5 % | 35,5 % | 15,1 % | 45,7 % contre 31,4 % (± 9,6) | Fiable |
+| Vues | 54,7 % | 37,2 % | 14,1 % | 45,7 % contre 58,6 % (± 11,5) | Non fiable |
 
-Ces chiffres ne se comparent pas à ceux de `master`, dont les classes étaient différentes.
+Une erreur grave confond faible et élevé. Ces chiffres ne se comparent pas à ceux de `master`, dont les classes étaient différentes.
 
 ## Limites
 
-- Aucun modèle n'est encore fiable au sens strict. Les vues font moins bien que la règle simple sur les derniers mois.
+- Le verdict « fiable » des commentaires repose sur 70 publications seulement, à confirmer dans le suivi. Les vues font moins bien que la règle simple sur les derniers mois.
 - Les mois du test final ont déjà été consultés. Régler les modèles d'après eux fausserait la mesure : juger la suite sur de nouvelles publications.
 - Les essais portent sur une seule page.
 - Certaines vidéos partagées depuis une autre page restent ignorées, faute de droit de lecture chez Meta.

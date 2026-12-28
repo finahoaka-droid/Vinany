@@ -329,7 +329,9 @@ Les classes `faible`, `moyen` et `eleve` sont relatives au niveau récent de la 
 - URL : `http://localhost:8080/entrainement/lancer`
 - Pas de body
 
-> ⚠️ L'opération peut prendre **plusieurs secondes** (plusieurs évaluations par cible).
+> ⚠️ L'opération peut prendre **une à trois minutes** (plusieurs évaluations par cible, avant publication, à 3 h et à 24 h).
+
+Les routes `GET /suivi/publications` et `POST /suivi/releve` sont décrites dans [Estimation après publication](../docs/amelioration-modeles/estimation-apres-publication.md).
 
 ---
 

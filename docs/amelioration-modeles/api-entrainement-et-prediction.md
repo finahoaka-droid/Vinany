@@ -49,3 +49,6 @@ Les champs suivants s'ajoutent à chaque cible (`reactions`, `commentaires`, `vu
 | `accuracyTestFinal` | Exactitude du modèle sur ces publications, de 0 à 100 |
 | `baselineTestFinal` | Exactitude de la meilleure règle simple sur les mêmes publications |
 | `margeTestFinal` | Marge d'erreur de l'écart entre les deux, en points |
+| `erreursGraves` | Part des prédictions qui confondent faible et élevé, de 0 à 100 |
+
+La liste `suivi` décrit les modèles à 3 h et 24 h, voir [Estimation après publication](estimation-apres-publication.md).
