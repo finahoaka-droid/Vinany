@@ -21,7 +21,7 @@
       </div>
       <div class="text-right">
         <span class="text-3xl md:text-4xl font-black text-base-content">{{ pourcentage }}%</span>
-        <span class="text-xs text-base-content/60 font-medium block">
+        <span class="text-xs text-base-content/75 font-medium block">
           {{ $t('collecte.completed') }}
         </span>
       </div>
@@ -43,7 +43,7 @@
 
     <div v-if="!isEnCours && progression.actuel > 0" class="flex justify-end">
       <GenesisButton
-        class="btn-ghost btn-xs text-base-content/60"
+        class="btn-ghost btn-xs text-base-content/75"
         icon="fas fa-eraser"
         :label="$t('collecte.resetDisplay')"
         @click="emit('reset')"
@@ -91,13 +91,13 @@ const etapeTone = computed<Tone | 'ghost'>(() => {
 
 function getStepClass(stepName: string): string {
   const courante = props.progression.etape
-  if (courante === 'TERMINE') return 'bg-success/10 border-success/30 text-success'
+  if (courante === 'TERMINE') return 'bg-green-20 border-green text-navy'
   if (courante === stepName) {
-    return 'bg-primary/10 border-primary text-primary font-bold shadow-sm animate-pulse'
+    return 'bg-violet border-violet text-white font-bold shadow-sm animate-pulse'
   }
   if (stepsOrder.indexOf(courante) > stepsOrder.indexOf(stepName)) {
-    return 'bg-success/5 border-success/20 text-success'
+    return 'bg-green-20 border-green-40 text-navy'
   }
-  return 'bg-base-200/50 border-base-300 text-base-content/50'
+  return 'bg-base-100 border-navy-20 text-navy-60'
 }
 </script>

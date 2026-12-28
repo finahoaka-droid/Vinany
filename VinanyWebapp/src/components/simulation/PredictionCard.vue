@@ -9,14 +9,14 @@
         class="p-4 rounded-xl bg-base-200/60 border border-base-300 flex items-center justify-between"
       >
         <div>
-          <span class="text-xs text-base-content/60 block">{{ caption }} :</span>
+          <span class="text-xs text-base-content/75 block">{{ caption }} :</span>
           <span class="text-2xl font-black" :class="toneTextClass[tone]">{{ valueLabel }}</span>
-          <span v-if="repereClasse" class="text-xs text-base-content/60 block mt-1">{{
+          <span v-if="repereClasse" class="text-xs text-base-content/75 block mt-1">{{
             repereClasse
           }}</span>
         </div>
         <div class="text-right">
-          <span class="text-xs text-base-content/60 block"
+          <span class="text-xs text-base-content/75 block"
             >{{ $t('simulation.result.confidence') }} :</span
           >
           <span class="text-2xl font-black text-base-content">

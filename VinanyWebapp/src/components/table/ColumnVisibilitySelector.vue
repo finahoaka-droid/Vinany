@@ -44,7 +44,7 @@ const handleToggle = (key: string, isChecked: boolean) => {
         class="flex items-center justify-between py-2 border-b border-base-200 last:border-0"
       >
         <span class="text-sm font-medium text-base-content">
-          {{ field.label }} <span class="text-xs text-base-content/50">({{ field.type }})</span>
+          {{ field.label }} <span class="text-xs text-base-content/75">({{ field.type }})</span>
         </span>
 
         <ToggleSwitch

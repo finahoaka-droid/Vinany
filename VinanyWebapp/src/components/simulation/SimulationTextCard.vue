@@ -22,7 +22,7 @@
         centered
         :label="flag.label"
         :value="flag.value ? $t('simulation.content.yes') : $t('simulation.content.no')"
-        :value-class="flag.value ? flag.tone : 'text-base-content/40'"
+        :value-class="flag.value ? flag.tone : 'text-base-content/75'"
       />
     </div>
 
