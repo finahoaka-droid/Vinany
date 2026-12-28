@@ -10,7 +10,7 @@
       <!-- Choix du mode : deux grandes cartes -->
       <section id="rec-mode">
         <p class="card-title mb-4">{{ $t('recommandation.modeLabel') }}</p>
-        <div class="grid grid-cols-2 gap-6">
+        <div class="grid gap-4 sm:grid-cols-2 sm:gap-6">
           <button
             v-for="m in modes"
             :key="m.value"

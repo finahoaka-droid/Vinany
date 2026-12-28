@@ -1,8 +1,11 @@
 <template>
   <!-- Feuille de contenu aux coins arrondis -->
   <section class="page-sheet">
-    <div class="mx-auto max-w-7xl px-10 pb-24 pt-20">
-      <div v-if="title" class="mb-10 flex items-end justify-between gap-8">
+    <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10 pb-16 pt-12 lg:pb-24 lg:pt-20">
+      <div
+        v-if="title"
+        class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8 lg:mb-10"
+      >
         <div>
           <h2 class="text-h2">
             {{ title }} <span class="text-violet">{{ accent }}</span>

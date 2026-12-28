@@ -77,7 +77,7 @@
             :message="resultat.avertissementNiveau"
           />
 
-          <div class="grid grid-cols-3 items-start gap-6">
+          <div class="grid items-start gap-6 lg:grid-cols-3">
             <PredictionCard
               :title="$t('simulation.result.reactions')"
               icon="fas fa-heart"

@@ -4,7 +4,7 @@
     <p class="text-small font-semibold text-base-content/75">
       {{ $t('simulation.presets.title') }}
     </p>
-    <div class="grid grid-cols-4 gap-2">
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <GenesisButton
         v-for="p in presets"
         :key="p.type"
