@@ -9,6 +9,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +23,8 @@ import java.util.Map;
 public class FacebookGraphApiService {
 
     private static final String GRAPH_URL = "https://graph.facebook.com/v21.0";
+
+    private static final DateTimeFormatter DATE_META = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
 
     private static final String MESSAGE_NON_CONFIGURE =
             "Aucune page Facebook configurée : renseignez l'identifiant et le token de la Page dans la page Collecte.";
@@ -252,6 +258,66 @@ public class FacebookGraphApiService {
             nextUrl = paging.containsKey("next") ? text(paging.get("next"), null) : null;
         }
         return PostsResult.ok(posts);
+    }
+
+    /** Dates des premiers commentaires d'une publication (UTC). Ni leur auteur ni leur texte ne sont lus. */
+    public record PremiersCommentaires(String fbPostId, LocalDateTime publication, List<LocalDateTime> dates) {
+
+        /** Commentaires reçus dans les premières heures, réponses incluses. */
+        public int avant(int heures) {
+            LocalDateTime limite = publication.plusHours(heures);
+            return (int) dates.stream().filter(d -> !d.isAfter(limite)).count();
+        }
+    }
+
+    /** Lecture partielle possible : {@code erreur} dit alors pourquoi elle s'est arrêtée. */
+    public record PremiersCommentairesResult(List<PremiersCommentaires> publications, String erreur) {
+    }
+
+    /**
+     * Premiers commentaires de chaque publication de la période, dans l'ordre. La lecture d'une publication
+     * s'arrête dès que ses commentaires dépassent {@code heures}.
+     */
+    public PremiersCommentairesResult getPremiersCommentaires(String since, String until, int heures) {
+        if (!config.estConfiguree()) return new PremiersCommentairesResult(List.of(), MESSAGE_NON_CONFIGURE);
+        List<PremiersCommentaires> publications = new ArrayList<>();
+        Map<String, String> params = withToken(
+                "fields", "id,created_time,comments.filter(stream).order(chronological).limit(100){created_time}",
+                "since", since,
+                "until", until,
+                "limit", "25");
+        String nextUrl = buildUrl(GRAPH_URL + "/" + config.getPageId() + "/posts", params);
+        while (nextUrl != null) {
+            Map<String, Object> resp = fetchJson(nextUrl);
+            if (resp.containsKey("error")) return new PremiersCommentairesResult(publications, messageErreur(resp));
+            for (Object item : arr(resp.get("data"))) {
+                Map<String, Object> post = obj(item);
+                LocalDateTime publication = dateUtc(post.get("created_time"));
+                List<LocalDateTime> dates = new ArrayList<>();
+                Map<String, Object> page = obj(post.get("comments"));
+                while (true) {
+                    for (Object c : arr(page.get("data"))) dates.add(dateUtc(obj(c).get("created_time")));
+                    String suite = text(obj(page.get("paging")).get("next"), null);
+                    if (suite == null || dates.isEmpty()
+                            || dates.get(dates.size() - 1).isAfter(publication.plusHours(heures))) break;
+                    page = fetchJson(suite);
+                    if (page.containsKey("error")) {
+                        return new PremiersCommentairesResult(publications, messageErreur(page));
+                    }
+                }
+                publications.add(new PremiersCommentaires(text(post.get("id"), ""), publication, dates));
+            }
+            nextUrl = text(obj(resp.get("paging")).get("next"), null);
+        }
+        return new PremiersCommentairesResult(publications, null);
+    }
+
+    private static String messageErreur(Map<String, Object> resp) {
+        return text(obj(resp.get("error")).get("message"), "erreur inconnue");
+    }
+
+    static LocalDateTime dateUtc(Object date) {
+        return OffsetDateTime.parse(text(date, ""), DATE_META).withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 
     public Map<String, Object> testConnexion() {
