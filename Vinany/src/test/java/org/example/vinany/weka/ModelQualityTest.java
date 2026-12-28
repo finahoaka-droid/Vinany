@@ -85,6 +85,8 @@ class ModelQualityTest {
         Map<String, String> encode = FacebookEncoder.encodeRow(Map.of("type_post", "photo", "longueur_message", "0"));
         var ligne = FacebookInverseOptimizer.instanceFrom(lot.entete, encode);
         for (String colonne : FacebookEncoder.COLONNES_FACULTATIVES) {
+            // Un modèle d'avant publication ne connaît pas les premières heures.
+            if (PremieresHeures.colonnes().contains(colonne)) continue;
             assertTrue(ligne.isMissing(lot.entete.attribute(colonne)), colonne);
         }
         assertEquals(1, ligne.value(lot.entete.attribute("sans_texte")));

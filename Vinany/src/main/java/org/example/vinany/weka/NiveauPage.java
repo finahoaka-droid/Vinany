@@ -168,12 +168,12 @@ public final class NiveauPage {
             }
             return valeurs;
         }
+    }
 
-        private static double mediane(List<Double> valeurs, int minimum) {
-            if (valeurs.size() < minimum) return Double.NaN;
-            List<Double> triees = valeurs.stream().sorted().toList();
-            int n = triees.size();
-            return n % 2 == 1 ? triees.get(n / 2) : (triees.get(n / 2 - 1) + triees.get(n / 2)) / 2;
-        }
+    static double mediane(List<Double> valeurs, int minimum) {
+        if (valeurs.size() < minimum) return Double.NaN;
+        List<Double> triees = valeurs.stream().sorted().toList();
+        int n = triees.size();
+        return n % 2 == 1 ? triees.get(n / 2) : (triees.get(n / 2 - 1) + triees.get(n / 2)) / 2;
     }
 }

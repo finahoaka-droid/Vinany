@@ -41,6 +41,7 @@ public class FacebookEncoder {
         colonnes.addAll(StyleTexte.COLONNES);
         colonnes.addAll(TextesProches.colonnes());
         colonnes.addAll(NiveauPage.colonnes());
+        colonnes.addAll(PremieresHeures.colonnes());
         return List.copyOf(colonnes);
     }
 
